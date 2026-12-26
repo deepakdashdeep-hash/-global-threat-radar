@@ -9,6 +9,7 @@ from historical_intel import get_historical_ip_references
 from relationship_graph import build_ip_relationship_graph, RANSOM_ISAC_URL
 from malware_tools import analyse_uploaded_file, lookup_malware_family, malwarebazaar_hash_lookup
 from security_utils import html_text
+from auth_utils import google_auth_configured, verified_google_identity
 
 load_dotenv()
 st.set_page_config(page_title="GTR | Global Threat Radar", page_icon="🛰️", layout="wide")
@@ -48,6 +49,47 @@ div[data-testid="stExpander"] { border:1px solid #29435d; border-radius:12px; ba
 small { color:#a9bbce; }
 </style>
 """, unsafe_allow_html=True)
+
+# --- Mandatory Google sign-in gate ---
+google_auth_settings = st.secrets.get("auth", {})
+if not google_auth_configured(google_auth_settings):
+    st.markdown(
+        '<div class="hero-wrap"><div class="hero-kicker">GTR / SECURE ACCESS</div>'
+        '<div class="hero-title">Google sign-in is being configured.</div>'
+        '<div class="hero-copy">GTR is locked until its owner finishes Google authentication setup. '
+        'No investigation tools are available without a verified Google account.</div></div>',
+        unsafe_allow_html=True
+    )
+    st.warning(
+        "Owner setup required: add the Google OAuth client ID, client secret, redirect URI "
+        "and a strong cookie secret in Streamlit app Secrets under [auth]."
+    )
+    st.stop()
+
+if not st.user.is_logged_in:
+    st.markdown(
+        '<div class="hero-wrap"><div class="hero-kicker">GLOBAL THREAT RADAR · SECURE ACCESS</div>'
+        '<div class="hero-title">Your security workspace.<br>Sign in with Google.</div>'
+        '<div class="hero-copy">Use a Google account with a verified email address to access GTR. '
+        'There are no GTR passwords to create or remember.</div>'
+        '<div class="trust-strip"><span class="trust-chip">Google sign-in only</span>'
+        '<span class="trust-chip">Verified email required</span>'
+        '<span class="trust-chip">No password stored by GTR</span></div></div>',
+        unsafe_allow_html=True
+    )
+    st.button("Continue with Google", on_click=st.login, use_container_width=True)
+    st.caption("GTR receives your Google account name, email address and unique account identifier to authenticate your session.")
+    st.stop()
+
+google_user = st.user
+google_identity_ok, google_email = verified_google_identity(google_user)
+if not google_identity_ok:
+    st.error(
+        "Google did not provide a verified email identity for this session. "
+        "Access is denied. Sign out and try a Google account with a verified email."
+    )
+    st.button("Sign out", on_click=st.logout)
+    st.stop()
 
 if "history" not in st.session_state:
     st.session_state.history = []
@@ -525,6 +567,10 @@ with st.sidebar:
     st.markdown('<div class="hero-kicker">GTR / CONTROL CENTRE</div>', unsafe_allow_html=True)
     st.markdown("## 🛰️ GTR")
     st.caption("GLOBAL THREAT RADAR")
+    st.caption("Signed in as")
+    st.write(google_email)
+    st.button("Sign out", on_click=st.logout, use_container_width=True)
+    st.divider()
     page = st.radio(
         "NAVIGATION",
         ["Overview", "Investigate IOC", "Investigation history", "Intelligence sources", "About GTR"],
