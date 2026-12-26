@@ -56,24 +56,24 @@ def fetch_ip_profile(ip_text: str) -> dict:
                 "Parent handle": data.get("parentHandle") or "Not supplied",
             }
 
-            # Entity vCards may include personal contact details. Only retain
-            # organisation/name strings, and never return email/address/phone.
+            # Privacy minimisation: retain organisation-only vCard fields.
+            # Do not display individual names, contact handles, emails,
+            # postal addresses or phone numbers from registry contacts.
             org_names = []
             for entity in data.get("entities") or []:
                 if not isinstance(entity, dict):
                     continue
-                roles = entity.get("roles") or []
                 vcard = entity.get("vcardArray")
                 if isinstance(vcard, list) and len(vcard) > 1 and isinstance(vcard[1], list):
                     for item in vcard[1]:
-                        if isinstance(item, list) and len(item) >= 4 and item[0] in ("fn", "org"):
+                        if isinstance(item, list) and len(item) >= 4 and item[0] == "org":
                             value = item[3]
+                            if isinstance(value, list):
+                                value = " ".join(str(part) for part in value if part)
                             if isinstance(value, str) and value.strip():
                                 org_names.append(value.strip())
-                if "registrant" in roles and entity.get("handle"):
-                    org_names.append(str(entity["handle"]))
             if org_names:
-                result["rdap"]["Registration entity"] = ", ".join(dict.fromkeys(org_names))[:300]
+                result["rdap"]["Registered organisation (if supplied)"] = ", ".join(dict.fromkeys(org_names))[:300]
 
             result["sources"].append({
                 "name": "RDAP",
@@ -141,6 +141,14 @@ def fetch_ip_profile(ip_text: str) -> dict:
             "url": "https://stat.ripe.net/",
             "description": "Observed routing prefix and origin ASN",
         })
+        # External ASN-level views are linked separately from exact-IP reputation.
+        result["asn_links"] = [
+            {"name": "AbuseIPDB ASN reputation (network-level)", "url": f"https://www.abuseipdb.com/check/AS{asn_values[0]}"},
+            {"name": "BGP routing details", "url": f"https://bgp.he.net/AS{asn_values[0]}"},
+        ] if asn_values else []
+        result["notes"].append(
+            "ASN-level reputation aggregates reports across addresses in the network; it is not evidence that this exact IP was involved."
+        )
         result["notes"].append(
             "RIPEstat data is subject to RIPE NCC service terms. Contact RIPE NCC before using this data commercially."
         )
