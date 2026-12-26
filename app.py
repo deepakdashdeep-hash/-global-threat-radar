@@ -221,6 +221,177 @@ def explain_assessment(score, findings):
         return "GTR could not obtain enough reliable information to assess this indicator."
     return "Treat this as an initial research result, not a final security verdict."
 
+def _format_utc_timestamp(value):
+    if not isinstance(value, (int, float)):
+        return "Not supplied"
+    try:
+        return datetime.fromtimestamp(value, timezone.utc).strftime("%d %b %Y, %H:%M UTC")
+    except (OverflowError, OSError, ValueError):
+        return "Not supplied"
+
+
+def show_file_intelligence_report(result):
+    """Render provider-backed file identity, analysis and timeline details."""
+    findings = result.get("findings", [])
+    mb_metadata = next(
+        (item.get("metadata") for item in findings
+         if item.get("Source") == "MalwareBazaar" and item.get("metadata")),
+        None
+    )
+    vt_metadata = next(
+        (item.get("metadata") for item in findings
+         if item.get("Source") == "VirusTotal" and item.get("metadata")),
+        None
+    )
+    hashes = result.get("file_hashes", {})
+    if not mb_metadata and not vt_metadata and not hashes:
+        return
+
+    st.markdown("### File intelligence report")
+    st.caption("Only metadata returned by the connected sources is shown. Missing fields are not guessed.")
+
+    # Display a source-derived name only when a provider actually supplies one.
+    aliases = []
+    meaningful_name = None
+    if vt_metadata:
+        meaningful_name = vt_metadata.get("meaningful_name")
+        aliases = vt_metadata.get("names") or []
+    catalogue_name = mb_metadata.get("catalogue_filename") if mb_metadata else None
+
+    if meaningful_name:
+        st.markdown(f"**Meaningful filename (VirusTotal):** `{meaningful_name}`")
+    if aliases:
+        with st.expander(f"Names associated with this hash ({len(aliases)})"):
+            for name in aliases:
+                st.write("• " + name)
+    if catalogue_name and catalogue_name != "Not supplied":
+        st.markdown(f"**MalwareBazaar catalogue filename:** `{catalogue_name}`")
+        st.caption(mb_metadata.get("filename_note", "Filename supplied by MalwareBazaar."))
+    elif not meaningful_name and not aliases:
+        st.info("No original/meaningful filename was supplied by the configured sources. A hash is an identifier, not a filename.")
+
+    family_names = []
+    if mb_metadata and mb_metadata.get("malware_family"):
+        family_names.append("MalwareBazaar: " + str(mb_metadata["malware_family"]))
+    if vt_metadata:
+        for item in vt_metadata.get("sandbox_families", []):
+            family_names.append(f"{item.get('Sandbox', 'Sandbox')}: {item.get('Family')}")
+    if family_names:
+        st.markdown("**Malware family / sandbox labels**")
+        for family in dict.fromkeys(family_names):
+            st.write("• " + family)
+
+    hash_rows = []
+    all_hashes = dict(hashes)
+    if mb_metadata:
+        for key in ("md5", "sha1", "sha256"):
+            if mb_metadata.get(key):
+                all_hashes.setdefault(key.upper().replace("SHA1", "SHA-1").replace("SHA256", "SHA-256"), mb_metadata[key])
+    if vt_metadata:
+        for key in ("md5", "sha1", "sha256"):
+            if vt_metadata.get(key):
+                all_hashes.setdefault(key.upper().replace("SHA1", "SHA-1").replace("SHA256", "SHA-256"), vt_metadata[key])
+    for algorithm, value in all_hashes.items():
+        hash_rows.append({"Hash type": algorithm, "Value": value})
+    if hash_rows:
+        st.markdown("**File hashes**")
+        st.dataframe(pd.DataFrame(hash_rows), use_container_width=True, hide_index=True)
+
+    st.markdown("**Technical details**")
+    technical = {}
+    if mb_metadata:
+        mapping = {
+            "File size (bytes)": "file_size",
+            "MIME type": "file_type_mime",
+            "File format": "file_format",
+            "Architecture": "file_architecture",
+            "Magika type": "magika",
+            "TrID identification": "trid",
+            "File type": "file_type",
+        }
+        for label, key in mapping.items():
+            value = mb_metadata.get(key)
+            if value not in (None, "", []):
+                technical[label] = value
+        if mb_metadata.get("tags"):
+            technical["MalwareBazaar tags"] = ", ".join(map(str, mb_metadata["tags"]))
+    if vt_metadata:
+        for label, key in (
+            ("File size (bytes)", "size"),
+            ("VirusTotal type description", "type_description"),
+            ("VirusTotal type tag", "type_tag"),
+            ("File signature / magic", "magic"),
+        ):
+            value = vt_metadata.get(key)
+            if value not in (None, "", []):
+                technical.setdefault(label, value)
+        if vt_metadata.get("tags"):
+            technical["VirusTotal tags"] = ", ".join(map(str, vt_metadata["tags"][:30]))
+        if vt_metadata.get("times_submitted") is not None:
+            technical["VirusTotal submissions"] = vt_metadata["times_submitted"]
+        if vt_metadata.get("reputation") is not None:
+            technical["VirusTotal community reputation"] = vt_metadata["reputation"]
+    if technical:
+        st.dataframe(pd.DataFrame([{"Property": k, "Value": v} for k, v in technical.items()]),
+                     use_container_width=True, hide_index=True)
+    else:
+        st.caption("No additional file properties were returned.")
+
+    # Provider detection counts, explicitly not a probability or GTR risk score.
+    if vt_metadata:
+        stats = vt_metadata.get("last_analysis_stats") or {}
+        malicious = stats.get("malicious", 0)
+        suspicious = stats.get("suspicious", 0)
+        total = sum(v for v in stats.values() if isinstance(v, (int, float)))
+        st.markdown("**VirusTotal scan summary**")
+        d1, d2, d3 = st.columns(3)
+        with d1:
+            metric("MALICIOUS", str(malicious), "Engines returned malicious")
+        with d2:
+            metric("SUSPICIOUS", str(suspicious), "Engines returned suspicious")
+        with d3:
+            metric("TOTAL RESULTS", str(total), "Engines with a result")
+        st.caption("These are VirusTotal engine counts from its last report, not a probability that the file is malicious.")
+        detections = vt_metadata.get("detections") or []
+        if detections:
+            st.markdown("**Engines reporting this file**")
+            st.dataframe(pd.DataFrame(detections), use_container_width=True, hide_index=True)
+        else:
+            st.caption("No malicious/suspicious engine names were present in the returned VirusTotal report.")
+        if vt_metadata.get("source_url"):
+            st.link_button("Open VirusTotal file report", vt_metadata["source_url"])
+    else:
+        st.info("VirusTotal file enrichment is not available. Configure VIRUSTOTAL_API_KEY in Streamlit Secrets to retrieve vendor names, aliases, scan counts and sandbox labels.")
+
+    timeline = []
+    if mb_metadata:
+        if mb_metadata.get("first_seen"):
+            timeline.append({"Source": "MalwareBazaar", "Event": "First seen", "Time (UTC)": mb_metadata["first_seen"]})
+        if mb_metadata.get("last_seen"):
+            timeline.append({"Source": "MalwareBazaar", "Event": "Last seen", "Time (UTC)": mb_metadata["last_seen"]})
+    if vt_metadata:
+        for label, key in (
+            ("First submitted", "first_submission_date"),
+            ("Last submitted", "last_submission_date"),
+            ("Last analysed", "last_analysis_date"),
+        ):
+            if vt_metadata.get(key):
+                timeline.append({"Source": "VirusTotal", "Event": label, "Time (UTC)": _format_utc_timestamp(vt_metadata[key])})
+    if timeline:
+        st.markdown("**File intelligence timeline**")
+        st.dataframe(pd.DataFrame(timeline), use_container_width=True, hide_index=True)
+
+    source_links = []
+    if mb_metadata and mb_metadata.get("source_url"):
+        source_links.append(("MalwareBazaar sample record", mb_metadata["source_url"]))
+    if vt_metadata and vt_metadata.get("source_url"):
+        source_links.append(("VirusTotal file report", vt_metadata["source_url"]))
+    if source_links:
+        st.markdown("**Original source records**")
+        for label, url in source_links:
+            st.markdown(f"- [{label}]({url})")
+
+
 def show_investigation_result():
     if not st.session_state.last:
         return
@@ -275,6 +446,9 @@ def show_investigation_result():
             st.dataframe(pd.DataFrame(samples), use_container_width=True, hide_index=True)
         else:
             st.info("No sample records were returned for this family search.")
+
+    if result["type"] in ("file", "hash"):
+        show_file_intelligence_report(result)
 
     # Colour-coded source outcomes. Green means only that this provider
     # returned no report for this lookup; it is never a guarantee of safety.
@@ -469,6 +643,8 @@ elif page == "Investigate IOC":
             else:
                 with st.spinner("Looking up the file hash..."):
                     result = investigate(value)
+                    hash_label = "MD5" if len(value) == 32 else ("SHA-1" if len(value) == 40 else "SHA-256")
+                    result["file_hashes"] = {hash_label: value}
                     result.setdefault("findings", []).append(malwarebazaar_hash_lookup(value))
                     result.setdefault("notes", []).append(
                         "MalwareBazaar accepts MD5, SHA-1 and SHA-256 exact-hash lookups."
