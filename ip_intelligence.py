@@ -1,0 +1,158 @@
+import ipaddress
+import requests
+import streamlit as st
+
+TIMEOUT = 12
+HEADERS = {"User-Agent": "GlobalThreatRadar/1.3 (defensive IP intelligence)"}
+
+
+@st.cache_data(ttl=3600, show_spinner=False)
+def fetch_ip_profile(ip_text: str) -> dict:
+    """
+    Fetch registration metadata from RDAP and routing metadata from RIPEstat.
+    Country in RDAP is registration/allocation metadata, not precise geolocation.
+    RIPEstat commercial use requires prior contact with RIPE NCC.
+    """
+    result = {
+        "ip": ip_text,
+        "rdap": {},
+        "routing": {},
+        "sources": [],
+        "notes": [],
+    }
+
+    try:
+        address = ipaddress.ip_address(ip_text)
+    except ValueError:
+        result["notes"].append("The supplied value is not a valid IP address.")
+        return result
+
+    if not address.is_global:
+        result["notes"].append(
+            "This is not a globally routable public IP address. Public RDAP and routing records may be unavailable."
+        )
+        return result
+
+    # RDAP bootstrap endpoint redirects to the responsible Regional Internet Registry.
+    try:
+        response = requests.get(
+            f"https://rdap.org/ip/{ip_text}",
+            headers=HEADERS,
+            timeout=TIMEOUT,
+        )
+        if response.status_code == 404:
+            result["notes"].append("RDAP returned no registration record for this address.")
+        else:
+            response.raise_for_status()
+            data = response.json()
+            result["rdap"] = {
+                "Network name": data.get("name") or "Not supplied",
+                "Handle": data.get("handle") or "Not supplied",
+                "Country (registry record)": data.get("country") or "Not supplied",
+                "IP version": data.get("ipVersion") or address.version,
+                "Start address": data.get("startAddress") or "Not supplied",
+                "End address": data.get("endAddress") or "Not supplied",
+                "Network type": data.get("type") or "Not supplied",
+                "Parent handle": data.get("parentHandle") or "Not supplied",
+            }
+
+            # Entity vCards may include personal contact details. Only retain
+            # organisation/name strings, and never return email/address/phone.
+            org_names = []
+            for entity in data.get("entities") or []:
+                if not isinstance(entity, dict):
+                    continue
+                roles = entity.get("roles") or []
+                vcard = entity.get("vcardArray")
+                if isinstance(vcard, list) and len(vcard) > 1 and isinstance(vcard[1], list):
+                    for item in vcard[1]:
+                        if isinstance(item, list) and len(item) >= 4 and item[0] in ("fn", "org"):
+                            value = item[3]
+                            if isinstance(value, str) and value.strip():
+                                org_names.append(value.strip())
+                if "registrant" in roles and entity.get("handle"):
+                    org_names.append(str(entity["handle"]))
+            if org_names:
+                result["rdap"]["Registration entity"] = ", ".join(dict.fromkeys(org_names))[:300]
+
+            result["sources"].append({
+                "name": "RDAP",
+                "url": "https://rdap.org/",
+                "description": "IP registration and allocation record",
+            })
+    except requests.RequestException as exc:
+        result["notes"].append(f"RDAP lookup unavailable: {str(exc)[:160]}")
+    except (ValueError, TypeError, KeyError) as exc:
+        result["notes"].append(f"RDAP response could not be interpreted: {str(exc)[:160]}")
+
+    # RIPEstat provides the containing prefix and announcing ASN using RIPE RIS.
+    try:
+        response = requests.get(
+            "https://stat.ripe.net/data/network-info/data.json",
+            params={"resource": ip_text, "sourceapp": "global-threat-radar"},
+            headers=HEADERS,
+            timeout=TIMEOUT,
+        )
+        response.raise_for_status()
+        payload = response.json()
+        data = payload.get("data") or {}
+        asns = data.get("asns") or []
+        prefix = data.get("prefix") or "Not announced / not returned"
+
+        asn_values = []
+        for item in asns:
+            if isinstance(item, dict):
+                value = item.get("asn") or item.get("resource")
+            else:
+                value = item
+            if value is not None:
+                try:
+                    asn_values.append(int(str(value).replace("AS", "")))
+                except (TypeError, ValueError):
+                    continue
+
+        result["routing"] = {
+            "Announced prefix": prefix,
+            "Origin ASN(s)": ", ".join(f"AS{x}" for x in asn_values) if asn_values else "Not returned",
+        }
+
+        holders = []
+        for asn in asn_values[:3]:
+            try:
+                holder_response = requests.get(
+                    "https://stat.ripe.net/data/as-overview/data.json",
+                    params={"resource": f"AS{asn}", "sourceapp": "global-threat-radar"},
+                    headers=HEADERS,
+                    timeout=TIMEOUT,
+                )
+                holder_response.raise_for_status()
+                holder_data = (holder_response.json().get("data") or {})
+                holder = holder_data.get("holder")
+                if holder:
+                    holders.append(f"AS{asn}: {holder}")
+            except (requests.RequestException, ValueError, TypeError):
+                continue
+
+        if holders:
+            result["routing"]["ASN holder"] = " | ".join(holders)[:500]
+
+        result["sources"].append({
+            "name": "RIPEstat",
+            "url": "https://stat.ripe.net/",
+            "description": "Observed routing prefix and origin ASN",
+        })
+        result["notes"].append(
+            "RIPEstat data is subject to RIPE NCC service terms. Contact RIPE NCC before using this data commercially."
+        )
+    except requests.RequestException as exc:
+        result["notes"].append(f"RIPEstat routing lookup unavailable: {str(exc)[:160]}")
+    except (ValueError, TypeError, KeyError) as exc:
+        result["notes"].append(f"RIPEstat response could not be interpreted: {str(exc)[:160]}")
+
+    result["notes"].append(
+        "RDAP country describes the registration record, not the precise physical location of a server, operator or attacker."
+    )
+    result["notes"].append(
+        "ASN and prefix identify network routing information; they do not establish malicious activity or ownership of an individual server."
+    )
+    return result
