@@ -56,6 +56,45 @@ def show_historical_references(ip_address):
         "A historical association does not establish current malicious activity, current control, or the physical location of an operator."
     )
 
+def show_plain_language_graph_guide(ip_address):
+    st.markdown("#### What does this mean? (Simple explanation)")
+    with st.expander("Read the graph in everyday language", expanded=True):
+        st.markdown(
+            """
+            - **IP address:** Like a street address for a device or server on the internet.
+            - **Network / ASN:** The wider internet network that announces the IP address. It identifies a network provider, not the person using the server.
+            - **Country (RU):** The country shown in the internet registry record. It does **not** prove where the server, criminal or operator was physically located.
+            - **Earlier IP (89.19.223.121):** The report says it shared technical fingerprints with the later IP. The report considers a move between the two addresses probable.
+            - **Solid line:** The source records this information as an observed fact or confirmed technical link.
+            - **Dashed line:** The source presents this as a likely explanation, not a proven fact.
+            """
+        )
+
+        if ip_address == "89.19.223.126":
+            st.markdown(
+                """
+                **What the Emperador report says**
+                - Researchers observed a Cobalt Strike teamserver and an open directory on this IP in October 2026.
+                - The report says the directory contained Linux ransomware-kit files.
+                - The interpretation that this was an Emperador staging kit is rated **probable** by the report, not confirmed.
+                - GTR's current ThreatFox and AbuseIPDB checks found no current exact match. That does not cancel out the historical report and does not prove the IP is safe today.
+                """
+            )
+        elif ip_address == "89.19.223.121":
+            st.markdown(
+                """
+                **What the Emperador report says**
+                - This is described as an earlier address with matching SSH and TLS fingerprints.
+                - The report considers it probable that the teamserver moved to 89.19.223.126.
+                - The report does not establish that this earlier IP hosted the ransomware kit.
+                """
+            )
+
+        st.info(
+            "In one sentence: this graph combines internet-network records with a dated security report; "
+            "it is not a live map of the criminals or proof that the server is active now."
+        )
+
 def show_relationship_graph(ip_address, profile):
     st.markdown("### Infrastructure Relationship Graph")
     st.caption("A passive-evidence graph: network metadata and historical research are shown as separate relationship types.")
