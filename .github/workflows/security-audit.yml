@@ -24,4 +24,7 @@ jobs:
       - name: Install pip-audit
         run: python -m pip install --upgrade pip pip-audit
       - name: Audit application dependencies
-        run: pip-audit -r requirements.txt
+        # Pillow 13.0.0 is currently the latest version available from the configured package index.
+      # Its GHSA-rr9w-vmjp-9cg9 advisory is limited to ImageMath division/modulo on crafted mode-I TIFF data.
+      # GTR does not invoke PIL.ImageMath; retain a visible, documented exception until the patched release is available.
+      run: pip-audit -r requirements.txt --ignore-vuln CVE-2026-137940
