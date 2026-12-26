@@ -4,6 +4,7 @@ from dotenv import load_dotenv
 from threat_engine import investigate
 from risk_engine import assess_risk
 from ip_intelligence import fetch_ip_profile
+from historical_intel import get_historical_ip_references
 
 load_dotenv()
 st.set_page_config(page_title="GTR | Global Threat Radar", page_icon="🛰️", layout="wide")
@@ -28,6 +29,30 @@ def metric(label, value, foot):
     st.markdown(
         f'<div class="card"><div class="label">{label}</div><div class="value">{value}</div><small>{foot}</small></div>',
         unsafe_allow_html=True
+    )
+
+def show_historical_references(ip_address):
+    records = get_historical_ip_references(ip_address)
+    if not records:
+        return
+
+    st.markdown("### Historical Threat Research")
+    st.caption("Curated historical reporting is separate from current feed lookups and live IP reputation.")
+    for record in records:
+        with st.container(border=True):
+            st.markdown(f"**{record['campaign']}**")
+            confidence = record["confidence"]
+            if confidence == "Confirmed":
+                st.success(f"Report confidence: {confidence}")
+            else:
+                st.warning(f"Report confidence: {confidence}")
+            st.write(record["claim"])
+            st.caption(f"Observed: {record['observed_period']} · Report published: {record['published_date']}")
+            st.link_button("Read source report — " + record["source_name"], record["source_url"])
+            st.caption(record["scope_note"])
+    st.info(
+        "Historical research may document infrastructure that is no longer active. "
+        "A historical association does not establish current malicious activity, current control, or the physical location of an operator."
     )
 
 def show_ip_profile(profile):
@@ -161,6 +186,7 @@ elif page == "Investigate IOC":
                 show_ip_profile(st.session_state.last_profile)
             else:
                 st.info("IP registration and routing profile is not available.")
+            show_historical_references(result["indicator"])
 
 elif page == "Investigation history":
     st.markdown('<div class="hero">Investigation History</div>', unsafe_allow_html=True)
