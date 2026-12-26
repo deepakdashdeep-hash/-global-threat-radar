@@ -8,6 +8,7 @@ from ip_intelligence import fetch_ip_profile
 from historical_intel import get_historical_ip_references
 from relationship_graph import build_ip_relationship_graph, RANSOM_ISAC_URL
 from malware_tools import analyse_uploaded_file, lookup_malware_family, malwarebazaar_hash_lookup
+from security_utils import html_text
 
 load_dotenv()
 st.set_page_config(page_title="GTR | Global Threat Radar", page_icon="🛰️", layout="wide")
@@ -58,9 +59,14 @@ if "last_checked" not in st.session_state:
     st.session_state.last_checked = None
 
 def metric(label, value, foot):
+    # These cards use HTML for styling. Escape every dynamic value because
+    # indicator text and provider fields may be user-controlled/untrusted.
+    safe_label = html_text(label)
+    safe_value = html_text(value)
+    safe_foot = html_text(foot)
     st.markdown(
-        f'<div class="gtr-card"><div class="gtr-card-label">{label}</div>'
-        f'<div class="gtr-card-value">{value}</div><div class="gtr-card-foot">{foot}</div></div>',
+        f'<div class="gtr-card"><div class="gtr-card-label">{safe_label}</div>'
+        f'<div class="gtr-card-value">{safe_value}</div><div class="gtr-card-foot">{safe_foot}</div></div>',
         unsafe_allow_html=True
     )
 
