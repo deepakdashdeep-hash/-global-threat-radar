@@ -7,6 +7,7 @@ from risk_engine import assess_risk
 from ip_intelligence import fetch_ip_profile
 from historical_intel import get_historical_ip_references
 from relationship_graph import build_ip_relationship_graph, RANSOM_ISAC_URL
+from malware_tools import analyse_uploaded_file, lookup_malware_family, malwarebazaar_hash_lookup
 
 load_dotenv()
 st.set_page_config(page_title="GTR | Global Threat Radar", page_icon="🛰️", layout="wide")
@@ -207,6 +208,8 @@ def show_ip_profile(profile):
 
 def explain_assessment(score, findings):
     label = score.get("label", "")
+    if label == "Family catalogue results":
+        return "This is a search of malware-family records. It lists samples associated with that family; it does not scan your computer or prove that a selected file is infected."
     if label == "Reported / suspicious":
         return "One or more sources returned a threat-related report. Review the evidence, dates and source details before making a decision."
     if label == "No match in queried sources":
@@ -241,6 +244,24 @@ def show_investigation_result():
         st.success("NO REPORT FOUND IN THE QUERIED SOURCES — this is not a guarantee that the indicator is safe.")
     else:
         st.warning("INCONCLUSIVE — one or more checks were unavailable or there is not enough evidence.")
+    if result["type"] == "file":
+        st.markdown("#### File details")
+        st.write(f"**File name:** {result.get('file_name', 'Not supplied')}")
+        st.write(f"**File size:** {result.get('file_size', 0):,} bytes")
+        hashes = result.get("file_hashes", {})
+        if hashes:
+            st.dataframe(
+                pd.DataFrame([{"Algorithm": key, "Hash": value} for key, value in hashes.items()]),
+                use_container_width=True, hide_index=True
+            )
+    if result["type"] == "malware_family":
+        st.markdown("#### Sample records returned")
+        samples = result.get("samples", [])
+        if samples:
+            st.dataframe(pd.DataFrame(samples), use_container_width=True, hide_index=True)
+        else:
+            st.info("No sample records were returned for this family search.")
+
     # Colour-coded source outcomes. Green means only that this provider
     # returned no report for this lookup; it is never a guarantee of safety.
     st.markdown("#### Evidence returned by each source")
@@ -361,33 +382,173 @@ if page == "Overview":
     )
 
 elif page == "Investigate IOC":
-    st.markdown('<div class="hero-kicker">INDICATOR CHECK</div><div class="hero-title">Investigate an indicator</div>', unsafe_allow_html=True)
-    st.markdown('<div class="section-copy">GTR checks selected public intelligence sources and shows the evidence it receives. It does not access or scan the device you are using.</div>', unsafe_allow_html=True)
-    with st.form("lookup"):
-        indicator = st.text_input(
-            "What would you like to check?",
-            value=st.session_state.pop("query", ""),
-            placeholder="IP address, domain, URL or MD5 / SHA1 / SHA256 hash"
+    st.markdown('<div class="hero-kicker">INDICATOR CHECK</div><div class="hero-title">What would you like to check?</div>', unsafe_allow_html=True)
+    st.markdown(
+        '<div class="section-copy">Check an internet address, paste a website link, look up a file hash, search a malware family, or calculate hashes from a file on your device.</div>',
+        unsafe_allow_html=True
+    )
+    st.info(
+        "Privacy and safety: uploaded files are hashed in GTR's memory only. This feature does not execute files or send their contents to third parties. "
+        "The hashes and links you query may be sent to the relevant intelligence providers. Do not submit confidential files or private URLs."
+    )
+
+    network_tab, hash_tab, upload_tab, family_tab, filename_tab = st.tabs([
+        "🌐 IP / Website",
+        "🔎 File hash",
+        "📁 Upload file",
+        "🧬 Malware family",
+        "📝 File name"
+    ])
+
+    with network_tab:
+        st.markdown("**Check an IP address, domain or external website link**")
+        with st.form("network_lookup"):
+            network_value = st.text_input(
+                "IP address, domain or URL",
+                placeholder="Example: 89.19.223.126 or https://example.com"
+            )
+            network_submit = st.form_submit_button("Check IP / website", use_container_width=True)
+        if network_submit:
+            if not network_value.strip():
+                st.warning("Enter an IP address, domain or URL.")
+            else:
+                with st.spinner("Checking the selected intelligence sources..."):
+                    result = investigate(network_value.strip())
+                    score = assess_risk(result)
+                    st.session_state.last = (result, score)
+                    st.session_state.last_checked = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S")
+                    st.session_state.last_profile = None
+                    st.session_state.history.insert(0, {
+                        "indicator": result["indicator"], "type": result["type"],
+                        "assessment": score["label"], "score": score["score"],
+                        "time": datetime.now(timezone.utc).isoformat()
+                    })
+                    if result["type"] == "ip":
+                        st.session_state.last_profile = fetch_ip_profile(result["indicator"])
+
+    with hash_tab:
+        st.markdown("**Check a file's MD5, SHA-1 or SHA-256 hash**")
+        with st.form("hash_lookup"):
+            hash_value = st.text_input(
+                "File hash",
+                placeholder="Paste MD5 (32), SHA-1 (40) or SHA-256 (64) characters"
+            )
+            hash_submit = st.form_submit_button("Check file hash", use_container_width=True)
+        if hash_submit:
+            import re
+            value = hash_value.strip()
+            if not re.fullmatch(r"(?:[A-Fa-f0-9]{32}|[A-Fa-f0-9]{40}|[A-Fa-f0-9]{64})", value):
+                st.warning("Enter a valid MD5, SHA-1 or SHA-256 hash.")
+            else:
+                with st.spinner("Looking up the file hash..."):
+                    result = investigate(value)
+                    if len(value) == 64:
+                        result.setdefault("findings", []).append(malwarebazaar_hash_lookup(value))
+                    else:
+                        result.setdefault("notes", []).append(
+                            "MalwareBazaar exact sample lookup in this version is added for SHA-256 hashes. Other hash types were checked through the configured providers."
+                        )
+                    score = assess_risk(result)
+                    st.session_state.last = (result, score)
+                    st.session_state.last_profile = None
+                    st.session_state.last_checked = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S")
+                    st.session_state.history.insert(0, {
+                        "indicator": value, "type": "hash", "assessment": score["label"],
+                        "score": score["score"], "time": datetime.now(timezone.utc).isoformat()
+                    })
+
+    with upload_tab:
+        st.markdown("**Upload a file to calculate its hashes and check whether the exact file is already known**")
+        st.caption("Maximum file size: 20 MB. GTR calculates MD5, SHA-1 and SHA-256 locally in memory. The file itself is not uploaded to VirusTotal or MalwareBazaar.")
+        uploaded = st.file_uploader(
+            "Choose a file from your device",
+            type=None,
+            accept_multiple_files=False,
+            key="gtr_file_upload"
         )
-        submitted = st.form_submit_button("Run investigation", use_container_width=True)
-    if submitted and indicator.strip():
-        with st.spinner("Checking the selected intelligence sources and collecting network context..."):
-            result = investigate(indicator.strip())
-            score = assess_risk(result)
-            st.session_state.last = (result, score)
-            st.session_state.last_checked = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S")
-            st.session_state.last_profile = None
-            st.session_state.history.insert(0, {
-                "indicator": result["indicator"],
-                "type": result["type"],
-                "assessment": score["label"],
-                "score": score["score"],
-                "time": datetime.now(timezone.utc).isoformat()
-            })
-            if result["type"] == "ip":
-                st.session_state.last_profile = fetch_ip_profile(result["indicator"])
-    elif submitted:
-        st.warning("Please enter an indicator first.")
+        if uploaded is not None:
+            st.write(f"**Selected:** {uploaded.name} · {uploaded.size:,} bytes")
+            if uploaded.size > 20 * 1024 * 1024:
+                st.error("This prototype accepts files up to 20 MB. For larger files, calculate and paste the SHA-256 hash.")
+            elif st.button("Calculate hashes and check file", use_container_width=True, key="run_file_check"):
+                with st.spinner("Calculating hashes locally and querying hash reputation..."):
+                    try:
+                        result = analyse_uploaded_file(uploaded.name, uploaded.getvalue())
+                        score = assess_risk(result)
+                        st.session_state.last = (result, score)
+                        st.session_state.last_profile = None
+                        st.session_state.last_checked = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S")
+                        st.session_state.history.insert(0, {
+                            "indicator": uploaded.name, "type": "file",
+                            "assessment": score["label"], "score": score["score"],
+                            "time": datetime.now(timezone.utc).isoformat()
+                        })
+                    except (ValueError, TypeError) as exc:
+                        st.error(str(exc))
+
+    with family_tab:
+        st.markdown("**Search known malware-family names and signatures**")
+        st.caption("Examples include names such as TrickBot or Emotet. Results are catalogue records, not a scan of your device.")
+        with st.form("family_lookup"):
+            family_name = st.text_input("Malware family / signature", placeholder="Enter a malware family name")
+            family_submit = st.form_submit_button("Search malware family", use_container_width=True)
+        if family_submit:
+            if not family_name.strip():
+                st.warning("Enter a malware family or signature name.")
+            else:
+                with st.spinner("Searching MalwareBazaar family records..."):
+                    result = lookup_malware_family(family_name.strip())
+                    score = {
+                        "score": "—",
+                        "label": "Family catalogue results" if result["findings"][0]["Result"] == "Match" else result["findings"][0]["Result"],
+                        "confidence": "Catalogue lookup"
+                    }
+                    st.session_state.last = (result, score)
+                    st.session_state.last_profile = None
+                    st.session_state.last_checked = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S")
+                    st.session_state.history.insert(0, {
+                        "indicator": family_name.strip(), "type": "malware_family",
+                        "assessment": score["label"], "score": "—",
+                        "time": datetime.now(timezone.utc).isoformat()
+                    })
+
+    with filename_tab:
+        st.markdown("**Check a file name (best used together with its hash)**")
+        with st.form("filename_lookup"):
+            filename_value = st.text_input("File name", placeholder="Example: invoice_update.exe")
+            filename_hash = st.text_input("Optional SHA-256 hash", placeholder="Paste the file's SHA-256 hash for an exact lookup")
+            filename_submit = st.form_submit_button("Check file details", use_container_width=True)
+        if filename_submit:
+            if not filename_value.strip():
+                st.warning("Enter a file name.")
+            elif filename_hash.strip():
+                import re
+                value = filename_hash.strip()
+                if not re.fullmatch(r"[A-Fa-f0-9]{64}", value):
+                    st.warning("The optional hash must be a valid 64-character SHA-256 hash.")
+                else:
+                    with st.spinner("Checking the SHA-256 hash..."):
+                        result = investigate(value)
+                        result["type"] = "file"
+                        result["file_name"] = filename_value.strip()
+                        result.setdefault("findings", []).append(malwarebazaar_hash_lookup(value))
+                        result.setdefault("notes", []).append(
+                            "The file name is user-supplied context. The reputation check is based on SHA-256, not the name."
+                        )
+                        score = assess_risk(result)
+                        st.session_state.last = (result, score)
+                        st.session_state.last_profile = None
+                        st.session_state.last_checked = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S")
+                        st.session_state.history.insert(0, {
+                            "indicator": filename_value.strip(), "type": "file",
+                            "assessment": score["label"], "score": score["score"],
+                            "time": datetime.now(timezone.utc).isoformat()
+                        })
+            else:
+                st.warning(
+                    "A file name alone cannot reliably identify malware. Names can be changed or copied. "
+                    "Upload the file or provide its SHA-256 hash to check the exact file."
+                )
 
     show_investigation_result()
 
