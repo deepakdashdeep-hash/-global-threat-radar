@@ -56,7 +56,7 @@ Before a public commercial launch:
 - Add authenticated users and role-based access.
 - Add a persistent shared rate limiter and abuse monitoring.
 - Review upload, retention and privacy controls.
-- Run a professional security assessment and dependency audit.
+- Run a professional security assessment and dependency audit. The current pip-audit workflow temporarily documents a Pillow advisory exception affecting ImageMath division/modulo on crafted TIFF data; GTR does not call that API. Remove the exception and upgrade Pillow as soon as the patched release is available in the package index.
 - Rotate any credential immediately if it may have entered Git history or been exposed.
 
 A public GitHub repository does not grant visitors write access to the deployed application,
