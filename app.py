@@ -1,7 +1,8 @@
-import streamlit as st, pandas as pd
+import streamlit as st
+import pandas as pd
 from datetime import datetime, timezone
 from dotenv import load_dotenv
-from threat_engine import investigate
+from threat_engine import investigate, get_secret
 from risk_engine import assess_risk
 from ip_intelligence import fetch_ip_profile
 from historical_intel import get_historical_ip_references
@@ -9,15 +10,42 @@ from relationship_graph import build_ip_relationship_graph, RANSOM_ISAC_URL
 
 load_dotenv()
 st.set_page_config(page_title="GTR | Global Threat Radar", page_icon="🛰️", layout="wide")
+
+# Calm, confidence-building visual language: clear hierarchy, high contrast,
+# no fear-based countdowns, fake activity counters or false "safe" guarantees.
 st.markdown("""
 <style>
-.stApp{background:#080e19;color:#e8effa}.block-container{max-width:1400px;padding-top:1.5rem}
-[data-testid="stSidebar"]{background:#0c1625;border-right:1px solid #23334b}
-.hero{font-size:34px;font-weight:850;color:#f3f7ff}.kicker{color:#52d8bd;font-size:11px;letter-spacing:2px;font-weight:800}
-.card{background:linear-gradient(145deg,#14243a,#0e1929);border:1px solid #263b56;border-radius:13px;padding:17px;min-height:100px}
-.label{font-size:10px;letter-spacing:1.3px;color:#96a9c2}.value{font-size:25px;font-weight:800;color:#f4f7fc;margin-top:7px}
-div.stButton>button,div.stFormSubmitButton>button{background:#36c9a9;color:#06151b;border:0;border-radius:8px;font-weight:800}
-</style>""", unsafe_allow_html=True)
+:root { --gtr-bg:#081321; --gtr-panel:#102238; --gtr-line:#29435e; --gtr-teal:#58d6bd; --gtr-text:#edf4fc; --gtr-muted:#a9bbce; }
+.stApp { background:radial-gradient(circle at 78% 0%, #142e45 0, #081321 42%, #07101c 100%); color:var(--gtr-text); }
+.block-container { max-width:1440px; padding-top:1.15rem; padding-bottom:3rem; }
+[data-testid="stSidebar"] { background:linear-gradient(180deg,#0d1c2d,#091523); border-right:1px solid #243b53; }
+[data-testid="stSidebar"] * { color:#e8f0f9; }
+.hero-wrap { border:1px solid #2b4c65; border-radius:22px; padding:28px 30px; background:linear-gradient(115deg,rgba(19,51,72,.98),rgba(13,32,51,.96) 60%,rgba(18,57,62,.94)); box-shadow:0 16px 45px rgba(0,0,0,.18); }
+.hero-kicker { color:#73e1cc; font-size:11px; font-weight:800; letter-spacing:2.4px; text-transform:uppercase; }
+.hero-title { color:#f5f9ff; font-size:clamp(30px,4vw,43px); line-height:1.12; font-weight:850; letter-spacing:-1.3px; margin:8px 0 10px 0; }
+.hero-copy { color:#c1d0df; font-size:15px; line-height:1.65; max-width:800px; }
+.trust-strip { margin-top:18px; display:flex; flex-wrap:wrap; gap:8px; }
+.trust-chip { background:rgba(8,20,32,.52); border:1px solid #35566b; border-radius:30px; padding:6px 11px; color:#c6e8e2; font-size:11px; font-weight:650; }
+.section-title { color:#eff5fc; font-size:23px; font-weight:780; margin:16px 0 5px 0; letter-spacing:-.35px; }
+.section-copy { color:#a9bbce; font-size:13px; line-height:1.55; }
+.gtr-card { background:linear-gradient(150deg,rgba(22,45,68,.96),rgba(13,29,46,.96)); border:1px solid #2a435d; border-radius:15px; padding:17px 18px; min-height:108px; }
+.gtr-card-label { color:#9db3ca; font-size:10px; font-weight:800; letter-spacing:1.35px; text-transform:uppercase; }
+.gtr-card-value { color:#f4f8ff; font-size:25px; font-weight:820; margin-top:8px; line-height:1.15; }
+.gtr-card-foot { color:#a9bbce; font-size:11px; margin-top:7px; line-height:1.4; }
+.gtr-panel { background:rgba(13,30,48,.92); border:1px solid #29435d; border-radius:15px; padding:18px 20px; }
+.gtr-muted { color:#a9bbce; }
+div.stButton>button, div.stFormSubmitButton>button { background:linear-gradient(90deg,#55d2b9,#75dfc9); color:#08202a; border:0; border-radius:10px; font-weight:800; min-height:43px; transition:all .18s ease; }
+div.stButton>button:hover, div.stFormSubmitButton>button:hover { background:#a0f0df; color:#071a23; transform:translateY(-1px); box-shadow:0 7px 20px rgba(85,210,185,.15); }
+div[data-testid="stTextInput"] input { border-radius:10px; border:1px solid #35536e; background:#10243a; color:#f5f9ff; min-height:44px; }
+div[data-testid="stTextInput"] input:focus { border-color:#67d8c3; box-shadow:0 0 0 2px rgba(103,216,195,.15); }
+div[data-testid="stAlert"] { border-radius:12px; }
+hr { border-color:#29415a; }
+.gtr-status-dot { display:inline-block; height:8px; width:8px; border-radius:50%; background:#64d6b7; margin-right:7px; box-shadow:0 0 0 0 rgba(100,214,183,.5); animation:gtrPulse 2.4s infinite; }
+@keyframes gtrPulse { 0%{box-shadow:0 0 0 0 rgba(100,214,183,.42)} 70%{box-shadow:0 0 0 8px rgba(100,214,183,0)} 100%{box-shadow:0 0 0 0 rgba(100,214,183,0)} }
+div[data-testid="stExpander"] { border:1px solid #29435d; border-radius:12px; background:rgba(13,30,48,.55); }
+small { color:#a9bbce; }
+</style>
+""", unsafe_allow_html=True)
 
 if "history" not in st.session_state:
     st.session_state.history = []
@@ -25,12 +53,27 @@ if "last" not in st.session_state:
     st.session_state.last = None
 if "last_profile" not in st.session_state:
     st.session_state.last_profile = None
+if "last_checked" not in st.session_state:
+    st.session_state.last_checked = None
 
 def metric(label, value, foot):
     st.markdown(
-        f'<div class="card"><div class="label">{label}</div><div class="value">{value}</div><small>{foot}</small></div>',
+        f'<div class="gtr-card"><div class="gtr-card-label">{label}</div>'
+        f'<div class="gtr-card-value">{value}</div><div class="gtr-card-foot">{foot}</div></div>',
         unsafe_allow_html=True
     )
+
+def provider_status():
+    return {
+        "ThreatFox": bool(get_secret("ABUSECH_AUTH_KEY")),
+        "URLhaus": bool(get_secret("ABUSECH_AUTH_KEY")),
+        "AbuseIPDB": bool(get_secret("ABUSEIPDB_API_KEY")),
+        "VirusTotal": bool(get_secret("VIRUSTOTAL_API_KEY")),
+    }
+
+def jump_to_investigation():
+    st.session_state["query"] = st.session_state.get("overview_query", "")
+    st.session_state["page"] = "Investigate IOC"
 
 def show_historical_references(ip_address):
     records = get_historical_ip_references(ip_address)
@@ -38,46 +81,42 @@ def show_historical_references(ip_address):
         return
 
     st.markdown("### Historical Threat Research")
-    st.caption("Curated historical reporting is separate from current feed lookups and live IP reputation.")
+    st.caption("Older reporting is shown separately from today's live reputation checks.")
     for record in records:
         with st.container(border=True):
             st.markdown(f"**{record['campaign']}**")
-            confidence = record["confidence"]
-            if confidence == "Confirmed":
-                st.success(f"Report confidence: {confidence}")
+            if record["confidence"] == "Confirmed":
+                st.success("Report confidence: Confirmed")
             else:
-                st.warning(f"Report confidence: {confidence}")
+                st.warning("Report confidence: Probable")
             st.write(record["claim"])
             st.caption(f"Observed: {record['observed_period']} · Report published: {record['published_date']}")
             st.link_button("Read source report — " + record["source_name"], record["source_url"])
             st.caption(record["scope_note"])
     st.info(
-        "Historical research may document infrastructure that is no longer active. "
-        "A historical association does not establish current malicious activity, current control, or the physical location of an operator."
+        "A historical report may describe infrastructure that is no longer active. "
+        "It does not prove current malicious activity, current control or an operator's physical location."
     )
 
 def show_plain_language_graph_guide(ip_address):
-    st.markdown("#### What does this mean? (Simple explanation)")
-    with st.expander("Read the graph in everyday language", expanded=True):
+    with st.expander("What does this mean? (Simple explanation)", expanded=True):
         st.markdown(
             """
             - **IP address:** Like a street address for a device or server on the internet.
-            - **Network / ASN:** The wider internet network that announces the IP address. It identifies a network provider, not the person using the server.
-            - **Country (RU):** The country shown in the internet registry record. It does **not** prove where the server, criminal or operator was physically located.
-            - **Earlier IP (89.19.223.121):** The report says it shared technical fingerprints with the later IP. The report considers a move between the two addresses probable.
-            - **Solid line:** The source records this information as an observed fact or confirmed technical link.
-            - **Dashed line:** The source presents this as a likely explanation, not a proven fact.
+            - **Network / ASN:** The wider internet network that announces the IP. It identifies a network, not the person using the server.
+            - **Country:** The country in the internet registration record. It does not prove where a server or person is physically located.
+            - **Solid line:** A recorded network fact or an observation the source classifies as confirmed.
+            - **Dashed line:** A likely explanation from the source, not a proven fact.
             """
         )
-
         if ip_address == "89.19.223.126":
             st.markdown(
                 """
                 **What the Emperador report says**
-                - Researchers observed a Cobalt Strike teamserver and an open directory on this IP in October 2026.
-                - The report says the directory contained Linux ransomware-kit files.
-                - The interpretation that this was an Emperador staging kit is rated **probable** by the report, not confirmed.
-                - GTR's current ThreatFox and AbuseIPDB checks found no current exact match. That does not cancel out the historical report and does not prove the IP is safe today.
+                - Researchers reported a Cobalt Strike teamserver and an open directory on this IP in October 2026.
+                - The report describes Linux ransomware-kit files in that directory.
+                - The conclusion that this was Emperador staging infrastructure is assessed as **probable**, not confirmed.
+                - GTR's current AbuseIPDB and ThreatFox checks returned no current exact match. That does not cancel out the historical report or prove the IP is safe today.
                 """
             )
         elif ip_address == "89.19.223.121":
@@ -85,122 +124,207 @@ def show_plain_language_graph_guide(ip_address):
                 """
                 **What the Emperador report says**
                 - This is described as an earlier address with matching SSH and TLS fingerprints.
-                - The report considers it probable that the teamserver moved to 89.19.223.126.
+                - The report considers a move to 89.19.223.126 probable.
                 - The report does not establish that this earlier IP hosted the ransomware kit.
                 """
             )
-
         st.info(
-            "In one sentence: this graph combines internet-network records with a dated security report; "
-            "it is not a live map of the criminals or proof that the server is active now."
+            "In one sentence: this graph combines internet-network records with a dated security report. "
+            "It is not a live map of criminals or proof that a server is active now."
         )
 
 def show_relationship_graph(ip_address, profile):
     st.markdown("### Infrastructure Relationship Graph")
-    st.caption("A passive-evidence graph: network metadata and historical research are shown as separate relationship types.")
-    dot = build_ip_relationship_graph(ip_address, profile)
-    st.graphviz_chart(dot, use_container_width=True)
-    st.markdown(
-        '[Open the Ransom-ISAC source report](' + RANSOM_ISAC_URL + ')'
-    )
+    st.caption("This graph connects network records and historical research. Different line styles show different levels of evidence.")
+    show_plain_language_graph_guide(ip_address)
+    st.graphviz_chart(build_ip_relationship_graph(ip_address, profile), use_container_width=True)
+    st.markdown(f"[Read the Ransom-ISAC source report]({RANSOM_ISAC_URL})")
     st.caption(
-        "Legend: solid connections = registry/routing metadata or observations the report classifies as confirmed; "
-        "dashed connections = probable assessment by the report author. The graph does not establish current activity, "
-        "physical server location, or the identity of an operator."
+        "Solid connections = registry/routing records or observations the report classifies as confirmed. "
+        "Dashed connections = probable assessment by the report author. This graph does not prove current activity or identify an operator."
     )
 
 def show_ip_profile(profile):
     st.markdown("### IP Intelligence Profile")
-    st.caption("Network registration and routing context — separate from threat reputation.")
+    st.caption("This section describes the network record. It is not a judgement about the person using the IP.")
     rdap = profile.get("rdap") or {}
     routing = profile.get("routing") or {}
 
     if rdap:
-        st.markdown("**Registration record (RDAP)**")
+        st.markdown("**Who is the network registered to? (RDAP)**")
         st.dataframe(
             pd.DataFrame([{"Field": key, "Value": value} for key, value in rdap.items()]),
-            use_container_width=True,
-            hide_index=True
+            use_container_width=True, hide_index=True
         )
     else:
-        st.info("No RDAP registration details were returned.")
+        st.info("No IP registration details were returned.")
 
     if routing:
-        st.markdown("**Routing and ASN information (RIPEstat)**")
+        st.markdown("**Which network announces this IP? (ASN / routing)**")
         st.dataframe(
             pd.DataFrame([{"Field": key, "Value": value} for key, value in routing.items()]),
-            use_container_width=True,
-            hide_index=True
+            use_container_width=True, hide_index=True
         )
     else:
-        st.info("No routing prefix or ASN details were returned.")
+        st.info("No network routing details were returned.")
 
-    st.markdown("**External ASN-level intelligence**")
-    asn_links = profile.get("asn_links", [])
-    if asn_links:
-        cols = st.columns(min(2, len(asn_links)))
-        for index, link in enumerate(asn_links):
+    links = profile.get("asn_links", [])
+    if links:
+        st.markdown("**More network information**")
+        cols = st.columns(min(2, len(links)))
+        for index, link in enumerate(links):
             with cols[index % len(cols)]:
                 st.link_button(link["name"], link["url"])
-        st.caption("These pages describe the broader ASN/network. They do not establish reputation for this exact IP.")
+        st.caption("These pages cover the wider network, not necessarily this exact IP.")
+
+    with st.expander("Where did this information come from?"):
+        for source in profile.get("sources", []):
+            st.markdown(f'- [{source["name"]}]({source["url"]}) — {source["description"]}')
+        for note in profile.get("notes", []):
+            st.caption("• " + note)
+
+def explain_assessment(score, findings):
+    label = score.get("label", "")
+    if label == "Reported / suspicious":
+        return "One or more sources returned a threat-related report. Review the evidence, dates and source details before making a decision."
+    if label == "No match in queried sources":
+        return "The sources checked did not return a matching record. This is not a guarantee that the IP, site or file is safe."
+    if label == "Inconclusive — partial source coverage":
+        return "Some sources responded, but others did not. There is not enough information for a dependable conclusion."
+    if label in ("Insufficient data", "Unclassified"):
+        return "GTR could not obtain enough reliable information to assess this indicator."
+    return "Treat this as an initial research result, not a final security verdict."
+
+def show_investigation_result():
+    if not st.session_state.last:
+        return
+    result, score = st.session_state.last
+    st.markdown('<div class="section-title">Your investigation</div>', unsafe_allow_html=True)
+    a, b, c = st.columns(3)
+    with a:
+        metric("INDICATOR TYPE", result["type"].upper(), result["indicator"])
+    with b:
+        metric("CURRENT ASSESSMENT", score["label"], score["confidence"] + " confidence")
+    with c:
+        metric("RISK SCORE", str(score["score"]) + ("/100" if str(score["score"]).isdigit() else ""), "Shown only when evidence supports it")
+    st.markdown(
+        f'<div class="gtr-panel"><b>What this means</b><p class="gtr-muted">{explain_assessment(score, result["findings"])}</p>'
+        f'<span class="gtr-muted">Checked: {st.session_state.last_checked or "Time not recorded"} (UTC)</span></div>',
+        unsafe_allow_html=True
+    )
+    st.markdown("#### Evidence returned by each source")
+    if result["findings"]:
+        st.dataframe(pd.DataFrame(result["findings"]), use_container_width=True, hide_index=True)
     else:
-        st.caption("No ASN-level links available for this address.")
-
-    st.markdown("**Data sources**")
-    for source in profile.get("sources", []):
-        st.markdown(f'- [{source["name"]}]({source["url"]}) — {source["description"]}')
-
-    for note in profile.get("notes", []):
+        st.info("No usable source response was returned.")
+    for note in result["notes"]:
         st.caption("• " + note)
 
+    if result["type"] == "ip":
+        st.divider()
+        if st.session_state.last_profile:
+            show_ip_profile(st.session_state.last_profile)
+        else:
+            st.info("IP registration and routing details are not available.")
+        show_historical_references(result["indicator"])
+        st.divider()
+        show_relationship_graph(result["indicator"], st.session_state.last_profile or {})
+
+# Sidebar navigation callback is set by the homepage search form.
 with st.sidebar:
-    st.markdown('<div class="kicker">GTR / CONTROL CENTRE</div>', unsafe_allow_html=True)
-    st.title("🛰️ GTR")
+    st.markdown('<div class="hero-kicker">GTR / CONTROL CENTRE</div>', unsafe_allow_html=True)
+    st.markdown("## 🛰️ GTR")
     st.caption("GLOBAL THREAT RADAR")
     page = st.radio(
         "NAVIGATION",
-        ["Overview", "Investigate IOC", "Investigation history", "Intelligence sources", "About GTR"]
+        ["Overview", "Investigate IOC", "Investigation history", "Intelligence sources", "About GTR"],
+        key="page"
     )
     st.divider()
-    st.success("Prototype online")
-    st.caption("Defensive intelligence only.")
+    st.markdown('<span class="gtr-status-dot"></span><b>GTR website ready</b>', unsafe_allow_html=True)
+    st.caption("Provider availability is checked when you run an investigation.")
 
 if page == "Overview":
-    st.markdown('<div class="kicker">GLOBAL CYBER INTELLIGENCE</div><div class="hero">Threat Operations</div>', unsafe_allow_html=True)
-    st.write("Investigate suspicious indicators and review source-attributed evidence.")
-    a, b, c, d = st.columns(4)
-    with a:
-        metric("CONNECTORS", "4", "URLhaus · ThreatFox · AbuseIPDB · VirusTotal")
-    with b:
-        metric("IOC TYPES", "4", "IP · Domain · URL · Hash")
-    with c:
-        metric("INVESTIGATIONS", len(st.session_state.history), "This session")
-    with d:
-        metric("MONITORING", "Planned", "Not active in MVP")
+    st.markdown(
+        """
+        <div class="hero-wrap">
+          <div class="hero-kicker">GLOBAL CYBER SAFETY · EVIDENCE-LED INTELLIGENCE</div>
+          <div class="hero-title">Know what you're looking at.<br>Make a more informed decision.</div>
+          <div class="hero-copy">
+            Check a suspicious IP address, website link, domain or file hash against selected threat-intelligence sources.
+            GTR brings the evidence together and explains what it does — and does not — tell you.
+          </div>
+          <div class="trust-strip">
+            <span class="trust-chip">Evidence before conclusions</span>
+            <span class="trust-chip">Sources shown clearly</span>
+            <span class="trust-chip">No false promise of safety</span>
+          </div>
+        </div>
+        """,
+        unsafe_allow_html=True
+    )
     st.write("")
-    with st.form("quick"):
-        q = st.text_input("Quick investigation", placeholder="IP, domain, URL or file hash")
-        go = st.form_submit_button("Investigate", use_container_width=True)
+    st.markdown("### Start with a quick check")
+    st.caption("Enter an indicator you want to understand. You can also use the Investigate page from the left menu.")
+    with st.form("quick", clear_on_submit=False):
+        q = st.text_input("IP address, domain, URL or file hash", key="overview_query", placeholder="Example: 8.8.8.8")
+        go = st.form_submit_button("Check an indicator", use_container_width=True, on_click=jump_to_investigation)
     if go:
-        st.session_state.query = q
         st.rerun()
-    st.info("Global threat map, ransomware tracking and live monitoring are planned modules. This MVP does not invent live incidents or attack locations.")
+
+    a, b, c = st.columns(3)
+    with a:
+        st.markdown('<div class="gtr-card"><div class="gtr-card-label">01 · CHECK</div><div class="gtr-card-value">Look up</div><div class="gtr-card-foot">Enter an IP, domain, URL or file hash.</div></div>', unsafe_allow_html=True)
+    with b:
+        st.markdown('<div class="gtr-card"><div class="gtr-card-label">02 · UNDERSTAND</div><div class="gtr-card-value">Review evidence</div><div class="gtr-card-foot">See which sources responded and what they reported.</div></div>', unsafe_allow_html=True)
+    with c:
+        st.markdown('<div class="gtr-card"><div class="gtr-card-label">03 · DECIDE</div><div class="gtr-card-value">Choose carefully</div><div class="gtr-card-foot">Use the evidence to decide whether you need further checks or help.</div></div>', unsafe_allow_html=True)
+
+    st.write("")
+    st.markdown("### Transparent provider status")
+    statuses = provider_status()
+    status_cols = st.columns(4)
+    for col, (name, configured) in zip(status_cols, statuses.items()):
+        with col:
+            state = "Key configured" if configured else "Setup required"
+            colour = "#78dfc8" if configured else "#f0c777"
+            st.markdown(
+                f'<div class="gtr-card"><div class="gtr-card-label">{name}</div>'
+                f'<div style="color:{colour};font-weight:750;margin-top:12px">{state}</div>'
+                f'<div class="gtr-card-foot">Configuration only — availability is confirmed during a lookup.</div></div>',
+                unsafe_allow_html=True
+            )
+    st.write("")
+    with st.expander("How GTR protects trust"):
+        st.markdown(
+            """
+            - **No invented results:** when a provider fails, GTR labels the result unavailable or inconclusive.
+            - **No false safety claim:** no match does not mean an indicator is safe.
+            - **Source transparency:** provider evidence and historical reports are shown separately.
+            - **Clear limitations:** GTR is a research aid, not antivirus software or a law-enforcement service.
+            """
+        )
+    st.warning(
+        "Privacy reminder: an investigation may send the indicator you enter to third-party intelligence providers. "
+        "Do not submit confidential internal addresses, private customer data or sensitive URLs."
+    )
 
 elif page == "Investigate IOC":
-    st.markdown('<div class="kicker">INDICATOR ANALYSIS</div><div class="hero">Investigate an Indicator</div>', unsafe_allow_html=True)
+    st.markdown('<div class="hero-kicker">INDICATOR CHECK</div><div class="hero-title">Investigate an indicator</div>', unsafe_allow_html=True)
+    st.markdown('<div class="section-copy">GTR checks selected public intelligence sources and shows the evidence it receives. It does not access or scan the device you are using.</div>', unsafe_allow_html=True)
     with st.form("lookup"):
         indicator = st.text_input(
-            "IP address, domain, URL or MD5/SHA1/SHA256 hash",
+            "What would you like to check?",
             value=st.session_state.pop("query", ""),
-            placeholder="Enter indicator"
+            placeholder="IP address, domain, URL or MD5 / SHA1 / SHA256 hash"
         )
         submitted = st.form_submit_button("Run investigation", use_container_width=True)
-
     if submitted and indicator.strip():
-        with st.spinner("Querying available threat-intelligence sources..."):
+        with st.spinner("Checking the selected intelligence sources and collecting network context..."):
             result = investigate(indicator.strip())
             score = assess_risk(result)
             st.session_state.last = (result, score)
+            st.session_state.last_checked = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S")
             st.session_state.last_profile = None
             st.session_state.history.insert(0, {
                 "indicator": result["indicator"],
@@ -210,70 +334,57 @@ elif page == "Investigate IOC":
                 "time": datetime.now(timezone.utc).isoformat()
             })
             if result["type"] == "ip":
-                with st.spinner("Retrieving IP registration and routing profile..."):
-                    st.session_state.last_profile = fetch_ip_profile(result["indicator"])
+                st.session_state.last_profile = fetch_ip_profile(result["indicator"])
+    elif submitted:
+        st.warning("Please enter an indicator first.")
 
-    if submitted and not indicator.strip():
-        st.warning("Enter an indicator.")
-
-    if st.session_state.last:
-        result, score = st.session_state.last
-        a, b, c = st.columns(3)
-        with a:
-            metric("TYPE", result["type"].upper(), result["indicator"])
-        with b:
-            metric("ASSESSMENT", score["label"], score["confidence"] + " confidence")
-        with c:
-            metric("RISK SCORE", str(score["score"]) + "/100", "Preliminary triage only")
-
-        st.subheader("Source evidence")
-        if result["findings"]:
-            st.dataframe(pd.DataFrame(result["findings"]), use_container_width=True, hide_index=True)
-        else:
-            st.info("No usable source response. This is not evidence the indicator is safe.")
-        for note in result["notes"]:
-            st.caption("• " + note)
-
-        if result["type"] == "ip":
-            st.divider()
-            if st.session_state.last_profile:
-                show_ip_profile(st.session_state.last_profile)
-            else:
-                st.info("IP registration and routing profile is not available.")
-            show_historical_references(result["indicator"])
-            st.divider()
-            show_relationship_graph(result["indicator"], st.session_state.last_profile or {})
+    show_investigation_result()
 
 elif page == "Investigation history":
-    st.markdown('<div class="hero">Investigation History</div>', unsafe_allow_html=True)
+    st.markdown('<div class="hero-title">Your recent investigations</div>', unsafe_allow_html=True)
+    st.caption("This history is held in the current browser session. It is not a permanent case database.")
     if st.session_state.history:
         df = pd.DataFrame(st.session_state.history)
         st.dataframe(df, use_container_width=True, hide_index=True)
-        st.download_button("Export CSV", df.to_csv(index=False).encode(), "gtr-history.csv", "text/csv")
+        st.download_button("Download your history (CSV)", df.to_csv(index=False).encode(), "gtr-history.csv", "text/csv")
     else:
-        st.info("No investigations in this session.")
+        st.info("No investigations in this session yet. Start with an IP, domain, URL or hash.")
 
 elif page == "Intelligence sources":
-    st.markdown('<div class="hero">Intelligence Sources</div>', unsafe_allow_html=True)
+    st.markdown('<div class="hero-title">Where GTR gets its information</div>', unsafe_allow_html=True)
+    st.write("GTR brings together several independent sources. Each has different coverage, update frequency and limitations.")
     for name, desc, url in [
         ("URLhaus", "Malicious URL intelligence", "https://urlhaus.abuse.ch/"),
-        ("ThreatFox", "Malware-related IOCs", "https://threatfox.abuse.ch/"),
-        ("AbuseIPDB", "IP abuse reports; API key required", "https://www.abuseipdb.com/"),
-        ("VirusTotal", "Multi-engine reputation; API key required", "https://www.virustotal.com/"),
-        ("RDAP", "IP registration records", "https://rdap.org/"),
-        ("RIPEstat", "Routing prefix and ASN data; commercial use requires prior contact", "https://stat.ripe.net/")
+        ("ThreatFox", "Malware-related indicators of compromise", "https://threatfox.abuse.ch/"),
+        ("AbuseIPDB", "Community-reported IP abuse", "https://www.abuseipdb.com/"),
+        ("VirusTotal", "Multi-engine file, URL and domain reputation", "https://www.virustotal.com/"),
+        ("RDAP", "Internet number-resource registration records", "https://rdap.org/"),
+        ("RIPEstat", "Routing prefix and ASN information; commercial use requires prior contact with RIPE NCC", "https://stat.ripe.net/")
     ]:
         with st.container(border=True):
             st.subheader(name)
             st.write(desc)
-            st.link_button("Open provider", url)
+            st.link_button("Visit source", url)
 
 else:
-    st.markdown('<div class="hero">See the Threat. Protect the Future.</div>', unsafe_allow_html=True)
-    st.write("GTR is a defensive threat-intelligence aggregation prototype designed to make cyber safety information more accessible.")
-    st.subheader("Public-benefit mission")
-    st.write("Free basic checks, phishing awareness, support for small organisations and responsible reporting.")
-    st.warning(
-        "GTR is not antivirus software or a law-enforcement tool. A missing feed match does not prove an indicator is benign. "
-        "RDAP country is not a precise server/operator location. RIPEstat commercial use requires prior contact with RIPE NCC."
+    st.markdown('<div class="hero-title">See the Threat. Protect the Future.</div>', unsafe_allow_html=True)
+    st.write(
+        "Global Threat Radar (GTR) is a defensive cyber-intelligence project. "
+        "Its purpose is to make useful threat information easier to understand and more accessible to individuals, researchers and organisations."
     )
+    st.markdown("### Our principles")
+    st.markdown(
+        """
+        - **Protect, don't retaliate:** GTR is designed for defensive research and awareness.
+        - **Evidence, not assumptions:** show the source, date and confidence of important claims.
+        - **Be honest about uncertainty:** no single feed can see every threat.
+        - **Make cyber safety accessible:** explain technical findings in everyday language.
+        """
+    )
+    st.warning(
+        "GTR is not antivirus software or a law-enforcement tool. It does not prove that a device is compromised, "
+        "identify the person behind an IP address or guarantee that a website or file is safe."
+    )
+
+st.divider()
+st.caption("GTR · Global Threat Radar · Defensive intelligence prototype · Always verify important findings with the original source.")
