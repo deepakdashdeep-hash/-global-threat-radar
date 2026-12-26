@@ -249,8 +249,10 @@ def show_investigation_result():
         st.warning("INCONCLUSIVE — one or more checks were unavailable or there is not enough evidence.")
     if result["type"] == "file":
         st.markdown("#### File details")
-        st.write(f"**File name:** {result.get('file_name', 'Not supplied')}")
-        st.write(f"**File size:** {result.get('file_size', 0):,} bytes")
+        if result.get("file_name"):
+            st.write(f"**File name:** {result['file_name']}")
+        if result.get("file_size") is not None:
+            st.write(f"**File size:** {result['file_size']:,} bytes")
         hashes = result.get("file_hashes", {})
         if hashes:
             st.dataframe(
@@ -448,12 +450,10 @@ elif page == "Investigate IOC":
             else:
                 with st.spinner("Looking up the file hash..."):
                     result = investigate(value)
-                    if len(value) == 64:
-                        result.setdefault("findings", []).append(malwarebazaar_hash_lookup(value))
-                    else:
-                        result.setdefault("notes", []).append(
-                            "MalwareBazaar exact sample lookup in this version is added for SHA-256 hashes. Other hash types were checked through the configured providers."
-                        )
+                    result.setdefault("findings", []).append(malwarebazaar_hash_lookup(value))
+                    result.setdefault("notes", []).append(
+                        "MalwareBazaar accepts MD5, SHA-1 and SHA-256 exact-hash lookups."
+                    )
                     score = assess_risk(result)
                     st.session_state.last = (result, score)
                     st.session_state.last_profile = None
@@ -537,6 +537,7 @@ elif page == "Investigate IOC":
                         result = investigate(value)
                         result["type"] = "file"
                         result["file_name"] = filename_value.strip()
+                        result["file_hashes"] = {"SHA-256": value}
                         result.setdefault("findings", []).append(malwarebazaar_hash_lookup(value))
                         result.setdefault("notes", []).append(
                             "The file name is user-supplied context. The reputation check is based on SHA-256, not the name."
