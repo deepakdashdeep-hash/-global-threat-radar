@@ -212,9 +212,38 @@ def show_investigation_result():
         f'<span class="gtr-muted">Checked: {st.session_state.last_checked or "Time not recorded"} (UTC)</span></div>',
         unsafe_allow_html=True
     )
+
+    if score["label"] == "Reported / suspicious":
+        st.error("THREAT REPORTED — one or more sources returned threat-related evidence. Review the source details below.")
+    elif score["label"] == "No match in queried sources":
+        st.success("NO REPORT FOUND IN THE QUERIED SOURCES — this is not a guarantee that the indicator is safe.")
+    else:
+        st.warning("INCONCLUSIVE — one or more checks were unavailable or there is not enough evidence.")
+    # Colour-coded source outcomes. Green means only that this provider
+    # returned no report for this lookup; it is never a guarantee of safety.
     st.markdown("#### Evidence returned by each source")
-    if result["findings"]:
-        st.dataframe(pd.DataFrame(result["findings"]), use_container_width=True, hide_index=True)
+    findings = result.get("findings", [])
+    if findings:
+        columns = st.columns(min(2, len(findings)))
+        for index, finding in enumerate(findings):
+            with columns[index % len(columns)]:
+                with st.container(border=True):
+                    st.markdown(f"**{finding.get('Source', 'Intelligence source')}**")
+                    outcome = finding.get("Result", "Unknown")
+                    details = finding.get("Details", "No details supplied.")
+                    if outcome in ("Match", "Report found"):
+                        st.error("THREAT REPORTED")
+                        st.write(details)
+                    elif outcome in ("No match", "No reports"):
+                        st.success("NO REPORT FOUND")
+                        st.write(details)
+                    else:
+                        st.warning("CHECK INCOMPLETE")
+                        st.write(details)
+        st.caption(
+            "Green means this source returned no matching report for this query. "
+            "It does not prove the indicator is safe or has never been involved in abuse."
+        )
     else:
         st.info("No usable source response was returned.")
     for note in result["notes"]:
