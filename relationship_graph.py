@@ -78,7 +78,7 @@ def build_ip_relationship_graph(ip_address: str, profile: dict | None = None) ->
             'ip_target -> fingerprints [label="matching fingerprints", style=solid];',
             'fingerprints -> later_ip [label="matching fingerprints", style=solid];',
             'ip_target -> later_ip [label="operator move\nProbable assessment", style=dashed, color="#d3a45e"];',
-            'later_ip -> campaign [label="campaign association\nvia later host evidence", style=dashed, color="#d3a45e"];'
+            'later_ip -> campaign [label="indirect campaign context\nvia 89.19.223.126 only", style=dashed, color="#d3a45e"];'
         ])
 
     lines.extend([
