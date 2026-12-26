@@ -70,6 +70,7 @@ def provider_status():
         "URLhaus": bool(get_secret("ABUSECH_AUTH_KEY")),
         "AbuseIPDB": bool(get_secret("ABUSEIPDB_API_KEY")),
         "VirusTotal": bool(get_secret("VIRUSTOTAL_API_KEY")),
+        "MalwareBazaar": bool(get_secret("ABUSECH_AUTH_KEY")),
     }
 
 def jump_to_investigation():
@@ -328,8 +329,8 @@ if page == "Overview":
           <div class="hero-kicker">GLOBAL CYBER SAFETY · EVIDENCE-LED INTELLIGENCE</div>
           <div class="hero-title">Know what you're looking at.<br>Make a more informed decision.</div>
           <div class="hero-copy">
-            Check a suspicious IP address, website link, domain or file hash against selected threat-intelligence sources.
-            GTR brings the evidence together and explains what it does — and does not — tell you.
+            Check an IP address, website link, domain or file hash, upload a file for local hash analysis,
+            or search a known malware-family name. GTR brings the evidence together and explains what it does — and does not — tell you.
           </div>
           <div class="trust-strip">
             <span class="trust-chip">Evidence before conclusions</span>
@@ -360,7 +361,7 @@ if page == "Overview":
     st.write("")
     st.markdown("### Transparent provider status")
     statuses = provider_status()
-    status_cols = st.columns(4)
+    status_cols = st.columns(5)
     for col, (name, configured) in zip(status_cols, statuses.items()):
         with col:
             state = "Key configured" if configured else "Setup required"
@@ -575,6 +576,7 @@ elif page == "Intelligence sources":
         ("ThreatFox", "Malware-related indicators of compromise", "https://threatfox.abuse.ch/"),
         ("AbuseIPDB", "Community-reported IP abuse", "https://www.abuseipdb.com/"),
         ("VirusTotal", "Multi-engine file, URL and domain reputation", "https://www.virustotal.com/"),
+        ("MalwareBazaar", "Known malware sample hashes and malware-family signatures", "https://bazaar.abuse.ch/"),
         ("RDAP", "Internet number-resource registration records", "https://rdap.org/"),
         ("RIPEstat", "Routing prefix and ASN information; commercial use requires prior contact with RIPE NCC", "https://stat.ripe.net/")
     ]:
