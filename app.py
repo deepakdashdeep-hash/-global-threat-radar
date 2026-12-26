@@ -152,10 +152,32 @@ def show_ip_profile(profile):
 
     if rdap:
         st.markdown("**Who is the network registered to? (RDAP)**")
-        st.dataframe(
-            pd.DataFrame([{"Field": key, "Value": value} for key, value in rdap.items()]),
-            use_container_width=True, hide_index=True
-        )
+
+        # Display a real flag image so it is not dependent on emoji/font support.
+        country_code = str(rdap.get("Registry country code", "")).strip().lower()
+        country_name = rdap.get("Country (registry record)", "Not supplied")
+        country_left, country_right = st.columns([0.7, 8])
+        with country_left:
+            if len(country_code) == 2 and country_code.isalpha():
+                flag_url = f"https://flagcdn.com/w80/{country_code}.png"
+                try:
+                    st.image(flag_url, width=48)
+                except Exception:
+                    st.markdown(f"**{country_code.upper()}**")
+        with country_right:
+            st.markdown(f"**{country_name}**")
+            st.caption("Country shown in the internet registry record")
+
+        # Country is shown above with its flag; keep the remaining allocation fields in the table.
+        other_fields = {
+            key: value for key, value in rdap.items()
+            if key not in ("Country (registry record)", "Registry country code")
+        }
+        if other_fields:
+            st.dataframe(
+                pd.DataFrame([{"Field": key, "Value": value} for key, value in other_fields.items()]),
+                use_container_width=True, hide_index=True
+            )
     else:
         st.info("No IP registration details were returned.")
 
