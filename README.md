@@ -61,3 +61,54 @@ Before a public commercial launch:
 
 A public GitHub repository does not grant visitors write access to the deployed application,
 but it does expose the application source code for inspection. Never place secrets in source files.
+
+
+## Google-only sign-in (required)
+
+GTR requires Google OpenID Connect sign-in before any investigation tools are shown.
+Only Google identities with a verified email address are accepted. The application
+uses Streamlit native OIDC authentication; GTR does not collect or store Google passwords.
+
+### 1. Create a Google OAuth web client
+
+1. Open https://console.cloud.google.com/auth/overview and select or create a Google Cloud project.
+2. Configure Google Auth Platform Branding and Audience.
+3. Choose External audience if you want personal Gmail and Google Workspace users.
+4. For initial testing, keep the audience in Testing and add your own Google account as a test user.
+5. Open Clients → Create client → Web application.
+6. Under Authorized redirect URIs, add this exact URI:
+   `https://global-threat-radar.streamlit.app/oauth2callback`
+7. Create the client and copy its Client ID and Client secret into a password manager.
+
+### 2. Add Google OIDC settings to Streamlit Secrets
+
+Open the GTR app in Streamlit Community Cloud → Manage app → Settings → Secrets.
+Add the following block, replacing all placeholders. Generate a strong random cookie secret
+with a password manager. Never put these values in GitHub or send them in chat.
+
+```toml
+[auth]
+redirect_uri = "https://global-threat-radar.streamlit.app/oauth2callback"
+cookie_secret = "REPLACE_WITH_A_LONG_RANDOM_SECRET"
+client_id = "YOUR_GOOGLE_OAUTH_CLIENT_ID"
+client_secret = "YOUR_GOOGLE_OAUTH_CLIENT_SECRET"
+server_metadata_url = "https://accounts.google.com/.well-known/openid-configuration"
+```
+
+Save the secrets and reboot the app. Then sign in with Google.
+During initial testing, make sure your Google account is listed in Google Auth Platform → Audience → Test users.
+
+### 3. Allow all Google accounts
+
+When the login test succeeds, change the Google Auth Platform audience status from Testing to Published
+to allow external Google accounts to authenticate. Google may require additional consent-screen
+configuration or verification depending on the project and requested scopes.
+
+### Account behaviour and limitations
+
+- New users are identified automatically on their first successful Google sign-in.
+- Returning users sign in with the same Google account.
+- GTR does not provide email/password registration or password reset.
+- GTR requires Google's `email_verified` claim to be true and a stable Google subject identifier.
+- This initial login layer does not yet provide paid subscriptions, team roles or a persistent user-profile database.
+- Streamlit OIDC authenticates users; application-level authorization, shared rate limits and abuse monitoring remain separate security tasks.
