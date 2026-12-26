@@ -240,6 +240,8 @@ def show_investigation_result():
 
     if score["label"] == "Reported / suspicious":
         st.error("THREAT REPORTED — one or more sources returned threat-related evidence. Review the source details below.")
+    elif score["label"] == "Family catalogue results":
+        st.info("MALWARE FAMILY RECORDS FOUND — these are catalogue samples associated with the family name. This does not mean a file on your device is infected.")
     elif score["label"] == "No match in queried sources":
         st.success("NO REPORT FOUND IN THE QUERIED SOURCES — this is not a guarantee that the indicator is safe.")
     else:
@@ -274,7 +276,10 @@ def show_investigation_result():
                     st.markdown(f"**{finding.get('Source', 'Intelligence source')}**")
                     outcome = finding.get("Result", "Unknown")
                     details = finding.get("Details", "No details supplied.")
-                    if outcome in ("Match", "Report found"):
+                    if result["type"] == "malware_family" and outcome == "Match":
+                        st.info("FAMILY RECORDS FOUND")
+                        st.write(details)
+                    elif outcome in ("Match", "Report found"):
                         st.error("THREAT REPORTED")
                         st.write(details)
                     elif outcome in ("No match", "No reports"):
