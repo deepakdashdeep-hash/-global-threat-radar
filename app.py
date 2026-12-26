@@ -226,13 +226,22 @@ def show_investigation_result():
         return
     result, score = st.session_state.last
     st.markdown('<div class="section-title">Your investigation</div>', unsafe_allow_html=True)
+    findings_for_summary = result.get("findings", [])
+    matched_sources = [
+        item.get("Source", "Source")
+        for item in findings_for_summary
+        if item.get("Result") in ("Match", "Report found")
+    ]
     a, b, c = st.columns(3)
     with a:
         metric("INDICATOR TYPE", result["type"].upper(), result["indicator"])
     with b:
-        metric("CURRENT ASSESSMENT", score["label"], score["confidence"] + " confidence")
+        metric("CURRENT ASSESSMENT", score["label"], score["confidence"])
     with c:
-        metric("RISK SCORE", str(score["score"]) + ("/100" if str(score["score"]).isdigit() else ""), "Shown only when evidence supports it")
+        if result["type"] == "malware_family":
+            metric("CATALOGUE RESULTS", str(len(result.get("samples", []))), "Samples returned by MalwareBazaar")
+        else:
+            metric("MATCHING SOURCES", str(len(matched_sources)), ", ".join(matched_sources) if matched_sources else "No provider match returned")
     st.markdown(
         f'<div class="gtr-panel"><b>What this means</b><p class="gtr-muted">{explain_assessment(score, result["findings"])}</p>'
         f'<span class="gtr-muted">Checked: {st.session_state.last_checked or "Time not recorded"} (UTC)</span></div>',
@@ -284,7 +293,17 @@ def show_investigation_result():
                         st.write(details)
                     elif outcome in ("Match", "Report found"):
                         st.error("THREAT REPORTED")
-                        st.write(details)
+                        metadata = finding.get("metadata")
+                        if finding.get("Source") == "MalwareBazaar" and metadata:
+                            st.markdown(f"**Malware family:** {metadata['malware_family']}")
+                            st.markdown(f"**File type:** {metadata['file_type']}")
+                            st.markdown(f"**First seen:** {metadata['first_seen']}")
+                            st.markdown(f"**Last seen:** {metadata['last_seen']}")
+                            st.markdown(f"**Filename recorded by MalwareBazaar:** `{metadata['catalogue_filename']}`")
+                            st.caption(metadata["filename_note"])
+                            st.link_button("Open MalwareBazaar sample record", metadata["source_url"])
+                        else:
+                            st.write(details)
                     elif outcome in ("No match", "No reports"):
                         st.success("NO REPORT FOUND")
                         st.write(details)
