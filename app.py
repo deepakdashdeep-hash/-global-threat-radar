@@ -56,6 +56,17 @@ def show_ip_profile(profile):
     else:
         st.info("No routing prefix or ASN details were returned.")
 
+    st.markdown("**External ASN-level intelligence**")
+    asn_links = profile.get("asn_links", [])
+    if asn_links:
+        cols = st.columns(min(2, len(asn_links)))
+        for index, link in enumerate(asn_links):
+            with cols[index % len(cols)]:
+                st.link_button(link["name"], link["url"])
+        st.caption("These pages describe the broader ASN/network. They do not establish reputation for this exact IP.")
+    else:
+        st.caption("No ASN-level links available for this address.")
+
     st.markdown("**Data sources**")
     for source in profile.get("sources", []):
         st.markdown(f'- [{source["name"]}]({source["url"]}) — {source["description"]}')
