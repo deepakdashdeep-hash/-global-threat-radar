@@ -5,6 +5,22 @@ import streamlit as st
 TIMEOUT = 12
 HEADERS = {"User-Agent": "GlobalThreatRadar/1.3 (defensive IP intelligence)"}
 
+def country_name_and_flag(country_code: str) -> str:
+    """Return a full ISO country name and flag from an RDAP alpha-2 code."""
+    code = (country_code or "").strip().upper()
+    if len(code) != 2 or not code.isalpha():
+        return country_code or "Not supplied"
+    flag = "".join(chr(127397 + ord(char)) for char in code)
+    try:
+        import pycountry
+        country = pycountry.countries.get(alpha_2=code)
+        if country:
+            name = getattr(country, "common_name", None) or country.name
+            return f"{flag} {name} ({code})"
+    except Exception:
+        pass
+    return f"{flag} {code} (full country name unavailable)"
+
 
 @st.cache_data(ttl=3600, show_spinner=False)
 def fetch_ip_profile(ip_text: str) -> dict:
@@ -48,7 +64,8 @@ def fetch_ip_profile(ip_text: str) -> dict:
             result["rdap"] = {
                 "Network name": data.get("name") or "Not supplied",
                 "Handle": data.get("handle") or "Not supplied",
-                "Country (registry record)": data.get("country") or "Not supplied",
+                "Country (registry record)": country_name_and_flag(data.get("country") or ""),
+                "Registry country code": (data.get("country") or "Not supplied").upper(),
                 "IP version": data.get("ipVersion") or address.version,
                 "Start address": data.get("startAddress") or "Not supplied",
                 "End address": data.get("endAddress") or "Not supplied",
