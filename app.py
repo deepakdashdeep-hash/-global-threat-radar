@@ -5,6 +5,7 @@ from threat_engine import investigate
 from risk_engine import assess_risk
 from ip_intelligence import fetch_ip_profile
 from historical_intel import get_historical_ip_references
+from relationship_graph import build_ip_relationship_graph, RANSOM_ISAC_URL
 
 load_dotenv()
 st.set_page_config(page_title="GTR | Global Threat Radar", page_icon="🛰️", layout="wide")
@@ -53,6 +54,20 @@ def show_historical_references(ip_address):
     st.info(
         "Historical research may document infrastructure that is no longer active. "
         "A historical association does not establish current malicious activity, current control, or the physical location of an operator."
+    )
+
+def show_relationship_graph(ip_address, profile):
+    st.markdown("### Infrastructure Relationship Graph")
+    st.caption("A passive-evidence graph: network metadata and historical research are shown as separate relationship types.")
+    dot = build_ip_relationship_graph(ip_address, profile)
+    st.graphviz_chart(dot, use_container_width=True)
+    st.markdown(
+        '[Open the Ransom-ISAC source report](' + RANSOM_ISAC_URL + ')'
+    )
+    st.caption(
+        "Legend: solid connections = registry/routing metadata or observations the report classifies as confirmed; "
+        "dashed connections = probable assessment by the report author. The graph does not establish current activity, "
+        "physical server location, or the identity of an operator."
     )
 
 def show_ip_profile(profile):
@@ -187,6 +202,8 @@ elif page == "Investigate IOC":
             else:
                 st.info("IP registration and routing profile is not available.")
             show_historical_references(result["indicator"])
+            st.divider()
+            show_relationship_graph(result["indicator"], st.session_state.last_profile or {})
 
 elif page == "Investigation history":
     st.markdown('<div class="hero">Investigation History</div>', unsafe_allow_html=True)
