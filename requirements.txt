@@ -3,3 +3,4 @@ requests>=2.31,<3
 pandas>=2,<4
 python-dotenv>=1,<2
 pycountry>=24.6.1,<27
+pillow>=13.1.0,<14
