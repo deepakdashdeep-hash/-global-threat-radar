@@ -153,6 +153,78 @@ def abuseipdb(value):
     except Exception as exc:
         return _provider_error("AbuseIPDB", _error_text(exc))
 
+def extract_virustotal_file_metadata(payload, file_hash):
+    """Extract only documented file attributes from one VirusTotal v3 file object."""
+    data = payload.get("data") if isinstance(payload, dict) else None
+    attributes = data.get("attributes", {}) if isinstance(data, dict) else {}
+    if not isinstance(attributes, dict):
+        attributes = {}
+
+    stats = attributes.get("last_analysis_stats") or {}
+    if not isinstance(stats, dict):
+        stats = {}
+
+    raw_results = attributes.get("last_analysis_results") or {}
+    detections = []
+    if isinstance(raw_results, dict):
+        for engine, item in raw_results.items():
+            if not isinstance(item, dict):
+                continue
+            category = str(item.get("category") or "").lower()
+            if category in ("malicious", "suspicious"):
+                detections.append({
+                    "Engine": item.get("engine_name") or engine,
+                    "Verdict": category.title(),
+                    "Detection name": item.get("result") or "Name not supplied",
+                    "Engine version": item.get("engine_version") or "Not supplied",
+                    "Engine update": item.get("engine_update") or "Not supplied",
+                })
+
+    names = attributes.get("names") or []
+    if not isinstance(names, list):
+        names = []
+    names = [str(name) for name in names if isinstance(name, str) and name.strip()][:30]
+
+    sandbox_verdicts = attributes.get("sandbox_verdicts") or {}
+    sandbox_families = []
+    if isinstance(sandbox_verdicts, dict):
+        for sandbox_name, verdict in sandbox_verdicts.items():
+            if not isinstance(verdict, dict):
+                continue
+            malware_names = verdict.get("malware_names") or []
+            if isinstance(malware_names, list):
+                for family in malware_names:
+                    if isinstance(family, str) and family.strip():
+                        sandbox_families.append({
+                            "Sandbox": sandbox_name,
+                            "Family": family,
+                            "Category": verdict.get("category") or "Not supplied",
+                            "Confidence": verdict.get("confidence", "Not supplied"),
+                        })
+
+    return {
+        "sha256": attributes.get("sha256") or file_hash,
+        "sha1": attributes.get("sha1"),
+        "md5": attributes.get("md5"),
+        "meaningful_name": attributes.get("meaningful_name"),
+        "names": names,
+        "size": attributes.get("size"),
+        "type_description": attributes.get("type_description"),
+        "type_tag": attributes.get("type_tag"),
+        "magic": attributes.get("magic"),
+        "tags": attributes.get("tags") or [],
+        "times_submitted": attributes.get("times_submitted"),
+        "reputation": attributes.get("reputation"),
+        "first_submission_date": attributes.get("first_submission_date"),
+        "last_submission_date": attributes.get("last_submission_date"),
+        "last_analysis_date": attributes.get("last_analysis_date"),
+        "last_analysis_stats": stats,
+        "detections": detections[:50],
+        "sandbox_families": sandbox_families[:30],
+        "source_url": f"https://www.virustotal.com/gui/file/{attributes.get('sha256') or file_hash}",
+    }
+
+
 def virustotal(value, kind):
     key = get_secret("VIRUSTOTAL_API_KEY")
     if not key:
@@ -174,14 +246,20 @@ def virustotal(value, kind):
             return {"Source": "VirusTotal", "Result": "No match",
                     "Details": "No record returned; this is not proof of benign status"}
         response.raise_for_status()
-        stats = response.json().get("data", {}).get("attributes", {}).get("last_analysis_stats", {})
+        payload = response.json()
+        attributes = payload.get("data", {}).get("attributes", {})
+        stats = attributes.get("last_analysis_stats", {})
         malicious = stats.get("malicious", 0)
         suspicious = stats.get("suspicious", 0)
-        return {
+        total = sum(value for value in stats.values() if isinstance(value, (int, float)))
+        finding = {
             "Source": "VirusTotal",
             "Result": "Match" if malicious or suspicious else "No match",
-            "Details": f"{malicious} malicious · {suspicious} suspicious · {sum(stats.values())} engines",
+            "Details": f"{malicious} malicious · {suspicious} suspicious · {total} engines",
         }
+        if kind == "hash":
+            finding["metadata"] = extract_virustotal_file_metadata(payload, value)
+        return finding
     except requests.HTTPError as exc:
         status = exc.response.status_code if exc.response is not None else "unknown"
         return _provider_error("VirusTotal", f"HTTP {status}: {_error_text(exc)}")
