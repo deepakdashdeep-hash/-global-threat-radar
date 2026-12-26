@@ -45,25 +45,42 @@ def threatfox(value):
             timeout=TIMEOUT,
         )
         response.raise_for_status()
-        payload = response.json()
+        try:
+            payload = response.json()
+        except ValueError:
+            return {"Source": "ThreatFox", "Result": "Invalid response",
+                    "Details": "Provider returned a non-JSON response."}
+
+        # The provider response must be an object. Guard against strings/lists.
+        if not isinstance(payload, dict):
+            return {"Source": "ThreatFox", "Result": "Unexpected response",
+                    "Details": f"Expected a JSON object; received {type(payload).__name__}."}
+
         rows = payload.get("data") or []
+        if not isinstance(rows, list):
+            return {"Source": "ThreatFox", "Result": "Unexpected response",
+                    "Details": "The provider's data field was not a list."}
+
+        rows = [row for row in rows if isinstance(row, dict)]
         if rows:
             row = rows[0]
+            malware = row.get("malware_printable") or row.get("malware") or "unspecified"
             return {
                 "Source": "ThreatFox",
                 "Result": "Match",
                 "Details": (
-                    f'{row.get("threat_type", "IOC")} · '
-                    f'malware: {row.get("malware_printable") or row.get("malware") or "unspecified"} · '
+                    f'{row.get("threat_type", "IOC")} · malware: {malware} · '
                     f'confidence: {row.get("confidence_level", "not supplied")} · '
                     f'first seen: {row.get("first_seen", "not supplied")}'
                 ),
             }
-        if payload.get("query_status") == "no_result":
+
+        status = payload.get("query_status", "unknown")
+        if status == "no_result":
             return {"Source": "ThreatFox", "Result": "No match",
-                    "Details": "No current exact IOC record returned. Older/expired records may not appear in the API."}
+                    "Details": "No current exact IOC record returned. Older or expired records may not appear."}
         return {"Source": "ThreatFox", "Result": "No usable result",
-                "Details": str(payload.get("query_status", "Unexpected response"))[:140]}
+                "Details": f"Provider query status: {str(status)[:100]}"}
     except requests.HTTPError as exc:
         status = exc.response.status_code if exc.response is not None else "unknown"
         return {"Source": "ThreatFox", "Result": "Unavailable",
