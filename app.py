@@ -258,10 +258,18 @@ def show_file_intelligence_report(result):
         aliases = vt_metadata.get("names") or []
     catalogue_name = mb_metadata.get("catalogue_filename") if mb_metadata else None
 
-    if meaningful_name:
+    vt_sha256 = str(vt_metadata.get("sha256") or "").lower() if vt_metadata else ""
+    meaningful_text = str(meaningful_name or "").strip()
+    meaningful_stem = meaningful_text.rsplit("/", 1)[-1].rsplit("\\", 1)[-1].rsplit(".", 1)[0].lower()
+    hash_derived_name = bool(vt_sha256 and meaningful_stem == vt_sha256)
+
+    if meaningful_name and hash_derived_name:
+        st.markdown(f"**VirusTotal catalogue label:** `{meaningful_name}`")
+        st.caption("This name is derived from the file hash; it is not an independently supplied original filename.")
+    elif meaningful_name:
         st.markdown(f"**Meaningful filename (VirusTotal):** `{meaningful_name}`")
     if aliases:
-        with st.expander(f"Names associated with this hash ({len(aliases)})"):
+        with st.expander(f"Names associated with this hash ({len(aliases)})", expanded=True):
             for name in aliases:
                 st.write("• " + name)
     if catalogue_name and catalogue_name != "Not supplied":
@@ -344,14 +352,17 @@ def show_file_intelligence_report(result):
         suspicious = stats.get("suspicious", 0)
         total = sum(v for v in stats.values() if isinstance(v, (int, float)))
         st.markdown("**VirusTotal scan summary**")
-        d1, d2, d3 = st.columns(3)
+        detection_pct = (malicious / total * 100) if total else 0
+        d1, d2, d3, d4 = st.columns(4)
         with d1:
             metric("MALICIOUS", str(malicious), "Engines returned malicious")
         with d2:
             metric("SUSPICIOUS", str(suspicious), "Engines returned suspicious")
         with d3:
             metric("TOTAL RESULTS", str(total), "Engines with a result")
-        st.caption("These are VirusTotal engine counts from its last report, not a probability that the file is malicious.")
+        with d4:
+            metric("DETECTION RATIO", f"{detection_pct:.1f}%", f"{malicious} of {total} engines")
+        st.caption("This is the proportion of reporting engines that flagged the sample in this VirusTotal report, not a probability of infection or a calibrated GTR risk score.")
         detections = vt_metadata.get("detections") or []
         if detections:
             st.markdown("**Engines reporting this file**")
@@ -472,8 +483,8 @@ def show_investigation_result():
                             st.markdown(f"**Malware family:** {metadata['malware_family']}")
                             st.markdown(f"**File type:** {metadata['file_type']}")
                             st.markdown(f"**First seen:** {metadata['first_seen']}")
-                            st.markdown(f"**Last seen:** {metadata['last_seen']}")
-                            st.markdown(f"**Filename recorded by MalwareBazaar:** `{metadata['catalogue_filename']}`")
+                            st.markdown(f"**Last seen:** {metadata.get('last_seen') or 'Not supplied'}")
+                            st.markdown(f"**Filename recorded by MalwareBazaar:** `{metadata.get('catalogue_filename') or 'Not supplied'}`")
                             st.caption(metadata["filename_note"])
                             st.link_button("Open MalwareBazaar sample record", metadata["source_url"])
                         else:
