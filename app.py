@@ -736,7 +736,12 @@ def show_investigation_result():
                 "I have permission to submit this URL to urlscan.io and understand the visibility warning.",
                 key="urlscan_consent_current",
             )
-            if st.button("Submit unlisted website scan", disabled=not consent, key="urlscan_submit_current"):
+            previous_scan = st.session_state.urlscan_submissions.get(result["indicator"])
+            if st.button(
+                "Submit unlisted website scan",
+                disabled=(not consent or bool(previous_scan)),
+                key="urlscan_submit_current",
+            ):
                 with st.spinner("Submitting URL to urlscan.io..."):
                     submission = submit_unlisted_scan(result["indicator"], scan_settings)
                     if submission.get("ok"):
