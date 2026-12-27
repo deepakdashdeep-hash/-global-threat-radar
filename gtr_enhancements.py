@@ -293,3 +293,186 @@ def is_amtso_phishing_test_page(value):
     return host_is_amtso and "phishing" in path and (
         "feature-settings-check" in path or "phishing-test" in path
     )
+
+
+def summarise_urlscan_result(payload):
+    """Extract a deliberately small, safe-to-display website behaviour summary."""
+    if not isinstance(payload, dict):
+        raise ValueError("urlscan.io returned an unexpected result format.")
+
+    task = payload.get("task") if isinstance(payload.get("task"), dict) else {}
+    page = payload.get("page") if isinstance(payload.get("page"), dict) else {}
+    lists = payload.get("lists") if isinstance(payload.get("lists"), dict) else {}
+    data = payload.get("data") if isinstance(payload.get("data"), dict) else {}
+    verdicts = payload.get("verdicts") if isinstance(payload.get("verdicts"), dict) else {}
+    urlscan_verdict = verdicts.get("urlscan") if isinstance(verdicts.get("urlscan"), dict) else {}
+
+    def clean(value, limit=180):
+        if value is None:
+            return None
+        if isinstance(value, (str, int, float, bool)):
+            return str(value)[:limit]
+        return None
+
+    def clean_list(value, limit=12):
+        if not isinstance(value, list):
+            return []
+        result = []
+        for item in value:
+            text = clean(item, 180)
+            if text and text not in result:
+                result.append(text)
+            if len(result) >= limit:
+                break
+        return result
+
+    domains = clean_list(lists.get("domains"), 12)
+    ips = clean_list(lists.get("ips"), 10)
+    categories = clean_list(urlscan_verdict.get("categories"), 8)
+
+    brands = []
+    raw_brands = urlscan_verdict.get("brands")
+    if isinstance(raw_brands, list):
+        for item in raw_brands[:6]:
+            if isinstance(item, dict):
+                name = clean(item.get("name") or item.get("key"))
+                if name and name not in brands:
+                    brands.append(name)
+
+    score = urlscan_verdict.get("score")
+    try:
+        score = int(score) if score is not None else None
+    except (TypeError, ValueError):
+        score = None
+    malicious = urlscan_verdict.get("malicious")
+    if not isinstance(malicious, bool):
+        malicious = None
+
+    page_url = clean(page.get("url"), 1200)
+    final_domain = clean(page.get("domain") or page.get("apexDomain"))
+    if not final_domain and page_url:
+        try:
+            final_domain = urlsplit(page_url).hostname
+        except ValueError:
+            final_domain = None
+
+    redirects = []
+    redirected_value = page.get("redirected")
+    if isinstance(redirected_value, bool):
+        redirected = redirected_value
+    else:
+        redirected = str(redirected_value or "").strip().lower() in {"true", "yes", "1"}
+    raw_redirects = data.get("redirects")
+    if isinstance(raw_redirects, dict):
+        redirect_items = list(raw_redirects.values())[:8]
+    elif isinstance(raw_redirects, list):
+        redirect_items = raw_redirects[:8]
+    else:
+        redirect_items = []
+    for item in redirect_items:
+        if isinstance(item, dict):
+            candidate = item.get("url") or item.get("to") or item.get("location")
+        else:
+            candidate = item
+        candidate = clean(candidate, 1200)
+        if candidate:
+            try:
+                host = urlsplit(candidate if "://" in candidate else "//" + candidate).hostname
+            except ValueError:
+                host = None
+            host = clean(host)
+            if host and host not in redirects:
+                redirects.append(host)
+
+    input_names = data.get("inputNames") if isinstance(data.get("inputNames"), list) else []
+    input_types = data.get("inputTypes") if isinstance(data.get("inputTypes"), list) else []
+    field_tokens = [str(x).lower() for x in input_names[:100] + input_types[:100] if isinstance(x, (str, int))]
+    sensitive_fields = any(
+        token in field
+        for token in field_tokens
+        for field in ("password", "passwd", "otp", "cvv", "card", "credit", "bank", "pin")
+    )
+
+    requests_data = data.get("requests")
+    request_count = len(requests_data) if isinstance(requests_data, list) else None
+    meta = payload.get("meta") if isinstance(payload.get("meta"), dict) else {}
+    processors = meta.get("processors") if isinstance(meta.get("processors"), dict) else {}
+    download_processor = processors.get("download") if isinstance(processors.get("download"), dict) else {}
+    downloads_data = download_processor.get("data", [])
+    download_count = len(downloads_data) if isinstance(downloads_data, list) else None
+
+    return {
+        "scan_id": clean(task.get("uuid") or payload.get("scanId"), 80),
+        "visibility": clean(task.get("visibility"), 20),
+        "title": clean(page.get("title")),
+        "final_domain": final_domain,
+        "http_status": clean(page.get("status"), 20),
+        "redirected": redirected,
+        "primary_ip": clean(page.get("ip"), 80),
+        "country": clean(page.get("country"), 80),
+        "server": clean(page.get("server"), 120),
+        "tls_issuer": clean(page.get("tlsIssuer"), 120),
+        "verdict_score": score,
+        "malicious": malicious,
+        "categories": categories,
+        "brand_detections": brands,
+        "contacted_domains": domains,
+        "contacted_ips": ips,
+        "redirect_domains": redirects,
+        "request_count": request_count,
+        "download_count": download_count,
+        "sensitive_fields_detected": sensitive_fields,
+    }
+
+
+def fetch_urlscan_result(scan_id, settings):
+    """Retrieve one user-requested sandbox result with explicit pending/error states."""
+    scan_id = str(scan_id or "").strip()
+    if not urlscan_configured(settings):
+        return {"ok": False, "status": "not_configured", "message": "urlscan.io is not configured."}
+    if not re.fullmatch(r"[A-Fa-f0-9]{8}-[A-Fa-f0-9]{4}-[A-Fa-f0-9]{4}-[A-Fa-f0-9]{4}-[A-Fa-f0-9]{12}", scan_id):
+        return {"ok": False, "status": "invalid_scan_id", "message": "The scan reference is not valid."}
+
+    try:
+        response = requests.get(
+            f"https://urlscan.io/api/v1/result/{scan_id}/",
+            headers={
+                "API-Key": str(settings.get("api_key")).strip(),
+                **HEADERS,
+            },
+            timeout=TIMEOUT,
+        )
+        if response.status_code == 404:
+            return {
+                "ok": False,
+                "status": "pending",
+                "message": "The website scan is still processing. Try retrieving the report again in a little while.",
+            }
+        if response.status_code == 410:
+            return {
+                "ok": False,
+                "status": "deleted",
+                "message": "This sandbox result is no longer available from urlscan.io.",
+            }
+        if response.status_code == 429:
+            return {
+                "ok": False,
+                "status": "rate_limited",
+                "message": "urlscan.io is receiving too many requests. Try again later.",
+            }
+        if response.status_code in (401, 403):
+            return {
+                "ok": False,
+                "status": "authentication_error",
+                "message": "The urlscan.io API key could not retrieve this result. Ask the GTR owner to check the key and permissions.",
+            }
+        response.raise_for_status()
+        payload = response.json()
+        summary = summarise_urlscan_result(payload)
+        return {"ok": True, "status": "ready", "summary": summary}
+    except requests.RequestException as exc:
+        status = getattr(getattr(exc, "response", None), "status_code", None)
+        detail = f"HTTP {status}" if status else type(exc).__name__
+        return {"ok": False, "status": "unavailable", "message": f"The website analysis could not be retrieved ({detail})."}
+    except (ValueError, TypeError, AttributeError):
+        return {"ok": False, "status": "invalid_response", "message": "urlscan.io returned an unreadable website analysis."}

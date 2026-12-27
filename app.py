@@ -5,7 +5,7 @@ from datetime import datetime, timezone
 from dotenv import load_dotenv
 from threat_engine import investigate, get_secret, classify
 from message_checker import analyse_message
-from gtr_enhancements import fetch_domain_context, urlscan_configured, submit_unlisted_scan, lookup_cve, is_cve, is_amtso_phishing_test_page
+from gtr_enhancements import fetch_domain_context, urlscan_configured, submit_unlisted_scan, fetch_urlscan_result, lookup_cve, is_cve, is_amtso_phishing_test_page
 from usage_limiter import (
     rate_limit_configured, reserve_daily_lookup,
     finish_daily_lookup, release_daily_lookup, report_is_complete,
@@ -609,6 +609,149 @@ def show_file_intelligence_report(result):
             st.markdown(f"- [{label}]({url})")
 
 
+
+def show_website_behaviour_check(result):
+    """Let a user explicitly submit and retrieve a remote website behaviour scan."""
+    if result.get("type") != "url":
+        return
+    scan_settings = st.secrets.get("urlscan", {})
+    st.markdown("### Look inside this website")
+    st.write(
+        "A website can look convincing even when its address has no previous threat reports. "
+        "This optional check opens the link in a separate analysis service and reports what the page loads and where it connects."
+    )
+    if not urlscan_configured(scan_settings):
+        st.info(
+            "Website behaviour analysis is not connected yet. The GTR owner needs to add a urlscan.io API key "
+            "in Streamlit Secrets before this check can be used."
+        )
+        return
+
+    st.warning(
+        "Privacy notice: this sends the link to urlscan.io, where a remote browser visits it. "
+        "GTR requests an UNLISTED scan, not a public scan. Unlisted is not private: anyone with the result link "
+        "may be able to view the report. Do not submit links containing passwords, OTPs, reset codes, private "
+        "documents or personal information. Only scan links you are authorised to check."
+    )
+    consent = st.checkbox(
+        "I understand that the link will be opened by urlscan.io and its report may be visible to anyone with the report link.",
+        key="urlscan_consumer_consent",
+    )
+    indicator = str(result.get("indicator", "")).strip()
+    previous = st.session_state.urlscan_submissions.get(indicator)
+
+    if not previous:
+        if st.button(
+            "Analyse how this website behaves",
+            type="primary",
+            disabled=not consent,
+            use_container_width=True,
+            key="urlscan_consumer_submit",
+        ):
+            with st.spinner("Sending the link to the website analysis service..."):
+                submission = submit_unlisted_scan(indicator, scan_settings)
+                if submission.get("ok"):
+                    st.session_state.urlscan_submissions[indicator] = submission
+                    previous = submission
+                    st.success("Website scan requested. The report may take 30 seconds or longer to become available.")
+                else:
+                    st.error(submission.get("message", "The website scan could not be submitted."))
+
+    if not previous:
+        return
+
+    if previous.get("result_url"):
+        st.link_button("Open full website analysis report", previous["result_url"])
+
+    if not previous.get("summary"):
+        st.caption("The report is not retrieved automatically. Use the button below when the scan has had time to finish.")
+        if st.button(
+            "Retrieve website behaviour report",
+            type="primary",
+            use_container_width=True,
+            key="urlscan_consumer_retrieve",
+        ):
+            with st.spinner("Retrieving the website behaviour report..."):
+                retrieved = fetch_urlscan_result(previous.get("scan_id"), scan_settings)
+            if retrieved.get("ok"):
+                previous["summary"] = retrieved["summary"]
+                st.session_state.urlscan_submissions[indicator] = previous
+                st.success("Website behaviour report received.")
+            else:
+                st.info(retrieved.get("message", "The report is not ready yet."))
+
+    summary = previous.get("summary")
+    if not isinstance(summary, dict):
+        return
+
+    st.markdown("#### What the remote browser observed")
+    categories = [str(x).lower() for x in summary.get("categories", [])]
+    if summary.get("malicious") is True or any(
+        word in category for category in categories for word in ("phishing", "malware", "credential", "scam")
+    ):
+        st.error(
+            "The sandbox returned a threat-related warning. Avoid entering passwords, OTPs or payment details. "
+            "Do not continue to the website unless you have independently verified it."
+        )
+    elif summary.get("verdict_score") is not None and summary["verdict_score"] > 0:
+        st.warning(
+            "The sandbox returned a positive suspicious-activity score. This is an automated signal, not proof by itself. "
+            "Treat the site cautiously and verify it through the organisation's official app or website."
+        )
+    elif categories:
+        st.warning("The sandbox attached these categories: " + ", ".join(summary.get("categories", [])))
+    else:
+        st.info(
+            "The sandbox did not return a phishing or malware category for this page. "
+            "That does not prove the site is safe or that it cannot change later."
+        )
+
+    if summary.get("verdict_score") is not None:
+        st.metric(
+            "urlscan assessment score",
+            f"{summary['verdict_score']} / 100",
+            help="urlscan's documented scale ranges from -100 (more legitimate signals) to +100 (more malicious signals). This score is one automated signal, not a guarantee.",
+        )
+
+    left, right = st.columns(2)
+    with left:
+        st.markdown("**Website details**")
+        st.write("Page title: " + str(summary.get("title") or "Not provided"))
+        st.write("Website reached: " + str(summary.get("final_domain") or "Not identified"))
+        st.write("Web server response: " + str(summary.get("http_status") or "Not provided"))
+        st.write("Primary server address: " + str(summary.get("primary_ip") or "Not provided"))
+        st.write("Country reported: " + str(summary.get("country") or "Not provided"))
+        st.write("Page redirected: " + ("Yes" if summary.get("redirected") else "No / not reported"))
+        if summary.get("redirect_domains"):
+            st.write("Redirect destinations: " + ", ".join(summary["redirect_domains"]))
+    with right:
+        st.markdown("**What the page connected to**")
+        st.write("Network requests observed: " + str(summary.get("request_count") if summary.get("request_count") is not None else "Not provided"))
+        st.write("Files downloaded by page: " + str(summary.get("download_count") if summary.get("download_count") is not None else "Not provided"))
+        if summary.get("contacted_domains"):
+            st.write("Other domains contacted:")
+            st.write(", ".join(summary["contacted_domains"]))
+        if summary.get("contacted_ips"):
+            st.write("IP addresses contacted:")
+            st.write(", ".join(summary["contacted_ips"]))
+
+    if summary.get("brand_detections"):
+        st.warning(
+            "The sandbox detected references to these brands: "
+            + ", ".join(summary["brand_detections"])
+            + ". Brand detection is not proof of impersonation, but check that the website really belongs to the organisation."
+        )
+    if summary.get("sensitive_fields_detected"):
+        st.warning(
+            "The page contains fields commonly used for passwords, OTPs, PINs or payment details. "
+            "Legitimate sign-in pages can also contain these fields. Only enter details after verifying the website independently."
+        )
+    st.caption(
+        "This describes one remote-browser visit at one point in time. Website content can change, "
+        "and the scan may not see every behaviour or every visitor's experience."
+    )
+
+
 def show_investigation_result(simple_view=False):
     if not st.session_state.last:
         return
@@ -652,6 +795,8 @@ def show_investigation_result(simple_view=False):
             st.info("GTR could not find enough information to give a useful result.")
             st.write("A lack of information is not proof that something is safe.")
         st.caption("Checked: " + str(st.session_state.last_checked or "Time not recorded") + " UTC")
+        if result.get("type") == "url" and not amtso_test_page:
+            show_website_behaviour_check(result)
         with st.expander("View technical details"):
             show_investigation_result(simple_view=False)
         return
@@ -793,35 +938,6 @@ def show_investigation_result(simple_view=False):
     if result["type"] == "cve":
         st.markdown("#### Vulnerability prioritisation")
         st.caption("CISA KEV is evidence of known exploitation. EPSS is a probability estimate; neither source tests whether your own systems are vulnerable.")
-
-    if result["type"] == "url":
-        st.markdown("#### Website sandbox (optional urlscan.io integration)")
-        scan_settings = st.secrets.get("urlscan", {})
-        if not urlscan_configured(scan_settings):
-            st.info("Website sandbox submission is not configured. The owner can add a urlscan.io API key in Streamlit Secrets.")
-        else:
-            st.warning("Submitting sends this URL to urlscan.io for remote browser analysis. GTR requests an UNLISTED scan, not a public scan. Unlisted is not private: anyone with the result link may be able to view it. Never submit URLs containing passwords, tokens, personal data or confidential query parameters.")
-            consent = st.checkbox(
-                "I have permission to submit this URL to urlscan.io and understand the visibility warning.",
-                key="urlscan_consent_current",
-            )
-            previous_scan = st.session_state.urlscan_submissions.get(result["indicator"])
-            if st.button(
-                "Submit unlisted website scan",
-                disabled=(not consent or bool(previous_scan)),
-                key="urlscan_submit_current",
-            ):
-                with st.spinner("Submitting URL to urlscan.io..."):
-                    submission = submit_unlisted_scan(result["indicator"], scan_settings)
-                    if submission.get("ok"):
-                        st.session_state.urlscan_submissions[result["indicator"]] = submission
-                        st.success("Unlisted scan submitted. Open the result link when processing is complete.")
-                    else:
-                        st.error(submission.get("message", "urlscan.io submission failed."))
-            previous_scan = st.session_state.urlscan_submissions.get(result["indicator"])
-            if previous_scan and previous_scan.get("result_url"):
-                st.link_button("Open urlscan.io result", previous_scan["result_url"])
-                st.caption("GTR submits the scan and shares its link; it does not poll or interpret the sandbox report yet.")
 
     export_payload = {
         "product": "Global Threat Radar",

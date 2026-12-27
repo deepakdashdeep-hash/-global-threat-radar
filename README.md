@@ -257,3 +257,35 @@ For ordinary users, the main result uses neutral wording: **No matching threat r
 GTR recognises the official AMTSO phishing-test page at `amtso.org` when its path identifies the phishing feature-settings test. AMTSO states that this page contains no malicious content, but compatible anti-malware products are expected to detect/block it as a controlled test of their anti-phishing feature. GTR checks threat-intelligence records and is not a browser-based blocking product. See the [official AMTSO test explanation](https://www.amtso.org/feature-settings-check-phishing-page/).
 
 Provider-by-provider records, DNS information, and other specialist context are available under **View technical details** rather than being shown as the first thing everyday users see.
+
+
+## Website behaviour analysis (urlscan.io)
+
+GTR can now go beyond a reputation-database lookup when the owner configures
+`[urlscan]` `api_key` in Streamlit Secrets. After ordinary link checks, a user
+can explicitly request **Analyse how this website behaves**. GTR submits the
+link to urlscan.io with **unlisted** visibility, then lets the user manually
+retrieve the finished report. urlscan says results may take at least 30 seconds
+to become available and the result API returns HTTP 404 while a scan is still
+processing. GTR therefore uses a separate **Retrieve website behaviour report**
+button instead of rapid automatic polling.
+
+The consumer-facing summary can show the final website reached after redirects,
+page title and HTTP status, contacted domains and IP addresses, download count,
+detected categories and brand references, plus urlscan's score (documented from
+-100 to +100). It can also indicate whether the page contains form fields commonly
+used for passwords or payment details. Such fields are common on legitimate
+login and checkout pages too; they are not proof of phishing.
+
+GTR deliberately does not display captured cookies, session tokens, page response
+bodies or other potentially sensitive browser data. The full unlisted report link
+opens on urlscan.io. Unlisted scans are not private: anyone with the result link
+may be able to view the report. Never submit confidential URLs, password reset
+links, private documents or links containing access tokens. Only scan URLs you
+are authorised to check. GTR's summary is one remote-browser visit, not a
+guarantee that every behaviour or future version of a site has been detected.
+
+References: [urlscan quickstart](https://docs.urlscan.io/guides/quickstart),
+[scanning/result API documentation](https://docs.urlscan.io/apis/urlscan-openapi/scanning),
+[Result API field reference](https://docs.urlscan.io/pages/result-api-reference),
+[API best practices](https://docs.urlscan.io/pages/api-best-practices).
