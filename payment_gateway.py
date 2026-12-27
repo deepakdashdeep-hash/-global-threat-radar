@@ -166,6 +166,19 @@ def create_subscription_link(settings: Any, email: str, plan_key: str) -> dict:
     if len(clean_email) > 254 or "@" not in clean_email:
         raise PaymentGatewayError("A verified Google email address is required for subscription checkout.")
 
+    # Check that the server-only subscription table is reachable before
+    # creating anything billable at Razorpay. This avoids orphaned links.
+    _supabase_request(
+        settings,
+        "GET",
+        "gtr_user_subscriptions",
+        params={
+            "select": "subscription_id",
+            "user_email": f"eq.{clean_email}",
+            "limit": "1",
+        },
+    )
+
     plan_id = _validate_plan(settings, plan_key)
     plan = PLANS[plan_key]
     payload = {
