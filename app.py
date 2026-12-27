@@ -1768,6 +1768,7 @@ elif page == "Privacy & safe use":
     st.markdown(
         "- **Google sign-in:** your verified Google email is used to identify your account. GTR does not receive or store your Google password.\n"
         "- **Daily allowance:** Supabase stores your email, the India calendar date and reservation/completion metadata so one account cannot repeatedly use the free daily allowance.\n"
+        "- **Subscriptions:** if you purchase a GTR plan, Supabase stores your verified Google email, plan, Razorpay subscription ID/status and billing-cycle metadata. Razorpay processes payment details; GTR does not receive or store your card number or CVV.\n"
         "- **Website and IP checks:** the address or IP you enter may be sent to relevant external security-information providers. Provider terms and retention practices also apply.\n"
         "- **File checks:** a selected file is temporarily processed by the GTR app server to calculate MD5, SHA-1 and SHA-256 hashes. The file contents are not sent to hash reputation providers and are not executed. The hashes are sent to the providers used for the lookup.\n"
         "- **Message checks:** pasted SMS, WhatsApp or email text is reviewed by GTR's simple warning-sign checker. It is not forwarded to the threat-intelligence providers. Do not paste OTPs, passwords, PINs or banking details.\n"
@@ -1775,7 +1776,7 @@ elif page == "Privacy & safe use":
         "- **Session information:** recent checks and watchlists are held in the current session and are not a permanent case history."
     )
     st.markdown("### Third-party services")
-    st.write("GTR uses Google for sign-in, Streamlit for hosting, Supabase for daily quota records, and external security-information providers such as VirusTotal, Abuse.ch services, AbuseIPDB, Cloudflare DNS and (when configured and separately requested) urlscan.io. Their own privacy notices, security practices and retention rules apply.")
+    st.write("GTR uses Google for sign-in, Streamlit for hosting, Supabase for daily quota and subscription records, Razorpay for recurring subscription payments, and external security-information providers such as VirusTotal, Abuse.ch services, AbuseIPDB, Cloudflare DNS and (when configured and separately requested) urlscan.io. Their own privacy notices, security practices and retention rules apply.")
     st.markdown("### Retention and privacy requests")
     st.write("GTR's current public-beta database keeps daily quota records (account email, date and quota status). GTR does not yet provide self-service account deletion or a published fixed retention schedule for all platform/provider logs. Session history is temporary. For a privacy, correction or deletion request, contact the GTR operator at the owner email below. Requests may be subject to retention required for security or applicable law.")
     owner_contact = str(gtr_access_settings.get("owner_email") or "").strip()
