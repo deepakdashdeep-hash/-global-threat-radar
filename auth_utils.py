@@ -90,3 +90,8 @@ def approved_email_list(settings) -> list[str]:
         if email and email != owner_email and email not in emails:
             emails.append(email)
     return emails
+
+
+def unlimited_access_for_role(role) -> bool:
+    """The designated owner is exempt from all per-user investigation quotas."""
+    return role == "owner"

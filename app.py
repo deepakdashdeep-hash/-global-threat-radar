@@ -21,6 +21,7 @@ from security_utils import html_text
 from auth_utils import (
     google_auth_configured, verified_google_identity,
     access_control_configured, access_role_for_email, approved_email_list,
+    unlimited_access_for_role,
 )
 
 load_dotenv()
@@ -122,6 +123,7 @@ if not access_control_configured(gtr_access_settings):
     st.stop()
 
 access_role = access_role_for_email(google_email, gtr_access_settings)
+owner_unlimited = unlimited_access_for_role(access_role)
 if access_role is None:
     st.markdown(
         '<div class="hero-wrap"><div class="hero-kicker">GTR / RESTRICTED ACCESS</div>'
@@ -137,7 +139,7 @@ if access_role is None:
 # --- Shared daily quota: one complete report per user per India calendar day ---
 daily_limit_settings = st.secrets.get("rate_limit", {})
 alert_settings = st.secrets.get("alerts", {})
-if not rate_limit_configured(daily_limit_settings):
+if not rate_limit_configured(daily_limit_settings) and not owner_unlimited:
     st.markdown(
         '<div class="hero-wrap"><div class="hero-kicker">GTR / DAILY LIMIT SETUP</div>'
         '<div class="hero-title">Daily investigation limit is being configured.</div>'
@@ -189,6 +191,26 @@ def execute_limited_report(operation, include_ip_profile=False):
     Run one investigation under the shared daily reservation.
     Only a complete report consumes the user's daily allowance.
     """
+    if owner_unlimited:
+        try:
+            result = operation()
+            profile = None
+            if include_ip_profile and isinstance(result, dict) and result.get("type") == "ip":
+                profile = fetch_ip_profile(result.get("indicator", ""))
+        except Exception:
+            st.error("The investigation did not complete. Please try again.")
+            return None, None, "failed"
+
+        st.info("Owner account: unlimited investigations. Daily user quotas do not apply.")
+        if should_send_threat_alert(result, report_complete=report_is_complete(result, profile)):
+            alert_status = send_threat_alert(
+                google_email, result, alert_settings,
+                idempotency_id=f"owner-{datetime.now(timezone.utc).strftime('%Y%m%dT%H%M%S%f')}",
+            )
+            if alert_status == "sent":
+                st.success(f"Red threat alert email accepted for delivery to {google_email}.")
+        return result, profile, "owner_unlimited"
+
     allowed, status, attempt_id = reserve_daily_lookup(google_email, daily_limit_settings)
     if not allowed:
         if status == "completed":
@@ -893,10 +915,13 @@ elif page == "Investigate IOC":
         '<div class="section-copy">Check an internet address, paste a website link, look up a file hash, search a malware family, or calculate hashes from a file on your device.</div>',
         unsafe_allow_html=True
     )
-    st.info(
-        "Daily limit: one complete investigation per approved Google account per India calendar day. "
-        "Incomplete reports do not use the allowance. A complete GTR report may query several intelligence providers."
-    )
+    if owner_unlimited:
+        st.success("Owner access: unlimited investigations. No daily quota applies to your account.")
+    else:
+        st.info(
+            "Daily limit: one complete investigation per approved Google account per India calendar day. "
+            "Incomplete reports do not use the allowance. A complete GTR report may query several intelligence providers."
+        )
     st.info(
         "Privacy and safety: uploaded files are hashed in GTR's memory only. This feature does not execute files or send their contents to third parties. "
         "The hashes and links you query may be sent to the relevant intelligence providers. Do not submit confidential files or private URLs."
@@ -1164,7 +1189,7 @@ elif page == "Intelligence sources":
 
 elif page == "Owner Control Centre" and access_role == "owner":
     st.markdown('<div class="hero-kicker">GTR / OWNER TOOLS</div><div class="hero-title">Owner Control Centre</div>', unsafe_allow_html=True)
-    st.success("You are signed in with the designated owner account.")
+    st.success("You are signed in with the designated owner account. Your investigations are unlimited.")
     st.markdown("### Threat email alerts")
     if email_alerts_configured(alert_settings):
         st.success("Automatic red-threat email alerts are configured.")

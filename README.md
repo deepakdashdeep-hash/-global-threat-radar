@@ -225,3 +225,8 @@ A user must explicitly tick the consent checkbox and click **Submit unlisted web
 
 ### Capabilities still requiring separate engineering
 GTR does not execute uploaded files, provide endpoint antivirus, monitor devices continuously, automatically block traffic, run incident response actions or perform scheduled background monitoring. A malware sandbox requires a separate isolated analysis environment and careful operational security; do not execute unknown files on the Streamlit server.
+
+
+## Owner account — unlimited investigations
+
+The designated owner account (the email in `[gtr_access].owner_email`) is exempt from the daily investigation quota. The owner can access the dashboard and investigate indicators even while the Supabase daily quota service is not configured. Other approved users still require the shared quota database and remain subject to their configured plan limits. This exemption does not increase third-party provider API quotas or remove provider-side rate limits.

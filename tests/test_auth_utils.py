@@ -3,6 +3,7 @@ import unittest
 from auth_utils import (
     access_control_configured,
     access_role_for_email,
+    unlimited_access_for_role,
     approved_email_list,
     google_auth_configured,
     verified_google_identity,
@@ -84,6 +85,13 @@ class AccessControlTests(unittest.TestCase):
             ],
         }
         self.assertEqual(approved_email_list(settings), ["researcher@example.com"])
+
+
+class OwnerQuotaExemptionTests(unittest.TestCase):
+    def test_only_owner_role_has_unlimited_investigations(self):
+        self.assertTrue(unlimited_access_for_role("owner"))
+        self.assertFalse(unlimited_access_for_role("user"))
+        self.assertFalse(unlimited_access_for_role(None))
 
 
 class DailyQuotaLogicTests(unittest.TestCase):
