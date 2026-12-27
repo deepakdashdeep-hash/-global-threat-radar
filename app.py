@@ -1,8 +1,10 @@
 import streamlit as st
 import pandas as pd
+import json
 from datetime import datetime, timezone
 from dotenv import load_dotenv
 from threat_engine import investigate, get_secret
+from gtr_enhancements import fetch_domain_context, urlscan_configured, submit_unlisted_scan, lookup_cve, is_cve
 from usage_limiter import (
     rate_limit_configured, reserve_daily_lookup,
     finish_daily_lookup, release_daily_lookup, report_is_complete,
@@ -155,6 +157,10 @@ if "last_profile" not in st.session_state:
     st.session_state.last_profile = None
 if "last_checked" not in st.session_state:
     st.session_state.last_checked = None
+if "watchlist" not in st.session_state:
+    st.session_state.watchlist = []
+if "urlscan_submissions" not in st.session_state:
+    st.session_state.urlscan_submissions = {}
 
 def metric(label, value, foot):
     # These cards use HTML for styling. Escape every dynamic value because
@@ -175,6 +181,7 @@ def provider_status():
         "AbuseIPDB": bool(get_secret("ABUSEIPDB_API_KEY")),
         "VirusTotal": bool(get_secret("VIRUSTOTAL_API_KEY")),
         "MalwareBazaar": bool(get_secret("ABUSECH_AUTH_KEY")),
+        "urlscan.io": urlscan_configured(st.secrets.get("urlscan", {})),
     }
 
 def execute_limited_report(operation, include_ip_profile=False):
@@ -584,7 +591,7 @@ def show_investigation_result():
     matched_sources = [
         item.get("Source", "Source")
         for item in findings_for_summary
-        if item.get("Result") in ("Match", "Report found")
+        if item.get("Result") in ("Match", "Report found", "Known exploited")
     ]
     a, b, c = st.columns(3)
     with a:
@@ -604,6 +611,10 @@ def show_investigation_result():
 
     if score["label"] == "Reported / suspicious":
         st.error("THREAT REPORTED — one or more sources returned threat-related evidence. Review the source details below.")
+    elif score["label"] == "Known exploited vulnerability":
+        st.error("KNOWN EXPLOITED VULNERABILITY — CISA lists this CVE as exploited in the wild. Check whether your software and versions are affected and follow vendor remediation guidance.")
+    elif score["label"] == "No CISA KEV listing":
+        st.info("NO CISA KEV LISTING FOUND — an EPSS estimate may still be available. This does not prove that the vulnerability is not exploited.")
     elif score["label"] == "Family catalogue results":
         st.info("MALWARE FAMILY RECORDS FOUND — these are catalogue samples associated with the family name. This does not mean a file on your device is infected.")
     elif score["label"] == "No match in queried sources":
@@ -648,6 +659,14 @@ def show_investigation_result():
                     if result["type"] == "malware_family" and outcome == "Match":
                         st.info("FAMILY RECORDS FOUND")
                         st.write(details)
+                    elif outcome == "Known exploited":
+                        st.error("CISA KEV — KNOWN EXPLOITED")
+                        st.write(details)
+                        if finding.get("metadata", {}).get("required_action"):
+                            st.caption("CISA required action: " + str(finding["metadata"]["required_action"]))
+                    elif outcome == "Informational":
+                        st.info("EXPLOIT PREDICTION / CONTEXT")
+                        st.write(details)
                     elif outcome in ("Match", "Report found"):
                         st.error("THREAT REPORTED")
                         metadata = finding.get("metadata")
@@ -676,6 +695,95 @@ def show_investigation_result():
     for note in result["notes"]:
         st.caption("• " + note)
 
+    if result["type"] in ("domain", "url"):
+        st.markdown("#### Domain infrastructure context")
+        try:
+            context = fetch_domain_context(result.get("indicator", ""))
+        except Exception:
+            context = {"domain": None, "records": {}, "errors": ["DNS context could not be retrieved."]}
+        if context.get("domain"):
+            st.caption(f"Public DNS snapshot for {context['domain']} · Cloudflare DNS over HTTPS")
+            record_columns = st.columns(3)
+            visible_records = [(name, values) for name, values in (context.get("records") or {}).items() if values]
+            for index, (record_type, values) in enumerate(visible_records):
+                with record_columns[index % len(record_columns)]:
+                    with st.container(border=True):
+                        st.markdown(f"**{record_type} records**")
+                        for value in values[:8]:
+                            st.code(value, language=None)
+            if not visible_records:
+                st.info("No DNS answers were returned in this snapshot.")
+            st.caption("DNS records are infrastructure context only; they do not indicate whether a domain is malicious.")
+        else:
+            st.info("No eligible public domain name was available for DNS enrichment.")
+        for error in context.get("errors", [])[:6]:
+            st.caption("DNS note: " + str(error))
+        for note in context.get("notes", []):
+            st.caption(note)
+
+    if result["type"] == "cve":
+        st.markdown("#### Vulnerability prioritisation")
+        st.caption("CISA KEV is evidence of known exploitation. EPSS is a probability estimate; neither source tests whether your own systems are vulnerable.")
+
+    if result["type"] == "url":
+        st.markdown("#### Website sandbox (optional urlscan.io integration)")
+        scan_settings = st.secrets.get("urlscan", {})
+        if not urlscan_configured(scan_settings):
+            st.info("Website sandbox submission is not configured. The owner can add a urlscan.io API key in Streamlit Secrets.")
+        else:
+            st.warning("Submitting sends this URL to urlscan.io for remote browser analysis. GTR requests an UNLISTED scan, not a public scan. Unlisted is not private: anyone with the result link may be able to view it. Never submit URLs containing passwords, tokens, personal data or confidential query parameters.")
+            consent = st.checkbox(
+                "I have permission to submit this URL to urlscan.io and understand the visibility warning.",
+                key="urlscan_consent_current",
+            )
+            if st.button("Submit unlisted website scan", disabled=not consent, key="urlscan_submit_current"):
+                with st.spinner("Submitting URL to urlscan.io..."):
+                    submission = submit_unlisted_scan(result["indicator"], scan_settings)
+                    if submission.get("ok"):
+                        st.session_state.urlscan_submissions[result["indicator"]] = submission
+                        st.success("Unlisted scan submitted. Open the result link when processing is complete.")
+                    else:
+                        st.error(submission.get("message", "urlscan.io submission failed."))
+            previous_scan = st.session_state.urlscan_submissions.get(result["indicator"])
+            if previous_scan and previous_scan.get("result_url"):
+                st.link_button("Open urlscan.io result", previous_scan["result_url"])
+                st.caption("GTR submits the scan and shares its link; it does not poll or interpret the sandbox report yet.")
+
+    export_payload = {
+        "product": "Global Threat Radar",
+        "report_generated_utc": datetime.now(timezone.utc).isoformat(),
+        "last_checked_utc": st.session_state.last_checked,
+        "indicator": result.get("indicator"),
+        "indicator_type": result.get("type"),
+        "assessment": score,
+        "findings": result.get("findings", []),
+        "notes": result.get("notes", []),
+        "ip_profile": st.session_state.last_profile,
+    }
+    st.download_button(
+        "Download this investigation (JSON)",
+        data=json.dumps(export_payload, indent=2, ensure_ascii=False, default=str),
+        file_name=f"gtr-{result.get('type', 'report')}-report.json",
+        mime="application/json",
+        key="download_current_report_json",
+    )
+    if st.button("Add indicator to session watchlist", key="add_current_to_watchlist"):
+        indicator_key = (str(result.get("type")), str(result.get("indicator", "")).lower())
+        existing = {
+            (str(item.get("type")), str(item.get("indicator", "")).lower())
+            for item in st.session_state.watchlist
+        }
+        if indicator_key not in existing:
+            st.session_state.watchlist.append({
+                "type": result.get("type"),
+                "indicator": result.get("indicator"),
+                "assessment": score.get("label"),
+                "added_utc": datetime.now(timezone.utc).isoformat(),
+            })
+            st.success("Added to your session watchlist.")
+        else:
+            st.info("This indicator is already in your session watchlist.")
+
     if result["type"] == "ip":
         st.divider()
         if st.session_state.last_profile:
@@ -697,7 +805,7 @@ with st.sidebar:
     st.button("Sign out", on_click=st.logout, use_container_width=True)
     st.divider()
     navigation_pages = [
-        "Overview", "Investigate IOC", "Investigation history",
+        "Overview", "Investigate IOC", "Investigation history", "Session watchlist",
         "Intelligence sources", "About GTR"
     ]
     if access_role == "owner":
@@ -716,7 +824,7 @@ if page == "Overview":
           <div class="hero-kicker">GLOBAL CYBER SAFETY · EVIDENCE-LED INTELLIGENCE</div>
           <div class="hero-title">Know what you're looking at.<br>Make a more informed decision.</div>
           <div class="hero-copy">
-            Check an IP address, website link, domain or file hash, upload a file for local hash analysis,
+            Check an IP address, website link, domain, CVE or file hash, upload a file for local hash analysis,
             or search a known malware-family name. GTR brings the evidence together and explains what it does — and does not — tell you.
           </div>
           <div class="trust-strip">
@@ -732,7 +840,7 @@ if page == "Overview":
     st.markdown("### Start with a quick check")
     st.caption("Enter an indicator you want to understand. You can also use the Investigate page from the left menu.")
     with st.form("quick", clear_on_submit=False):
-        q = st.text_input("IP address, domain, URL or file hash", key="overview_query", placeholder="Example: 8.8.8.8")
+        q = st.text_input("IP, domain, URL, CVE or file hash", key="overview_query", placeholder="Example: 8.8.8.8 or CVE-2024-3400")
         go = st.form_submit_button("Check an indicator", use_container_width=True, on_click=jump_to_investigation)
     if go:
         st.rerun()
@@ -748,7 +856,7 @@ if page == "Overview":
     st.write("")
     st.markdown("### Transparent provider status")
     statuses = provider_status()
-    status_cols = st.columns(5)
+    status_cols = st.columns(len(statuses))
     for col, (name, configured) in zip(status_cols, statuses.items()):
         with col:
             state = "Key configured" if configured else "Setup required"
@@ -789,8 +897,9 @@ elif page == "Investigate IOC":
         "The hashes and links you query may be sent to the relevant intelligence providers. Do not submit confidential files or private URLs."
     )
 
-    network_tab, hash_tab, upload_tab, family_tab, filename_tab = st.tabs([
+    network_tab, cve_tab, hash_tab, upload_tab, family_tab, filename_tab = st.tabs([
         "🌐 IP / Website",
+        "🛡️ CVE vulnerability",
         "🔎 File hash",
         "📁 Upload file",
         "🧬 Malware family",
@@ -822,6 +931,39 @@ elif page == "Investigate IOC":
                         st.session_state.history.insert(0, {
                             "indicator": result["indicator"], "type": result["type"],
                             "assessment": score["label"], "score": score["score"],
+                            "time": datetime.now(timezone.utc).isoformat()
+                        })
+
+    with cve_tab:
+        st.markdown("**Check whether a CVE is listed as actively exploited and review its EPSS estimate**")
+        st.caption("Uses the public CISA Known Exploited Vulnerabilities catalogue and FIRST EPSS API. This does not test your device or software version.")
+        with st.form("cve_lookup"):
+            cve_value = st.text_input("CVE identifier", placeholder="Example: CVE-2024-3400")
+            cve_submit = st.form_submit_button("Check vulnerability", use_container_width=True)
+        if cve_submit:
+            value = cve_value.strip().upper()
+            if not is_cve(value):
+                st.warning("Enter a valid CVE identifier, for example CVE-2024-3400.")
+            else:
+                with st.spinner("Checking CISA KEV and FIRST EPSS..."):
+                    result, _profile, _quota_status = execute_limited_report(
+                        lambda: lookup_cve(value)
+                    )
+                    if result is not None:
+                        kev = next((f for f in result["findings"] if f.get("Source", "").startswith("CISA")), {})
+                        epss = next((f for f in result["findings"] if f.get("Source", "").startswith("FIRST")), {})
+                        if kev.get("Result") == "Known exploited":
+                            score = {"score": "—", "label": "Known exploited vulnerability", "confidence": "CISA KEV catalogue match"}
+                        elif kev.get("Result") == "No match" and epss.get("Result") == "Informational":
+                            score = {"score": "—", "label": "No CISA KEV listing", "confidence": "CISA catalogue checked; EPSS context returned"}
+                        else:
+                            score = {"score": "—", "label": "Inconclusive — partial source coverage", "confidence": "One or more vulnerability sources were unavailable"}
+                        st.session_state.last = (result, score)
+                        st.session_state.last_profile = None
+                        st.session_state.last_checked = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S")
+                        st.session_state.history.insert(0, {
+                            "indicator": value, "type": "cve",
+                            "assessment": score["label"], "score": "—",
                             "time": datetime.now(timezone.utc).isoformat()
                         })
 
@@ -976,6 +1118,24 @@ elif page == "Investigation history":
     else:
         st.info("No investigations in this session yet. Start with an IP, domain, URL or hash.")
 
+elif page == "Session watchlist":
+    st.markdown('<div class="hero-title">Your session watchlist</div>', unsafe_allow_html=True)
+    st.caption("This list is held only in the current browser session. It is not a permanent database and does not recheck indicators automatically.")
+    if st.session_state.watchlist:
+        watch_df = pd.DataFrame(st.session_state.watchlist)
+        st.dataframe(watch_df, use_container_width=True, hide_index=True)
+        st.download_button("Export watchlist (CSV)", watch_df.to_csv(index=False).encode("utf-8"), "gtr-session-watchlist.csv", "text/csv")
+        labels = [f"{i + 1}. {item.get('indicator', '')} ({item.get('type', '')})" for i, item in enumerate(st.session_state.watchlist)]
+        selected_label = st.selectbox("Remove an indicator", labels, key="watchlist_remove_select")
+        if st.button("Remove selected indicator", key="watchlist_remove_button"):
+            st.session_state.watchlist.pop(labels.index(selected_label))
+            st.rerun()
+        if st.button("Clear entire session watchlist", key="watchlist_clear_button"):
+            st.session_state.watchlist = []
+            st.rerun()
+    else:
+        st.info("Your watchlist is empty. Run an investigation and select “Add indicator to session watchlist” in its report.")
+
 elif page == "Intelligence sources":
     st.markdown('<div class="hero-title">Where GTR gets its information</div>', unsafe_allow_html=True)
     st.write("GTR brings together several independent sources. Each has different coverage, update frequency and limitations.")
@@ -986,7 +1146,11 @@ elif page == "Intelligence sources":
         ("VirusTotal", "Multi-engine file, URL and domain reputation", "https://www.virustotal.com/"),
         ("MalwareBazaar", "Known malware sample hashes and malware-family signatures", "https://bazaar.abuse.ch/"),
         ("RDAP", "Internet number-resource registration records", "https://rdap.org/"),
-        ("RIPEstat", "Routing prefix and ASN information; commercial use requires prior contact with RIPE NCC", "https://stat.ripe.net/")
+        ("RIPEstat", "Routing prefix and ASN information; commercial use requires prior contact with RIPE NCC", "https://stat.ripe.net/"),
+        ("CISA KEV", "Known Exploited Vulnerabilities catalogue", "https://www.cisa.gov/known-exploited-vulnerabilities-catalog"),
+        ("FIRST EPSS", "Daily probability estimates for vulnerability exploitation prioritisation", "https://www.first.org/epss/"),
+        ("Cloudflare DNS over HTTPS", "Public DNS record context for domain investigations", "https://developers.cloudflare.com/1.1.1.1/"),
+        ("urlscan.io", "Optional user-submitted unlisted website sandbox analysis", "https://urlscan.io/")
     ]:
         with st.container(border=True):
             st.subheader(name)
@@ -1010,6 +1174,12 @@ resend_api_key = "re_YOUR_SENDING_ONLY_KEY"
 from_email = "GTR Alerts <alerts@your-verified-domain.com>" """.strip(),
             language="toml"
         )
+    st.markdown("### Optional website sandbox")
+    if urlscan_configured(st.secrets.get("urlscan", {})):
+        st.success("urlscan.io API key is configured. URL submissions remain manual and require user consent.")
+    else:
+        st.warning("urlscan.io is not configured. Other available GTR features continue without it.")
+        st.code('[urlscan]\napi_key = "YOUR_URLSCAN_API_KEY"', language="toml")
     st.markdown("### Account permissions")
     st.write("**Owner account:** " + google_email)
     approved_users = approved_email_list(gtr_access_settings)

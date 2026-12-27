@@ -198,3 +198,30 @@ GTR sends one alert to the user's verified Google email for each completed red i
 The email service receives that recipient address, indicator and source evidence so it can
 deliver the message. Do not investigate confidential indicators unless your organisation
 permits sharing them with the configured email service.
+
+
+## Added investigation capabilities
+
+### CVE vulnerability intelligence
+The Investigate page includes a CVE lookup using the public CISA Known Exploited Vulnerabilities (KEV) catalogue and FIRST Exploit Prediction Scoring System (EPSS) API. A CISA KEV match means the CVE is listed as known exploited; it does not prove your systems are affected. EPSS is a probability estimate for prioritisation, not proof of exploitation or compromise. GTR does not test whether your installed software versions are vulnerable. Both sources must return a complete result before the daily allowance is consumed.
+
+### Domain infrastructure context
+Domain and URL investigations include a short-lived cached snapshot of A, AAAA, MX, NS, TXT and CAA DNS records through Cloudflare DNS over HTTPS. These records are informational context only. The queried hostname is sent to Cloudflare. Do not use this feature for confidential internal hostnames.
+
+### Optional urlscan.io website sandbox
+The owner may configure a urlscan.io API key in Streamlit Secrets:
+
+```toml
+[urlscan]
+api_key = "YOUR_URLSCAN_API_KEY"
+```
+
+A user must explicitly tick the consent checkbox and click **Submit unlisted website scan**. GTR never submits URLs automatically and requests unlisted visibility. Unlisted does not mean private: anyone with the result link may be able to view it. Do not submit URLs containing passwords, session tokens, personal data or confidential query parameters. GTR currently submits the scan and provides its result link; it does not poll for completion or parse the sandbox report. See the [urlscan quickstart](https://docs.urlscan.io/guides/quickstart) and [API best practices](https://docs.urlscan.io/pages/api-best-practices).
+
+### Report export and session watchlist
+- Each investigation can be downloaded as a structured JSON report.
+- Indicators can be added to a session-only watchlist and exported as CSV.
+- The watchlist is not persistent, does not run scheduled checks and is cleared when the browser session ends.
+
+### Capabilities still requiring separate engineering
+GTR does not execute uploaded files, provide endpoint antivirus, monitor devices continuously, automatically block traffic, run incident response actions or perform scheduled background monitoring. A malware sandbox requires a separate isolated analysis environment and careful operational security; do not execute unknown files on the Streamlit server.

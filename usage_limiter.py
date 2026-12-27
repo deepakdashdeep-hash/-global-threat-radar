@@ -20,6 +20,8 @@ COMPLETE_PROVIDER_RESULTS = {
     "Report found",
     "No match",
     "No reports",
+    "Known exploited",
+    "Informational",
 }
 
 
