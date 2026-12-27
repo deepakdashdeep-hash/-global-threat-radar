@@ -22,7 +22,6 @@ from security_utils import html_text
 from auth_utils import (
     google_auth_configured, verified_google_identity,
     access_control_configured, access_role_for_email, approved_email_list,
-    unlimited_access_for_role,
 )
 
 load_dotenv()
@@ -124,7 +123,7 @@ if not access_control_configured(gtr_access_settings):
     st.stop()
 
 access_role = access_role_for_email(google_email, gtr_access_settings)
-owner_unlimited = unlimited_access_for_role(access_role)
+owner_unlimited = access_role == "owner"
 if access_role is None:
     st.markdown(
         '<div class="hero-wrap"><div class="hero-kicker">GTR / RESTRICTED ACCESS</div>'
