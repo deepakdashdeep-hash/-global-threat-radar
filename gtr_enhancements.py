@@ -290,9 +290,14 @@ def is_amtso_phishing_test_page(value):
         return False
     host_is_amtso = hostname == "amtso.org" or hostname.endswith(".amtso.org")
     path = (parsed.path or "").lower()
-    return host_is_amtso and "phishing" in path and (
-        "feature-settings-check" in path or "phishing-test" in path
+    # AMTSO's desktop phishing test uses this path. It is a controlled
+    # anti-phishing test page, not a live malicious website.
+    is_known_test_path = (
+        "feature-settings-check" in path
+        or "phishing-test" in path
+        or path.rstrip("/") == "/check-desktop-phishing-page"
     )
+    return host_is_amtso and "phishing" in path and is_known_test_path
 
 
 def summarise_urlscan_result(payload):
