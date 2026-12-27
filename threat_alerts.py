@@ -113,7 +113,7 @@ def send_threat_alert(recipient, result, settings, idempotency_id) -> str:
         return "not_threat"
 
     recipient = str(recipient or "").strip().lower()
-    if not re.fullmatch(r"[^\\s@]+@[^\\s@]+\\.[^\\s@]+", recipient):
+    if not re.fullmatch(r"[^\s@]+@[^\s@]+\.[^\s@]+", recipient):
         return "failed"
 
     api_key = str(settings.get("resend_api_key")).strip()
