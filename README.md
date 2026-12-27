@@ -30,6 +30,70 @@ VIRUSTOTAL_API_KEY = "your_key"
 ```
 6. Deploy; the host creates your public URL.
 
+
+## Deploy GTR on Render (custom-domain website)
+
+This repository includes a Render Blueprint and Docker startup script so the existing
+Streamlit application can be tested on Render before connecting a custom domain.
+The initial Blueprint uses the **Free** web-service plan to avoid creating a paid
+service without the owner's approval. Free services sleep after 15 minutes without
+traffic and can take about a minute to wake; Render says Free instances are for
+testing and prototypes, not production. Upgrade the service to paid compute before
+a wider public launch.
+
+### 1. Create the Render service
+
+1. Sign in at https://dashboard.render.com/.
+2. Choose **New → Blueprint** and connect this GitHub repository.
+3. Select the `main` branch and apply the Blueprint. It uses the Singapore region.
+4. Wait for the first deployment and note the generated `https://...onrender.com`
+   address.
+
+### 2. Add the private Streamlit secrets file
+
+1. In the new Render service, open **Environment → Secret Files → Add file**.
+2. Set the file name to exactly `secrets.toml`.
+3. Copy the complete TOML contents from the existing GTR Streamlit Cloud
+   **Manage app → Settings → Secrets** into the Render secret file. Do not paste
+   credentials into GitHub, issues, logs or chat.
+4. In the `[auth]` section, change only `redirect_uri` to:
+   `https://YOUR-RENDER-SERVICE.onrender.com/oauth2callback`
+   Replace the host with the actual Render address from step 1.
+5. In Google Cloud Console → Google Auth Platform → Clients, add that same
+   `/oauth2callback` address to the existing OAuth web client's **Authorized
+   redirect URIs**. Keep the current Streamlit callback registered while testing.
+6. Save the secret file and redeploy/restart the Render service.
+
+The Docker startup script copies this mounted secret file into Streamlit's runtime
+configuration directory when the container starts. The file is excluded from the
+Docker build context and is not committed to this repository. The current app
+continues to use the same Google sign-in, allowlist/public-beta settings, Supabase
+quota configuration and provider keys.
+
+### 3. Test before changing the public address
+
+Test Google sign-in, owner access, the Owner Control Centre, Supabase quota checks,
+link checking, message checking, file hashing and any configured provider/API
+integrations on the Render `onrender.com` address. The Streamlit Community Cloud
+deployment remains available as a backup during this test.
+
+### 4. Connect your own domain
+
+After registering a domain you control, open the Render service's **Settings →
+Custom Domains**, add the root domain or its `www` host, and follow the exact DNS
+records Render displays at your domain registrar. Render provisions and renews TLS
+certificates automatically and redirects HTTP to HTTPS. After DNS is verified,
+change the `[auth].redirect_uri` in the Render secret file to the final canonical
+domain's `/oauth2callback` address and add that exact URI to the Google OAuth
+client's **Authorized redirect URIs**. Test sign-in again before sharing the
+custom domain.
+
+Render documentation:
+- https://render.com/docs/custom-domains
+- https://render.com/docs/configure-environment-variables
+- https://render.com/docs/docker-secrets
+- https://render.com/docs/free
+
 ## Integrations
 URLhaus, ThreatFox, optional AbuseIPDB and optional VirusTotal.
 Check provider API terms, rate limits, attribution and commercial permissions before charging customers.
