@@ -7,6 +7,9 @@ from usage_limiter import (
     rate_limit_configured, reserve_daily_lookup,
     finish_daily_lookup, release_daily_lookup, report_is_complete,
 )
+from threat_alerts import (
+    email_alerts_configured, send_threat_alert, should_send_threat_alert,
+)
 from risk_engine import assess_risk
 from ip_intelligence import fetch_ip_profile
 from historical_intel import get_historical_ip_references
@@ -131,6 +134,7 @@ if access_role is None:
 
 # --- Shared daily quota: one complete report per user per India calendar day ---
 daily_limit_settings = st.secrets.get("rate_limit", {})
+alert_settings = st.secrets.get("alerts", {})
 if not rate_limit_configured(daily_limit_settings):
     st.markdown(
         '<div class="hero-wrap"><div class="hero-kicker">GTR / DAILY LIMIT SETUP</div>'
@@ -216,6 +220,26 @@ def execute_limited_report(operation, include_ip_profile=False):
             "Please contact the owner; the temporary reservation expires after 30 minutes."
         )
         return None, None, "record_error"
+
+    if should_send_threat_alert(result, report_complete=True):
+        alert_status = send_threat_alert(
+            google_email,
+            result,
+            alert_settings,
+            idempotency_id=attempt_id,
+        )
+        if alert_status == "sent":
+            st.success(f"Red threat alert email accepted for delivery to {google_email}.")
+        elif alert_status == "not_configured":
+            st.info(
+                "A complete report contains threat-related evidence, but email alerts are not configured yet. "
+                "The red result is shown in GTR."
+            )
+        else:
+            st.warning(
+                "A complete report contains threat-related evidence, but the email alert could not be submitted. "
+                "The red result is shown in GTR."
+            )
 
     st.success("Complete report generated. Your one-report daily allowance has been used (India time).")
     return result, profile, "completed"
@@ -972,6 +996,20 @@ elif page == "Intelligence sources":
 elif page == "Owner Control Centre" and access_role == "owner":
     st.markdown('<div class="hero-kicker">GTR / OWNER TOOLS</div><div class="hero-title">Owner Control Centre</div>', unsafe_allow_html=True)
     st.success("You are signed in with the designated owner account.")
+    st.markdown("### Threat email alerts")
+    if email_alerts_configured(alert_settings):
+        st.success("Automatic red-threat email alerts are configured.")
+        st.caption("Alerts go only to the signed-in user's verified Google email.")
+    else:
+        st.warning("Email alert delivery is not configured. Red findings will still appear inside GTR.")
+        st.write("Configure a Resend sending-only API key and a sender address from your verified sending domain in Streamlit Secrets.")
+        st.code(
+            """[alerts]
+enabled = true
+resend_api_key = "re_YOUR_SENDING_ONLY_KEY"
+from_email = "GTR Alerts <alerts@your-verified-domain.com>" """.strip(),
+            language="toml"
+        )
     st.markdown("### Account permissions")
     st.write("**Owner account:** " + google_email)
     approved_users = approved_email_list(gtr_access_settings)

@@ -165,3 +165,36 @@ If the Supabase quota service is missing or unavailable, GTR fails closed and se
 threat-provider investigation requests. The usage database stores only the approved
 Google email, India date, and reservation/completion timestamps—not the searched
 indicator or report contents.
+
+## Automatic red-threat email alerts
+
+When a **complete** investigation is classified as `Reported / suspicious`, GTR can
+send a notification to the signed-in user's verified Google email address. The email
+contains the indicator, the source names, their returned results and their details.
+It clearly states that source evidence is not proof of infection.
+
+Incomplete reports do not send an alert. A missing or failed email service does not
+hide or invalidate the completed investigation; the red result remains visible in GTR.
+A Resend idempotency key based on the daily investigation reservation helps prevent
+duplicate notifications if the same send is retried.
+
+### Configure Resend
+
+1. Create an account at https://resend.com/.
+2. Verify a sending domain you control in the Resend dashboard. Add the DNS records Resend supplies and wait until the domain is verified.
+3. Create an API key with **Sending access** only, restricted to your verified sending domain. This key is sufficient for transactional email and cannot read your Resend account's other resources.
+4. In Streamlit Community Cloud → GTR → **Manage app → Settings → Secrets**, add:
+
+```toml
+[alerts]
+enabled = true
+resend_api_key = "re_YOUR_SENDING_ONLY_KEY"
+from_email = "GTR Alerts <alerts@your-verified-domain.com>"
+```
+
+Use an address on the verified domain in `from_email`. Keep the API key only in Streamlit Secrets; never commit it to GitHub or share it in chat. See Resend's [email API documentation](https://resend.com/features/email-api) and [API key permissions](https://resend.com/docs/dashboard/api-keys/permissions).
+
+GTR sends one alert to the user's verified Google email for each completed red investigation.
+The email service receives that recipient address, indicator and source evidence so it can
+deliver the message. Do not investigate confidential indicators unless your organisation
+permits sharing them with the configured email service.
