@@ -88,3 +88,62 @@ class AccessControlTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class DailyQuotaLogicTests(unittest.TestCase):
+    def test_complete_report_requires_all_primary_sources(self):
+        from usage_limiter import report_is_complete
+
+        complete = {
+            "type": "domain",
+            "findings": [
+                {"Source": "ThreatFox", "Result": "No match"},
+                {"Source": "VirusTotal", "Result": "Match"},
+            ],
+        }
+        self.assertTrue(report_is_complete(complete))
+
+    def test_incomplete_or_unconfigured_provider_does_not_count(self):
+        from usage_limiter import report_is_complete
+
+        incomplete = {
+            "type": "domain",
+            "findings": [
+                {"Source": "ThreatFox", "Result": "No match"},
+                {"Source": "VirusTotal", "Result": "Unavailable"},
+            ],
+        }
+        unconfigured = {
+            "type": "hash",
+            "findings": [{"Source": "VirusTotal", "Result": "Not configured"}],
+        }
+        self.assertFalse(report_is_complete(incomplete))
+        self.assertFalse(report_is_complete(unconfigured))
+        self.assertFalse(report_is_complete({"type": "domain", "findings": []}))
+
+    def test_ip_report_requires_registry_and_routing_enrichment(self):
+        from usage_limiter import report_is_complete
+
+        result = {
+            "type": "ip",
+            "findings": [
+                {"Source": "AbuseIPDB", "Result": "No reports"},
+                {"Source": "ThreatFox", "Result": "No match"},
+            ],
+        }
+        profile = {"sources": [{"name": "RDAP"}, {"name": "RIPEstat"}]}
+        partial_profile = {"sources": [{"name": "RDAP"}]}
+        self.assertTrue(report_is_complete(result, profile))
+        self.assertFalse(report_is_complete(result, partial_profile))
+        self.assertFalse(report_is_complete(result))
+
+    def test_india_calendar_date(self):
+        from datetime import date, datetime, timezone
+        from usage_limiter import india_calendar_date
+
+        self.assertEqual(india_calendar_date(date(2026, 12, 27)), "2026-12-27")
+        # 18:45 UTC is 00:15 the next day in India.
+        self.assertEqual(
+            india_calendar_date(datetime(2026, 12, 27, 18, 45, tzinfo=timezone.utc)),
+            "2026-12-28",
+        )

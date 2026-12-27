@@ -2,7 +2,7 @@ import streamlit as st
 import pandas as pd
 from datetime import datetime, timezone
 from dotenv import load_dotenv
-from threat_engine import investigate, get_secret
+from threat_engine import investigate, get_secret\nfrom usage_limiter import (\n    rate_limit_configured, reserve_daily_lookup,\n    finish_daily_lookup, release_daily_lookup, report_is_complete,\n)
 from risk_engine import assess_risk
 from ip_intelligence import fetch_ip_profile
 from historical_intel import get_historical_ip_references
@@ -125,6 +125,20 @@ if access_role is None:
     st.button("Sign out", on_click=st.logout)
     st.stop()
 
+# --- Shared daily quota: one complete report per user per India calendar day ---
+daily_limit_settings = st.secrets.get("rate_limit", {})
+if not rate_limit_configured(daily_limit_settings):
+    st.markdown(
+        '<div class="hero-wrap"><div class="hero-kicker">GTR / DAILY LIMIT SETUP</div>'
+        '<div class="hero-title">Daily investigation limit is being configured.</div>'
+        '<div class="hero-copy">GTR access is temporarily paused until its owner connects the shared '
+        'daily-usage database. This protects provider quotas and ensures incomplete reports do not use '
+        'a user’s daily allowance.</div></div>',
+        unsafe_allow_html=True
+    )
+    st.markdown("Ask the owner to follow the **Daily investigation limit setup** in the project README.")
+    st.stop()
+
 if "history" not in st.session_state:
     st.session_state.history = []
 if "last" not in st.session_state:
@@ -154,6 +168,54 @@ def provider_status():
         "VirusTotal": bool(get_secret("VIRUSTOTAL_API_KEY")),
         "MalwareBazaar": bool(get_secret("ABUSECH_AUTH_KEY")),
     }
+
+def execute_limited_report(operation, include_ip_profile=False):
+    """
+    Run one investigation under the shared daily reservation.
+    Only a complete report consumes the user's daily allowance.
+    """
+    allowed, status, attempt_id = reserve_daily_lookup(google_email, daily_limit_settings)
+    if not allowed:
+        if status == "completed":
+            st.warning("Daily limit reached: you have already received one complete GTR report today (India time). Please try again after midnight.")
+        elif status == "in_progress":
+            st.info("A GTR investigation is already running for your account. Please wait for it to finish before starting another.")
+        elif status == "not_configured":
+            st.error("The daily usage database is not configured. No provider requests were sent.")
+        else:
+            st.error("GTR could not verify your daily allowance. No provider requests were sent. Please try again later or contact the owner.")
+        return None, None, "blocked"
+
+    try:
+        result = operation()
+        profile = None
+        if include_ip_profile and isinstance(result, dict) and result.get("type") == "ip":
+            profile = fetch_ip_profile(result.get("indicator", ""))
+    except Exception:
+        release_daily_lookup(google_email, daily_limit_settings, attempt_id)
+        st.error("The investigation did not complete. Your daily allowance has not been consumed. Please try again later.")
+        return None, None, "failed"
+
+    if not report_is_complete(result, profile):
+        released = release_daily_lookup(google_email, daily_limit_settings, attempt_id)
+        st.warning(
+            "This report is incomplete because one or more required intelligence sources did not return a conclusive result. "
+            "It has **not** consumed your daily allowance. You may retry."
+            + ("" if released else " The temporary reservation could not be cleared; please retry after up to 30 minutes.")
+        )
+        return result, profile, "incomplete"
+
+    if not finish_daily_lookup(google_email, daily_limit_settings, attempt_id):
+        st.error(
+            "The report was generated, but GTR could not securely record the daily allowance. "
+            "To avoid giving an unrecorded completed report, the result is not displayed. "
+            "Please contact the owner; the temporary reservation expires after 30 minutes."
+        )
+        return None, None, "record_error"
+
+    st.success("Complete report generated. Your one-report daily allowance has been used (India time).")
+    return result, profile, "completed"
+
 
 def jump_to_investigation():
     st.session_state["query"] = st.session_state.get("overview_query", "")
@@ -691,6 +753,10 @@ elif page == "Investigate IOC":
         unsafe_allow_html=True
     )
     st.info(
+        "Daily limit: one complete investigation per approved Google account per India calendar day. "
+        "Incomplete reports do not use the allowance. A complete GTR report may query several intelligence providers."
+    )
+    st.info(
         "Privacy and safety: uploaded files are hashed in GTR's memory only. This feature does not execute files or send their contents to third parties. "
         "The hashes and links you query may be sent to the relevant intelligence providers. Do not submit confidential files or private URLs."
     )
@@ -716,18 +782,20 @@ elif page == "Investigate IOC":
                 st.warning("Enter an IP address, domain or URL.")
             else:
                 with st.spinner("Checking the selected intelligence sources..."):
-                    result = investigate(network_value.strip())
-                    score = assess_risk(result)
-                    st.session_state.last = (result, score)
-                    st.session_state.last_checked = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S")
-                    st.session_state.last_profile = None
-                    st.session_state.history.insert(0, {
-                        "indicator": result["indicator"], "type": result["type"],
-                        "assessment": score["label"], "score": score["score"],
-                        "time": datetime.now(timezone.utc).isoformat()
-                    })
-                    if result["type"] == "ip":
-                        st.session_state.last_profile = fetch_ip_profile(result["indicator"])
+                    result, profile, _quota_status = execute_limited_report(
+                        lambda: investigate(network_value.strip()),
+                        include_ip_profile=True
+                    )
+                    if result is not None:
+                        score = assess_risk(result)
+                        st.session_state.last = (result, score)
+                        st.session_state.last_checked = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S")
+                        st.session_state.last_profile = profile
+                        st.session_state.history.insert(0, {
+                            "indicator": result["indicator"], "type": result["type"],
+                            "assessment": score["label"], "score": score["score"],
+                            "time": datetime.now(timezone.utc).isoformat()
+                        })
 
     with hash_tab:
         st.markdown("**Check a file's MD5, SHA-1 or SHA-256 hash**")
@@ -743,7 +811,7 @@ elif page == "Investigate IOC":
             if not re.fullmatch(r"(?:[A-Fa-f0-9]{32}|[A-Fa-f0-9]{40}|[A-Fa-f0-9]{64})", value):
                 st.warning("Enter a valid MD5, SHA-1 or SHA-256 hash.")
             else:
-                with st.spinner("Looking up the file hash..."):
+                def hash_lookup_operation():
                     result = investigate(value)
                     hash_label = "MD5" if len(value) == 32 else ("SHA-1" if len(value) == 40 else "SHA-256")
                     result["file_hashes"] = {hash_label: value}
@@ -751,14 +819,19 @@ elif page == "Investigate IOC":
                     result.setdefault("notes", []).append(
                         "MalwareBazaar accepts MD5, SHA-1 and SHA-256 exact-hash lookups."
                     )
-                    score = assess_risk(result)
-                    st.session_state.last = (result, score)
-                    st.session_state.last_profile = None
-                    st.session_state.last_checked = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S")
-                    st.session_state.history.insert(0, {
-                        "indicator": value, "type": "hash", "assessment": score["label"],
-                        "score": score["score"], "time": datetime.now(timezone.utc).isoformat()
-                    })
+                    return result
+
+                with st.spinner("Looking up the file hash..."):
+                    result, _profile, _quota_status = execute_limited_report(hash_lookup_operation)
+                    if result is not None:
+                        score = assess_risk(result)
+                        st.session_state.last = (result, score)
+                        st.session_state.last_profile = None
+                        st.session_state.last_checked = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S")
+                        st.session_state.history.insert(0, {
+                            "indicator": value, "type": "hash", "assessment": score["label"],
+                            "score": score["score"], "time": datetime.now(timezone.utc).isoformat()
+                        })
 
     with upload_tab:
         st.markdown("**Upload a file to calculate its hashes and check whether the exact file is already known**")
@@ -775,8 +848,11 @@ elif page == "Investigate IOC":
                 st.error("This prototype accepts files up to 20 MB. For larger files, calculate and paste the SHA-256 hash.")
             elif st.button("Calculate hashes and check file", use_container_width=True, key="run_file_check"):
                 with st.spinner("Calculating hashes locally and querying hash reputation..."):
-                    try:
-                        result = analyse_uploaded_file(uploaded.name, uploaded.getvalue())
+                    def upload_operation():
+                        return analyse_uploaded_file(uploaded.name, uploaded.getvalue())
+
+                    result, _profile, _quota_status = execute_limited_report(upload_operation)
+                    if result is not None:
                         score = assess_risk(result)
                         st.session_state.last = (result, score)
                         st.session_state.last_profile = None
@@ -786,8 +862,6 @@ elif page == "Investigate IOC":
                             "assessment": score["label"], "score": score["score"],
                             "time": datetime.now(timezone.utc).isoformat()
                         })
-                    except (ValueError, TypeError) as exc:
-                        st.error(str(exc))
 
     with family_tab:
         st.markdown("**Search known malware-family names and signatures**")
@@ -800,20 +874,23 @@ elif page == "Investigate IOC":
                 st.warning("Enter a malware family or signature name.")
             else:
                 with st.spinner("Searching MalwareBazaar family records..."):
-                    result = lookup_malware_family(family_name.strip())
-                    score = {
-                        "score": "—",
-                        "label": "Family catalogue results" if result["findings"][0]["Result"] == "Match" else result["findings"][0]["Result"],
-                        "confidence": "Catalogue lookup"
-                    }
-                    st.session_state.last = (result, score)
-                    st.session_state.last_profile = None
-                    st.session_state.last_checked = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S")
-                    st.session_state.history.insert(0, {
-                        "indicator": family_name.strip(), "type": "malware_family",
-                        "assessment": score["label"], "score": "—",
-                        "time": datetime.now(timezone.utc).isoformat()
-                    })
+                    result, _profile, _quota_status = execute_limited_report(
+                        lambda: lookup_malware_family(family_name.strip())
+                    )
+                    if result is not None:
+                        score = {
+                            "score": "—",
+                            "label": "Family catalogue results" if result["findings"][0]["Result"] == "Match" else result["findings"][0]["Result"],
+                            "confidence": "Catalogue lookup"
+                        }
+                        st.session_state.last = (result, score)
+                        st.session_state.last_profile = None
+                        st.session_state.last_checked = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S")
+                        st.session_state.history.insert(0, {
+                            "indicator": family_name.strip(), "type": "malware_family",
+                            "assessment": score["label"], "score": "—",
+                            "time": datetime.now(timezone.utc).isoformat()
+                        })
 
     with filename_tab:
         st.markdown("**Check a file name (best used together with its hash)**")
@@ -830,7 +907,7 @@ elif page == "Investigate IOC":
                 if not re.fullmatch(r"[A-Fa-f0-9]{64}", value):
                     st.warning("The optional hash must be a valid 64-character SHA-256 hash.")
                 else:
-                    with st.spinner("Checking the SHA-256 hash..."):
+                    def filename_hash_operation():
                         result = investigate(value)
                         result["type"] = "file"
                         result["file_name"] = filename_value.strip()
@@ -839,15 +916,20 @@ elif page == "Investigate IOC":
                         result.setdefault("notes", []).append(
                             "The file name is user-supplied context. The reputation check is based on SHA-256, not the name."
                         )
-                        score = assess_risk(result)
-                        st.session_state.last = (result, score)
-                        st.session_state.last_profile = None
-                        st.session_state.last_checked = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S")
-                        st.session_state.history.insert(0, {
-                            "indicator": filename_value.strip(), "type": "file",
-                            "assessment": score["label"], "score": score["score"],
-                            "time": datetime.now(timezone.utc).isoformat()
-                        })
+                        return result
+
+                    with st.spinner("Checking the SHA-256 hash..."):
+                        result, _profile, _quota_status = execute_limited_report(filename_hash_operation)
+                        if result is not None:
+                            score = assess_risk(result)
+                            st.session_state.last = (result, score)
+                            st.session_state.last_profile = None
+                            st.session_state.last_checked = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S")
+                            st.session_state.history.insert(0, {
+                                "indicator": filename_value.strip(), "type": "file",
+                                "assessment": score["label"], "score": score["score"],
+                                "time": datetime.now(timezone.utc).isoformat()
+                            })
             else:
                 st.warning(
                     "A file name alone cannot reliably identify malware. Names can be changed or copied. "

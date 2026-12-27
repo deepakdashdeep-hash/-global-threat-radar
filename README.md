@@ -44,7 +44,7 @@ GTR requires Google OIDC sign-in and checks each verified email against a config
 owner address and explicit approved-user allowlist in Streamlit Secrets. Only the owner
 and approved accounts can use the investigation tools. This is application-level access
 control for a single-app prototype; it does not provide organisation-level tenancy,
-persistent audit logging, or a shared global request limit. Do not treat it as
+persistent audit logging. The daily investigation limit is backed by a shared Supabase database. Do not treat it as
 production-ready or use it for confidential investigations.
 
 Current safeguards:
@@ -114,7 +114,7 @@ account can use GTR until you explicitly add it.
 
 ```toml
 [gtr_access]
-owner_email = "deepak.dashdeep@gmail.com"
+owner_email = "YOUR_OWNER_GOOGLE_EMAIL"
 allowed_emails = []
 ```
 
@@ -131,3 +131,37 @@ through Streamlit Community Cloud → Manage app → Settings → Secrets.
 - GTR requires Google's `email_verified` claim to be true and a stable Google subject identifier.
 - This initial login layer does not yet provide paid subscriptions, team roles or a persistent user-profile database.
 - Streamlit OIDC authenticates users; application-level authorization, shared rate limits and abuse monitoring remain separate security tasks.
+
+## Daily investigation limit (required)
+
+GTR allows **one complete investigation report per approved Google email per India
+calendar day**. A report can make multiple provider requests (for example AbuseIPDB,
+ThreatFox, VirusTotal and MalwareBazaar); the limit is one GTR investigation, not one
+raw HTTP request to each provider.
+
+**Incomplete reports do not consume the daily allowance.** If any required source is
+unconfigured, unavailable or returns an inconclusive response, the reservation is
+released and the user may retry. An interrupted reservation expires after 30 minutes.
+The daily slot is marked complete only after the finished report is ready and the
+database confirms the completion.
+
+### Set up Supabase
+
+1. Create a Supabase project at https://supabase.com/ and wait for the database to finish provisioning.
+2. Open **SQL Editor → New query**.
+3. In this repository, open `database/supabase_daily_quota.sql`, copy its complete contents into the SQL Editor and click **Run**.
+4. In Supabase **Project Settings → API Keys**, copy the **Project URL** and create/copy a **Secret key** (starts with `sb_secret_`). Keep this key private; it grants elevated server-side access.
+5. In Streamlit Community Cloud, open **Manage app → Settings → Secrets**. Add:
+
+```toml
+[rate_limit]
+supabase_url = "https://YOUR_PROJECT_REF.supabase.co"
+secret_key = "YOUR_SUPABASE_SECRET_KEY"
+```
+
+6. Save and let the app restart. Do not paste the Supabase secret key into GitHub or chat.
+
+If the Supabase quota service is missing or unavailable, GTR fails closed and sends no
+threat-provider investigation requests. The usage database stores only the approved
+Google email, India date, and reservation/completion timestamps—not the searched
+indicator or report contents.
