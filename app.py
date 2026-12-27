@@ -610,10 +610,36 @@ def show_file_intelligence_report(result):
             st.markdown(f"- [{label}]({url})")
 
 
-def show_investigation_result():
+def show_investigation_result(simple_view=False):
     if not st.session_state.last:
         return
     result, score = st.session_state.last
+
+    if simple_view:
+        st.markdown("### Your result")
+        label = score.get("label", "Insufficient data")
+        if label == "Reported / suspicious":
+            st.error("Warning: one or more security sources have reported this item.")
+            st.write("Avoid opening the link or file. Do not enter passwords, OTPs or payment details. Check with the organisation through its official app or website.")
+        elif label == "No match in queried sources":
+            st.success("No matching threat reports were found in the sources checked.")
+            st.write("This is not a guarantee that the website or file is safe. New or unreported scams may not appear in these sources.")
+        elif label == "Known exploited vulnerability":
+            st.error("Security warning: this software weakness is listed as actively exploited.")
+            st.write("Check whether your software is affected and follow the vendor's official update guidance.")
+        elif label == "No CISA KEV listing":
+            st.info("No entry was found in the known-exploited list that GTR checked.")
+            st.write("This does not prove that the software weakness is harmless or not being exploited.")
+        elif label.startswith("Inconclusive"):
+            st.warning("We could not complete all the checks.")
+            st.write("Some information sources did not respond. Do not treat this as a clean result; try again later.")
+        else:
+            st.info("GTR could not find enough information to give a useful result.")
+            st.write("A lack of information is not proof that something is safe.")
+        st.caption("Checked: " + str(st.session_state.last_checked or "Time not recorded") + " UTC")
+        with st.expander("View technical details"):
+            show_investigation_result(simple_view=False)
+        return
     st.markdown('<div class="section-title">Your investigation</div>', unsafe_allow_html=True)
     findings_for_summary = result.get("findings", [])
     matched_sources = [
@@ -847,6 +873,9 @@ with st.sidebar:
         st.session_state["page"] = "Home"
     page = st.radio("MENU", navigation_pages, key="page")
     st.divider()
+
+if page == "My checks":
+    page = "Investigation history"
     st.caption("Simple guidance for everyday online safety.")
 
 if page == "More tools":
@@ -944,7 +973,7 @@ elif page == "Check a link":
                         "assessment": score["label"], "score": score["score"],
                         "time": datetime.now(timezone.utc).isoformat()
                     })
-    show_investigation_result()
+    show_investigation_result(simple_view=True)
 
 elif page == "Check a message":
     st.markdown('<div class="hero-title">Check a suspicious message</div>', unsafe_allow_html=True)
@@ -1008,7 +1037,7 @@ elif page == "Check a file":
                         "assessment": score["label"], "score": score["score"],
                         "time": datetime.now(timezone.utc).isoformat()
                     })
-    show_investigation_result()
+    show_investigation_result(simple_view=True)
 
 elif page == "Overview":
     st.session_state["page"] = "Home"
