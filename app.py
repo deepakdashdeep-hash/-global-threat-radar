@@ -3,7 +3,8 @@ import pandas as pd
 import json
 from datetime import datetime, timezone
 from dotenv import load_dotenv
-from threat_engine import investigate, get_secret
+from threat_engine import investigate, get_secret, classify
+from message_checker import analyse_message
 from gtr_enhancements import fetch_domain_context, urlscan_configured, submit_unlisted_scan, lookup_cve, is_cve
 from usage_limiter import (
     rate_limit_configured, reserve_daily_lookup,
@@ -163,6 +164,8 @@ if "watchlist" not in st.session_state:
     st.session_state.watchlist = []
 if "urlscan_submissions" not in st.session_state:
     st.session_state.urlscan_submissions = {}
+if "message_review" not in st.session_state:
+    st.session_state.message_review = None
 
 def metric(label, value, foot):
     # These cards use HTML for styling. Escape every dynamic value because
@@ -276,7 +279,10 @@ def execute_limited_report(operation, include_ip_profile=False):
 
 def jump_to_investigation():
     st.session_state["query"] = st.session_state.get("overview_query", "")
-    st.session_state["page"] = "Investigate IOC"
+    st.session_state["page"] = "Check a link"
+
+def navigate_to(page_name):
+    st.session_state["page"] = page_name
 
 def show_historical_references(ip_address):
     records = get_historical_ip_references(ip_address)
@@ -821,93 +827,192 @@ def show_investigation_result():
         st.divider()
         show_relationship_graph(result["indicator"], st.session_state.last_profile or {})
 
-# Sidebar navigation callback is set by the homepage search form.
+# Consumer-first navigation: everyday tasks first; specialist tools are grouped separately.
 with st.sidebar:
-    st.markdown('<div class="hero-kicker">GTR / CONTROL CENTRE</div>', unsafe_allow_html=True)
+    st.markdown('<div class="hero-kicker">GTR / YOUR SAFETY CHECK</div>', unsafe_allow_html=True)
     st.markdown("## 🛰️ GTR")
     st.caption("GLOBAL THREAT RADAR")
     st.caption("Signed in as")
     st.write(google_email)
-    st.caption("Access role: " + ("Owner" if access_role == "owner" else "Approved user"))
+    st.caption("Membership: " + ("Owner · unlimited checks" if owner_unlimited else "GTR Free"))
     st.button("Sign out", on_click=st.logout, use_container_width=True)
     st.divider()
     navigation_pages = [
-        "Overview", "Investigate IOC", "Investigation history", "Session watchlist",
-        "Intelligence sources", "About GTR"
+        "Home", "Check a link", "Check a message", "Check a file",
+        "My checks", "More tools"
     ]
     if access_role == "owner":
         navigation_pages.append("Owner Control Centre")
     if st.session_state.get("page") not in navigation_pages:
-        st.session_state["page"] = "Overview"
-    page = st.radio("NAVIGATION", navigation_pages, key="page")
+        st.session_state["page"] = "Home"
+    page = st.radio("MENU", navigation_pages, key="page")
     st.divider()
-    st.markdown('<span class="gtr-status-dot"></span><b>GTR website ready</b>', unsafe_allow_html=True)
-    st.caption("Provider availability is checked when you run an investigation.")
+    st.caption("Simple guidance for everyday online safety.")
 
-if page == "Overview":
+if page == "More tools":
+    st.markdown("### More tools")
+    st.caption("These tools are for users who want more technical information.")
+    tool_choice = st.selectbox(
+        "Choose a tool",
+        ["Advanced investigation", "Saved indicators", "Information sources", "About GTR"],
+        key="more_tools_choice",
+    )
+    page = {
+        "Advanced investigation": "Investigate IOC",
+        "Saved indicators": "Session watchlist",
+        "Information sources": "Intelligence sources",
+        "About GTR": "About GTR",
+    }[tool_choice]
+
+if page == "Home":
     st.markdown(
         """
         <div class="hero-wrap">
-          <div class="hero-kicker">GLOBAL CYBER SAFETY · EVIDENCE-LED INTELLIGENCE</div>
-          <div class="hero-title">Know what you're looking at.<br>Make a more informed decision.</div>
+          <div class="hero-kicker">GLOBAL THREAT RADAR · EVERYDAY ONLINE SAFETY</div>
+          <div class="hero-title">Before you click,<br>check it here.</div>
           <div class="hero-copy">
-            Check an IP address, website link, domain, CVE or file hash, upload a file for local hash analysis,
-            or search a known malware-family name. GTR brings the evidence together and explains what it does — and does not — tell you.
+            Worried about a message, website or file? GTR helps you spot warning signs
+            and understand what to do next. You do not need to be a technology expert.
           </div>
           <div class="trust-strip">
-            <span class="trust-chip">Evidence before conclusions</span>
-            <span class="trust-chip">Sources shown clearly</span>
-            <span class="trust-chip">No false promise of safety</span>
+            <span class="trust-chip">Easy to use</span>
+            <span class="trust-chip">Clear explanations</span>
+            <span class="trust-chip">No guarantee of safety</span>
           </div>
         </div>
         """,
-        unsafe_allow_html=True
+        unsafe_allow_html=True,
     )
     st.write("")
-    st.markdown("### Start with a quick check")
-    st.caption("Enter an indicator you want to understand. You can also use the Investigate page from the left menu.")
-    with st.form("quick", clear_on_submit=False):
-        q = st.text_input("IP, domain, URL, CVE or file hash", key="overview_query", placeholder="Example: 8.8.8.8 or CVE-2024-3400")
-        go = st.form_submit_button("Check an indicator", use_container_width=True, on_click=jump_to_investigation)
-    if go:
-        st.rerun()
-
-    a, b, c = st.columns(3)
-    with a:
-        st.markdown('<div class="gtr-card"><div class="gtr-card-label">01 · CHECK</div><div class="gtr-card-value">Look up</div><div class="gtr-card-foot">Enter an IP, domain, URL or file hash.</div></div>', unsafe_allow_html=True)
-    with b:
-        st.markdown('<div class="gtr-card"><div class="gtr-card-label">02 · UNDERSTAND</div><div class="gtr-card-value">Review evidence</div><div class="gtr-card-foot">See which sources responded and what they reported.</div></div>', unsafe_allow_html=True)
-    with c:
-        st.markdown('<div class="gtr-card"><div class="gtr-card-label">03 · DECIDE</div><div class="gtr-card-value">Choose carefully</div><div class="gtr-card-foot">Use the evidence to decide whether you need further checks or help.</div></div>', unsafe_allow_html=True)
+    st.markdown("### What would you like to check?")
+    st.caption("Choose one of the options below. GTR will guide you through it.")
+    c1, c2, c3 = st.columns(3)
+    with c1:
+        with st.container(border=True):
+            st.markdown("## 🔗")
+            st.markdown("**A website or link**")
+            st.caption("Someone sent you a link and you are not sure whether to open it.")
+            st.button("Check a link", type="primary", use_container_width=True, on_click=navigate_to, args=("Check a link",))
+    with c2:
+        with st.container(border=True):
+            st.markdown("## 💬")
+            st.markdown("**A message or email**")
+            st.caption("Paste a suspicious SMS, WhatsApp message or email to look for warning signs.")
+            st.button("Check a message", type="primary", use_container_width=True, on_click=navigate_to, args=("Check a message",))
+    with c3:
+        with st.container(border=True):
+            st.markdown("## 📁")
+            st.markdown("**A file or attachment**")
+            st.caption("Check whether a file has a known threat report. GTR does not open or run it.")
+            st.button("Check a file", type="primary", use_container_width=True, on_click=navigate_to, args=("Check a file",))
 
     st.write("")
-    st.markdown("### Transparent provider status")
-    statuses = provider_status()
-    status_cols = st.columns(len(statuses))
-    for col, (name, configured) in zip(status_cols, statuses.items()):
-        with col:
-            state = "Key configured" if configured else "Setup required"
-            colour = "#78dfc8" if configured else "#f0c777"
-            st.markdown(
-                f'<div class="gtr-card"><div class="gtr-card-label">{name}</div>'
-                f'<div style="color:{colour};font-weight:750;margin-top:12px">{state}</div>'
-                f'<div class="gtr-card-foot">Configuration only — availability is confirmed during a lookup.</div></div>',
-                unsafe_allow_html=True
-            )
-    st.write("")
-    with st.expander("How GTR protects trust"):
-        st.markdown(
-            """
-            - **No invented results:** when a provider fails, GTR labels the result unavailable or inconclusive.
-            - **No false safety claim:** no match does not mean an indicator is safe.
-            - **Source transparency:** provider evidence and historical reports are shown separately.
-            - **Clear limitations:** GTR is a research aid, not antivirus software or a law-enforcement service.
-            """
-        )
-    st.warning(
-        "Privacy reminder: an investigation may send the indicator you enter to third-party intelligence providers. "
-        "Do not submit confidential internal addresses, private customer data or sensitive URLs."
-    )
+    with st.expander("A few important safety tips"):
+        st.markdown("""
+        - Never share an OTP, UPI PIN, card PIN, CVV or bank password.
+        - Do not install an app or allow screen sharing because a stranger asks you to.
+        - When in doubt, contact the organisation using its official app or website.
+        """)
+    st.caption("GTR helps you check for warning signs. A result with no warning found does not mean something is guaranteed safe.")
+
+elif page == "Check a link":
+    st.markdown('<div class="hero-title">Check a website or link</div>', unsafe_allow_html=True)
+    st.write("Paste the web address someone sent you. GTR will check it against available threat-information sources.")
+    with st.form("consumer_link_form"):
+        link_value = st.text_input("Paste the website link", placeholder="https://example.com")
+        link_submit = st.form_submit_button("Check this link", type="primary", use_container_width=True)
+    st.caption("The address may be shared with GTR's security-information providers to check for known reports. Do not enter private links containing passwords or personal access codes.")
+    if link_submit:
+        value = link_value.strip()
+        kind = classify(value)
+        if not value:
+            st.warning("Paste a website address first.")
+        elif kind not in ("url", "domain", "ip"):
+            st.warning("That does not look like a website address or public IP. Check the spelling and try again.")
+        else:
+            with st.spinner("Checking the website..."):
+                result, profile, _quota_status = execute_limited_report(
+                    lambda: investigate(value), include_ip_profile=True
+                )
+                if result is not None:
+                    score = assess_risk(result)
+                    st.session_state.last = (result, score)
+                    st.session_state.last_profile = profile
+                    st.session_state.last_checked = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S")
+                    st.session_state.history.insert(0, {
+                        "indicator": result["indicator"], "type": result["type"],
+                        "assessment": score["label"], "score": score["score"],
+                        "time": datetime.now(timezone.utc).isoformat()
+                    })
+    show_investigation_result()
+
+elif page == "Check a message":
+    st.markdown('<div class="hero-title">Check a suspicious message</div>', unsafe_allow_html=True)
+    st.write("Paste the SMS, WhatsApp message or email text. GTR will look for common warning signs such as pressure, payment requests and requests for private details.")
+    st.info("Your pasted message is reviewed by GTR's simple pattern checker. It is not sent to GTR's threat-information providers. Do not paste passwords, OTPs, bank details or other highly sensitive information.")
+    with st.form("consumer_message_form"):
+        message_value = st.text_area("Paste the message here", height=180, placeholder="Paste the message you received...")
+        message_submit = st.form_submit_button("Review this message", type="primary", use_container_width=True)
+    if message_submit:
+        try:
+            st.session_state.message_review = analyse_message(message_value)
+        except ValueError as exc:
+            st.warning(str(exc))
+    review = st.session_state.message_review
+    if review:
+        st.divider()
+        st.markdown("### What GTR noticed")
+        if review["level"] == "High caution":
+            st.error("⚠️ " + review["level"] + " — " + review["summary"])
+        elif review["level"] in ("Caution advised", "Check before acting"):
+            st.warning(review["level"] + " — " + review["summary"])
+        else:
+            st.info(review["level"] + " — " + review["summary"])
+        if review["signals"]:
+            for item in review["signals"]:
+                st.markdown("**" + item["signal"] + "**")
+                st.write(item["explanation"])
+        else:
+            st.write("The quick check did not find any of the common warning patterns it looks for.")
+        if review["links"]:
+            st.markdown("**Links found in the message (not opened or checked):**")
+            for url in review["links"]:
+                st.code(url, language=None)
+            st.caption("Use “Check a link” to investigate a website separately.")
+        with st.expander("What should I do next?"):
+            for tip in review["next_steps"]:
+                st.write("• " + tip)
+        st.caption("This is a simple warning-sign review, not proof that a message is genuine or fraudulent.")
+
+elif page == "Check a file":
+    st.markdown('<div class="hero-title">Check a file or attachment</div>', unsafe_allow_html=True)
+    st.write("Choose a file you received. GTR calculates its digital identity and checks whether that exact file is already known to threat-information sources.")
+    st.info("GTR does not open or run the file. The file is hashed in memory; only its digital hashes are sent to the relevant checking services. Maximum size: 20 MB.")
+    uploaded = st.file_uploader("Choose a file", type=None, accept_multiple_files=False, key="consumer_file_upload")
+    if uploaded is not None:
+        st.write(f"**Selected file:** {uploaded.name} · {uploaded.size:,} bytes")
+        if uploaded.size > 20 * 1024 * 1024:
+            st.error("This file is larger than the 20 MB limit. Please choose a smaller file.")
+        elif st.button("Check this file", type="primary", use_container_width=True, key="consumer_file_check"):
+            with st.spinner("Checking the file's digital identity..."):
+                result, _profile, _quota_status = execute_limited_report(
+                    lambda: analyse_uploaded_file(uploaded.name, uploaded.getvalue())
+                )
+                if result is not None:
+                    score = assess_risk(result)
+                    st.session_state.last = (result, score)
+                    st.session_state.last_profile = None
+                    st.session_state.last_checked = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S")
+                    st.session_state.history.insert(0, {
+                        "indicator": uploaded.name, "type": "file",
+                        "assessment": score["label"], "score": score["score"],
+                        "time": datetime.now(timezone.utc).isoformat()
+                    })
+    show_investigation_result()
+
+elif page == "Overview":
+    st.session_state["page"] = "Home"
+    st.rerun()
 
 elif page == "Investigate IOC":
     st.markdown('<div class="hero-kicker">INDICATOR CHECK</div><div class="hero-title">What would you like to check?</div>', unsafe_allow_html=True)
@@ -1139,6 +1244,7 @@ elif page == "Investigate IOC":
     show_investigation_result()
 
 elif page == "Investigation history":
+    st.markdown("<div class=\"section-copy\">Your checks from this browser session.</div>", unsafe_allow_html=True)
     st.markdown('<div class="hero-title">Your recent investigations</div>', unsafe_allow_html=True)
     st.caption("This history is held in the current browser session. It is not a permanent case database.")
     if st.session_state.history:

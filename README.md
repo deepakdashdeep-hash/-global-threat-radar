@@ -230,3 +230,21 @@ GTR does not execute uploaded files, provide endpoint antivirus, monitor devices
 ## Owner account — unlimited investigations
 
 The designated owner account (the email in `[gtr_access].owner_email`) is exempt from the daily investigation quota. The owner can access the dashboard and investigate indicators even while the Supabase daily quota service is not configured. Other approved users still require the shared quota database and remain subject to their configured plan limits. This exemption does not increase third-party provider API quotas or remove provider-side rate limits.
+
+
+## Consumer-first interface
+
+The default GTR experience is designed for everyday users, not cybersecurity specialists.
+The home screen gives three clear starting points: **Check a link**, **Check a message** and
+**Check a file**. Technical investigations, saved indicators, information sources and CVE
+lookups remain under **More tools**.
+
+The message checker is a simple warning-sign review. It looks for text patterns such as
+requests for OTPs or PINs, pressure to act quickly, payment/refund requests, unexpected
+prizes, KYC prompts, remote-access requests and shortened links. It is not an AI detector
+and it cannot establish that a message is genuine or fraudulent. It runs within the GTR
+application and does not forward the pasted message to external threat-intelligence
+providers. Users should still avoid pasting passwords, OTPs, PINs or sensitive banking data.
+
+GTR currently does not provide a reliable phone-number reputation lookup. Users should
+not interpret the message checker as verifying the sender's identity or phone number.
