@@ -300,6 +300,23 @@ def is_amtso_phishing_test_page(value):
     return host_is_amtso and "phishing" in path and is_known_test_path
 
 
+def is_google_safe_browsing_test_page(value):
+    """Identify Google's published Safe Browsing phishing-test URL."""
+    text = str(value or "").strip()
+    if not text:
+        return False
+    try:
+        parsed = urlsplit(text if "://" in text else "//" + text)
+        hostname = (parsed.hostname or "").lower().rstrip(".")
+    except ValueError:
+        return False
+    path = (parsed.path or "").lower().rstrip("/")
+    return (
+        hostname == "testsafebrowsing.appspot.com"
+        and path == "/s/phishing.html"
+    )
+
+
 def summarise_urlscan_result(payload):
     """Extract a deliberately small, safe-to-display website behaviour summary."""
     if not isinstance(payload, dict):
