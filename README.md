@@ -385,3 +385,62 @@ Official references:
 - [Streamlit Community Cloud sharing controls](https://docs.streamlit.io/deploy/streamlit-community-cloud/share-your-app)
 
 Before charging users or making production security claims, complete a legal/privacy review, define a retention and deletion schedule, establish incident handling and contact details, confirm provider commercial permissions, and conduct an independent security assessment.
+
+## Razorpay monthly subscriptions — GTR Personal and Business
+
+GTR's first Razorpay integration uses **Razorpay Subscriptions** and hosted subscription links.
+The configured prices are **₹59/month for Personal** and **₹1,500/month for Business**.
+Checkout is created on the server for the verified Google account. The Razorpay Key Secret is
+never sent to the browser or stored in GitHub.
+
+### Before enabling checkout
+
+1. Create and activate a Razorpay merchant account. Complete the account checks Razorpay requires.
+2. In Razorpay Dashboard, switch to **Test Mode** and generate a Test Key ID and Test Key Secret.
+3. Under Subscriptions, create two reusable plans:
+   - GTR Personal: INR 59, billing period Monthly, interval 1.
+   - GTR Business: INR 1,500, billing period Monthly, interval 1.
+4. Copy each plan ID. Test-mode plan IDs are different from live-mode plan IDs.
+5. In Supabase SQL Editor, run `database/razorpay_subscriptions.sql` after the existing daily quota migrations.
+6. In Render → `global-threat-radar` → Environment → Secret Files, edit `secrets.toml` and add:
+
+```toml
+[razorpay]
+key_id = "rzp_test_YOUR_TEST_KEY_ID"
+key_secret = "YOUR_TEST_KEY_SECRET"
+personal_plan_id = "plan_YOUR_TEST_PERSONAL_PLAN_ID"
+business_plan_id = "plan_YOUR_TEST_BUSINESS_PLAN_ID"
+```
+
+Keep the existing `[auth]`, `[gtr_access]` and `[rate_limit]` sections unchanged.
+The `[rate_limit]` section must point to the Supabase project where the subscription table
+was created and use its server-side secret key. Never paste keys into GitHub or chat.
+
+### Test the checkout flow
+
+1. Save the Render Secret File and wait for the deployment to become Live.
+2. Sign in to GTR with a verified Google account that is not already on the free allowlist.
+3. GTR will show the Plans & Billing page. Select Personal or Business and create a subscription link.
+4. Open the hosted Razorpay link and complete a Test Mode subscription authorisation using Razorpay's test payment details.
+5. Return to GTR and click **Refresh subscription status**. GTR checks the subscription directly against Razorpay; paid access is granted only when Razorpay reports `active`.
+6. In Plans & Billing, test cancellation. GTR requests cancellation at the end of the current billing cycle.
+
+The first integration sets `total_count` to 120 monthly billing cycles (a maximum 10-year term).
+Customers can request cancellation at the end of the current billing cycle. Razorpay's
+subscription status is fetched server-side when the signed-in account loads GTR and when
+the customer refreshes billing status.
+
+### Important launch limitations
+
+- **Do not switch to Live Mode yet.** First complete test transactions, verify failed/abandoned payment behaviour, confirm cancellations and refunds, and review the applicable legal, tax, privacy and consumer disclosures.
+- This initial version uses live Razorpay API status checks on app load/refresh; it does not yet have a dedicated Razorpay webhook receiver. Add and test webhook events such as `subscription.activated`, `subscription.charged`, `subscription.pending`, `subscription.halted` and `subscription.cancelled` before a broad production launch.
+- The Personal and Business prices are configured, but separate usage allowances have not yet been implemented. Both paid plans currently remain subject to the existing GTR daily investigation policy.
+- Business multi-user seats, team administration, consolidated invoices and usage dashboards are not included in this first payment release.
+- Razorpay may require merchant approval, subscription-product enablement and recurring-payment method configuration. Card/UPI AutoPay availability is controlled by Razorpay and the customer's bank/payment provider.
+- Do not promise or sell services that are not implemented. Complete provider commercial-permission checks and an independent security/privacy review before public commercial launch.
+
+Razorpay documentation:
+- [Subscriptions overview](https://razorpay.com/docs/payments/subscriptions)
+- [Subscription integration guide](https://razorpay.com/docs/payments/subscriptions/integration-guide)
+- [Subscription states](https://razorpay.com/docs/payments/subscriptions/states)
+- [Subscription webhook events](https://razorpay.com/docs/webhooks/subscriptions)
