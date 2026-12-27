@@ -1,6 +1,6 @@
 import unittest
 
-from gtr_enhancements import extract_domain, is_cve, urlscan_configured, validate_public_url
+from gtr_enhancements import extract_domain, is_cve, is_amtso_phishing_test_page, urlscan_configured, validate_public_url
 from usage_limiter import report_is_complete
 
 
@@ -11,6 +11,11 @@ class GTRAddedCapabilityTests(unittest.TestCase):
         self.assertIsNone(extract_domain("192.0.2.10"))
         self.assertIsNone(extract_domain("printer.local"))
         self.assertIsNone(extract_domain("localhost"))
+
+    def test_amtso_phishing_test_page_is_recognised_as_a_safe_test_fixture(self):
+        self.assertTrue(is_amtso_phishing_test_page("https://www.amtso.org/feature-settings-check-phishing-page/"))
+        self.assertFalse(is_amtso_phishing_test_page("https://amtso.org/about-amtso/"))
+        self.assertFalse(is_amtso_phishing_test_page("https://fake-amtso.org/feature-settings-check-phishing-page/"))
 
     def test_cve_format(self):
         self.assertTrue(is_cve("CVE-2024-3400"))

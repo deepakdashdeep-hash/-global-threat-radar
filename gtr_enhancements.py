@@ -276,3 +276,20 @@ def submit_unlisted_scan(url, settings):
         return {"ok": False, "status": "failed", "message": f"urlscan.io submission failed ({detail})."}
     except (ValueError, TypeError):
         return {"ok": False, "status": "invalid_response", "message": "urlscan.io returned an unreadable response."}
+
+
+def is_amtso_phishing_test_page(value):
+    """Identify the official AMTSO phishing-test page, not a live malicious site."""
+    text = str(value or "").strip()
+    if not text:
+        return False
+    try:
+        parsed = urlsplit(text if "://" in text else "//" + text)
+        hostname = (parsed.hostname or "").lower().rstrip(".")
+    except ValueError:
+        return False
+    host_is_amtso = hostname == "amtso.org" or hostname.endswith(".amtso.org")
+    path = (parsed.path or "").lower()
+    return host_is_amtso and "phishing" in path and (
+        "feature-settings-check" in path or "phishing-test" in path
+    )

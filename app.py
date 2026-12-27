@@ -5,7 +5,7 @@ from datetime import datetime, timezone
 from dotenv import load_dotenv
 from threat_engine import investigate, get_secret, classify
 from message_checker import analyse_message
-from gtr_enhancements import fetch_domain_context, urlscan_configured, submit_unlisted_scan, lookup_cve, is_cve
+from gtr_enhancements import fetch_domain_context, urlscan_configured, submit_unlisted_scan, lookup_cve, is_cve, is_amtso_phishing_test_page
 from usage_limiter import (
     rate_limit_configured, reserve_daily_lookup,
     finish_daily_lookup, release_daily_lookup, report_is_complete,
@@ -617,12 +617,28 @@ def show_investigation_result(simple_view=False):
     if simple_view:
         st.markdown("### Your result")
         label = score.get("label", "Insufficient data")
-        if label == "Reported / suspicious":
+        amtso_test_page = (
+            result.get("type") in ("url", "domain")
+            and is_amtso_phishing_test_page(result.get("indicator", ""))
+        )
+        if amtso_test_page:
+            st.info("This is an official phishing-test page, not a real phishing website.")
+            st.write(
+                "AMTSO says this page contains no malicious content. It is designed to be blocked by compatible "
+                "antivirus products so people can test their anti-phishing protection. GTR checks threat-information "
+                "databases; it does not act as a browser blocker. The sources checked returned no matching threat report."
+            )
+            st.link_button(
+                "Why AMTSO provides this test",
+                "https://www.amtso.org/feature-settings-check-phishing-page/",
+            )
+            st.caption("This result does not demonstrate that GTR can block live phishing websites.")
+        elif label == "Reported / suspicious":
             st.error("Warning: one or more security sources have reported this item.")
             st.write("Avoid opening the link or file. Do not enter passwords, OTPs or payment details. Check with the organisation through its official app or website.")
         elif label == "No match in queried sources":
-            st.success("No matching threat reports were found in the sources checked.")
-            st.write("This is not a guarantee that the website or file is safe. New or unreported scams may not appear in these sources.")
+            st.info("No matching threat reports were returned by the sources GTR checked.")
+            st.write("This is not a safety certificate. GTR checks known reports; it does not test every part of the website or block it from opening. New, targeted or unreported scams may not appear in these sources.")
         elif label == "Known exploited vulnerability":
             st.error("Security warning: this software weakness is listed as actively exploited.")
             st.write("Check whether your software is affected and follow the vendor's official update guidance.")
@@ -734,7 +750,7 @@ def show_investigation_result(simple_view=False):
                         else:
                             st.write(details)
                     elif outcome in ("No match", "No reports"):
-                        st.success("NO REPORT FOUND")
+                        st.info("No matching report in this source")
                         st.write(details)
                     else:
                         st.warning("CHECK INCOMPLETE")

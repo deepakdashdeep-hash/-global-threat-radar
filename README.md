@@ -248,3 +248,12 @@ providers. Users should still avoid pasting passwords, OTPs, PINs or sensitive b
 
 GTR currently does not provide a reliable phone-number reputation lookup. Users should
 not interpret the message checker as verifying the sender's identity or phone number.
+
+
+## Interpreting no-match results and AMTSO tests
+
+For ordinary users, the main result uses neutral wording: **No matching threat reports were returned by the sources GTR checked.** This is not a safety certificate and does not mean the site was actively tested or blocked in the browser.
+
+GTR recognises the official AMTSO phishing-test page at `amtso.org` when its path identifies the phishing feature-settings test. AMTSO states that this page contains no malicious content, but compatible anti-malware products are expected to detect/block it as a controlled test of their anti-phishing feature. GTR checks threat-intelligence records and is not a browser-based blocking product. See the [official AMTSO test explanation](https://www.amtso.org/feature-settings-check-phishing-page/).
+
+Provider-by-provider records, DNS information, and other specialist context are available under **View technical details** rather than being shown as the first thing everyday users see.
