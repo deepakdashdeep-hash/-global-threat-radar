@@ -24,9 +24,132 @@ from auth_utils import (
     google_auth_configured, verified_google_identity,
     access_control_configured, access_role_for_email, approved_email_list,
 )
+from payment_gateway import (
+    PaymentGatewayError, PLANS, payment_configuration_status,
+    create_subscription_link, get_user_subscription_status,
+    cancel_user_subscription,
+)
 
 load_dotenv()
 st.set_page_config(page_title="GTR | Global Threat Radar", page_icon="🛰️", layout="wide")
+
+
+def render_subscription_portal(email, settings, subscription_info=None, locked=False, lookup_error=None):
+    """Show GTR monthly plans and a hosted Razorpay subscription checkout link."""
+    st.markdown('<div class="hero-kicker">GTR / PLANS & BILLING</div>', unsafe_allow_html=True)
+    st.markdown('<div class="hero-title">Choose how you use GTR</div>', unsafe_allow_html=True)
+    st.write("Monthly subscriptions are handled securely by Razorpay. GTR never receives or stores your card details.")
+    st.caption(f"Signed in with verified Google account: {email}")
+
+    personal_col, business_col = st.columns(2)
+    with personal_col:
+        with st.container(border=True):
+            st.markdown("### GTR Personal")
+            st.markdown("## ₹59 / month")
+            st.write("For one person using GTR for everyday online-safety checks.")
+    with business_col:
+        with st.container(border=True):
+            st.markdown("### GTR Business")
+            st.markdown("## ₹1,500 / month")
+            st.write("Business-priced subscription for the signed-in account.")
+
+    st.caption(
+        "Subscriptions renew monthly. The current integration creates a 120-cycle (10-year maximum) "
+        "subscription; you can request cancellation at the end of the current billing cycle. "
+        "Business multi-seat/team administration is not included in this first release."
+    )
+    st.caption(
+        "Investigation allowances are still governed by the current GTR usage policy. "
+        "Separate Personal and Business usage limits have not yet been implemented."
+    )
+
+    configured, missing = payment_configuration_status(settings)
+    if not configured:
+        st.warning("Online checkout is not ready yet. The GTR owner must finish the secure payment setup.")
+        st.write("Missing setup: " + ", ".join(missing))
+        if lookup_error:
+            st.caption("Subscription status could not be checked: " + str(lookup_error))
+        return
+
+    if subscription_info and subscription_info.get("active"):
+        st.success(
+            f"Your {subscription_info.get('plan_name', 'GTR')} subscription is active "
+            f"({subscription_info.get('display_price', '')})."
+        )
+        if subscription_info.get("has_scheduled_changes"):
+            st.info("A subscription change or cancellation is scheduled. Check your Razorpay subscription details for the effective date.")
+        if st.button("Cancel renewal at the end of this billing cycle", key="gtr_cancel_subscription"):
+            try:
+                result = cancel_user_subscription(
+                    settings, email, subscription_info.get("subscription_id", "")
+                )
+                st.success("Cancellation has been requested for the end of the current billing cycle.")
+                st.session_state["gtr_subscription_status_notice"] = result
+                st.rerun()
+            except PaymentGatewayError as exc:
+                st.error(str(exc))
+        return
+
+    if subscription_info and subscription_info.get("short_url"):
+        status = str(subscription_info.get("status") or "created").replace("_", " ").title()
+        st.info(f"Most recent subscription status: {status}. Complete the hosted Razorpay authorisation/payment to activate access.")
+        st.link_button("Continue to secure Razorpay checkout", subscription_info["short_url"], use_container_width=True)
+
+    if lookup_error:
+        st.warning("GTR could not verify the latest subscription state. No paid access has been granted.")
+        st.caption(str(lookup_error))
+
+    plan_key = st.radio(
+        "Select a monthly plan",
+        options=["personal", "business"],
+        format_func=lambda key: f"{PLANS[key]['name']} — {PLANS[key]['display_price']}",
+        horizontal=True,
+        key="gtr_subscription_plan_choice",
+    )
+    if st.button("Create secure subscription link", type="primary", use_container_width=True, key="gtr_create_subscription"):
+        try:
+            link = create_subscription_link(settings, email, plan_key)
+            st.session_state["gtr_subscription_checkout"] = {
+                "email": email,
+                "subscription_id": link["subscription_id"],
+                "short_url": link["short_url"],
+                "plan_name": link["plan_name"],
+                "display_price": link["display_price"],
+            }
+            st.success("Your Razorpay subscription link is ready.")
+        except PaymentGatewayError as exc:
+            st.error(str(exc))
+
+    checkout = st.session_state.get("gtr_subscription_checkout") or {}
+    if checkout.get("email") == email and checkout.get("short_url"):
+        st.info(
+            f"{checkout.get('plan_name')} · {checkout.get('display_price')}. "
+            "Complete the authorisation on Razorpay, then return here and refresh the status."
+        )
+        st.link_button("Open secure Razorpay checkout", checkout["short_url"], use_container_width=True)
+
+    left, right = st.columns(2)
+    with left:
+        if st.button("Refresh subscription status", use_container_width=True, key="gtr_refresh_subscription"):
+            try:
+                refreshed = get_user_subscription_status(settings, email)
+                if refreshed.get("active"):
+                    st.success("Payment verified. Your GTR subscription is active.")
+                    st.rerun()
+                elif refreshed.get("status") == "not_subscribed":
+                    st.info("No subscription was found for this Google account yet.")
+                else:
+                    st.warning(
+                        "Razorpay currently reports: "
+                        + str(refreshed.get("status", "unknown")).replace("_", " ").title()
+                        + ". Paid access is granted only after the subscription becomes active."
+                    )
+            except PaymentGatewayError as exc:
+                st.error(str(exc))
+    with right:
+        st.caption("Need help with a payment? Contact the GTR operator using the privacy contact shown in GTR.")
+
+
 
 # Calm, confidence-building visual language: clear hierarchy, high contrast,
 # no fear-based countdowns, fake activity counters or false "safe" guarantees.
@@ -129,17 +252,33 @@ if not access_control_configured(gtr_access_settings):
 
 access_role = access_role_for_email(google_email, gtr_access_settings)
 owner_unlimited = access_role == "owner"
+subscription_info = None
+subscription_lookup_error = None
+subscription_plan = None
+
+if not owner_unlimited:
+    try:
+        subscription_info = get_user_subscription_status(st.secrets, google_email)
+    except PaymentGatewayError as exc:
+        subscription_lookup_error = str(exc)
+
+if access_role is None and subscription_info and subscription_info.get("active"):
+    access_role = "user"
+    subscription_plan = subscription_info.get("plan_key")
+
 if access_role is None:
-    st.markdown(
-        '<div class="hero-wrap"><div class="hero-kicker">GTR / RESTRICTED ACCESS</div>'
-        '<div class="hero-title">Your account is not approved yet.</div>'
-        '<div class="hero-copy">You have successfully signed in with Google, but this email address '
-        'is not on GTR’s approved-user list. Contact the GTR owner if you need access.</div></div>',
-        unsafe_allow_html=True
+    render_subscription_portal(
+        google_email,
+        st.secrets,
+        subscription_info=subscription_info,
+        locked=True,
+        lookup_error=subscription_lookup_error,
     )
-    st.caption(f"Signed-in account: {html_text(google_email)}")
-    st.button("Sign out", on_click=st.logout)
+    st.button("Sign out", on_click=st.logout, use_container_width=True)
     st.stop()
+
+if not subscription_plan and subscription_info and subscription_info.get("active"):
+    subscription_plan = subscription_info.get("plan_key")
 
 # --- Shared daily quota: one complete report per user per India calendar day ---
 daily_limit_settings = st.secrets.get("rate_limit", {})
@@ -1045,12 +1184,17 @@ with st.sidebar:
     st.caption("GLOBAL THREAT RADAR")
     st.caption("Signed in as")
     st.write(google_email)
-    st.caption("Membership: " + ("Owner · unlimited checks" if owner_unlimited else "GTR Free"))
+    membership_label = (
+        "Owner · unlimited checks" if owner_unlimited
+        else f"GTR {subscription_plan.title()} subscriber" if subscription_plan
+        else "GTR Free"
+    )
+    st.caption("Membership: " + membership_label)
     st.button("Sign out", on_click=st.logout, use_container_width=True)
     st.divider()
     navigation_pages = [
         "Home", "Check a link", "Check a message", "Check a file",
-        "My checks", "More tools"
+        "My checks", "Plans & billing", "More tools"
     ]
     if access_role == "owner":
         navigation_pages.append("Owner Control Centre")
@@ -1520,6 +1664,15 @@ elif page == "Intelligence sources":
             st.subheader(name)
             st.write(desc)
             st.link_button("Visit source", url)
+
+elif page == "Plans & billing":
+    render_subscription_portal(
+        google_email,
+        st.secrets,
+        subscription_info=subscription_info,
+        locked=False,
+        lookup_error=subscription_lookup_error,
+    )
 
 elif page == "Owner Control Centre" and access_role == "owner":
     st.markdown('<div class="hero-kicker">GTR / OWNER TOOLS</div><div class="hero-title">Owner Control Centre</div>', unsafe_allow_html=True)
