@@ -5,7 +5,7 @@ from datetime import datetime, timezone
 from dotenv import load_dotenv
 from threat_engine import investigate, get_secret, classify
 from message_checker import analyse_message
-from gtr_enhancements import fetch_domain_context, urlscan_configured, submit_unlisted_scan, lookup_cve, is_cve, is_amtso_phishing_test_page
+from gtr_enhancements import fetch_domain_context, urlscan_configured, submit_unlisted_scan, lookup_cve, is_cve, is_amtso_phishing_test_page, is_google_safe_browsing_test_page
 import gtr_enhancements as gtr_enhancements_module
 from usage_limiter import (
     rate_limit_configured, reserve_daily_lookup,
@@ -797,6 +797,11 @@ def show_investigation_result(simple_view=False):
             result.get("type") in ("url", "domain")
             and is_amtso_phishing_test_page(result.get("indicator", ""))
         )
+        google_safebrowsing_test_page = (
+            result.get("type") == "url"
+            and is_google_safe_browsing_test_page(result.get("indicator", ""))
+        )
+        controlled_test_page = amtso_test_page or google_safebrowsing_test_page
         if amtso_test_page:
             st.info("This is an official phishing-test page, not a real phishing website.")
             st.write(
@@ -809,6 +814,22 @@ def show_investigation_result(simple_view=False):
                 "https://www.amtso.org/feature-settings-check-phishing-page/",
             )
             st.caption("This result does not demonstrate that GTR can block live phishing websites.")
+        elif google_safebrowsing_test_page:
+            st.info("This is Google's official Safe Browsing phishing-test page, not a live phishing website.")
+            st.write(
+                "This controlled URL is published for testing Safe Browsing detections. Security scanners may "
+                "deliberately flag it so developers can verify that phishing protection is working. A VirusTotal "
+                "match on this test URL is expected test behaviour; it is not evidence of a real phishing campaign. "
+                "GTR does not block pages in your browser."
+            )
+            st.link_button(
+                "Google Safe Browsing documentation",
+                "https://developers.google.com/safe-browsing/reference",
+            )
+            st.caption(
+                "The original provider findings are retained below in View technical details. "
+                "This special explanation applies only to Google's exact published test URL."
+            )
         elif label == "Reported / suspicious":
             st.error("Warning: one or more security sources have reported this item.")
             st.write("Avoid opening the link or file. Do not enter passwords, OTPs or payment details. Check with the organisation through its official app or website.")
@@ -828,7 +849,7 @@ def show_investigation_result(simple_view=False):
             st.info("GTR could not find enough information to give a useful result.")
             st.write("A lack of information is not proof that something is safe.")
         st.caption("Checked: " + str(st.session_state.last_checked or "Time not recorded") + " UTC")
-        if result.get("type") == "url" and not amtso_test_page:
+        if result.get("type") == "url" and not controlled_test_page:
             show_website_behaviour_check(result)
         with st.expander("View technical details"):
             show_investigation_result(simple_view=False)
