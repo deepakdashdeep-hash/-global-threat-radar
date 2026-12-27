@@ -40,20 +40,22 @@ No match is not proof of safety. Risk scores are preliminary triage, not probabi
 
 ## Security status — development prototype
 
-This is a public Streamlit application. The current MVP does not enforce user sign-in,
-organisation-level access control, or a persistent global request limit. Anyone who can
-reach the public app can submit lookups and consume provider API quotas. Do not treat it
-as production-ready or use it for confidential investigations.
+GTR requires Google OIDC sign-in and checks each verified email against a configured
+owner address and explicit approved-user allowlist in Streamlit Secrets. Only the owner
+and approved accounts can use the investigation tools. This is application-level access
+control for a single-app prototype; it does not provide organisation-level tenancy,
+persistent audit logging, or a shared global request limit. Do not treat it as
+production-ready or use it for confidential investigations.
 
 Current safeguards:
-- API keys are read from Streamlit Secrets or environment variables, not embedded in the UI.
+- Google OIDC sign-in requires a verified email; the app then applies an owner email and explicit approved-user allowlist from Streamlit Secrets.\n- API keys are read from Streamlit Secrets or environment variables, not embedded in the UI.
 - `.env` and `.streamlit/secrets.toml` are excluded by `.gitignore`.
 - Uploaded files are limited to 20 MB, hashed in memory and not executed by this application.
 - The file-hash workflow sends hashes, not file contents, to hash-reputation providers.
 - User-supplied values in custom HTML metric cards are escaped before display.
 
 Before a public commercial launch:
-- Add authenticated users and role-based access.
+- Add persistent user/role administration and a shared rate limiter before scaling beyond this single-app allowlist.
 - Add a persistent shared rate limiter and abuse monitoring.
 - Review upload, retention and privacy controls.
 - Run a professional security assessment and dependency audit. The current pip-audit workflow temporarily documents a Pillow advisory exception affecting ImageMath division/modulo on crafted TIFF data; GTR does not call that API. Remove the exception and upgrade Pillow as soon as the patched release is available in the package index.
@@ -103,6 +105,23 @@ During initial testing, make sure your Google account is listed in Google Auth P
 When the login test succeeds, change the Google Auth Platform audience status from Testing to Published
 to allow external Google accounts to authenticate. Google may require additional consent-screen
 configuration or verification depending on the project and requested scopes.
+
+### 3. Configure the owner and approved users
+
+Add this separate section to the same Streamlit Secrets file. The owner is the only account
+with access to the Owner Control Centre. The approved list starts empty, so no other Google
+account can use GTR until you explicitly add it.
+
+```toml
+[gtr_access]
+owner_email = "deepak.dashdeep@gmail.com"
+allowed_emails = []
+```
+
+To approve another person, add their exact Google email address inside the array, for example:
+`allowed_emails = ["analyst@example.com"]`. Remove the address to revoke app access.
+Do not add email addresses in Python source code or commit them to GitHub. Changes are made
+through Streamlit Community Cloud → Manage app → Settings → Secrets.
 
 ### Account behaviour and limitations
 

@@ -31,3 +31,62 @@ def verified_google_identity(user) -> tuple[bool, str]:
     if not email or not subject or not email_verified:
         return False, email
     return True, email
+
+
+def _normalise_email(value) -> str:
+    """Return a normalised email string, or an empty string for invalid input."""
+    email = str(value or "").strip().lower()
+    if not email or "@" not in email or email.startswith("@") or email.endswith("@"):
+        return ""
+    return email
+
+
+def access_control_configured(settings) -> bool:
+    """
+    Require an owner email and a list-valued approved-user allowlist.
+    An omitted allowlist is treated as empty, so the owner can be the only user.
+    """
+    if not hasattr(settings, "get"):
+        return False
+    owner_email = _normalise_email(settings.get("owner_email"))
+    approved_emails = settings.get("allowed_emails", [])
+    return bool(owner_email) and isinstance(approved_emails, (list, tuple))
+
+
+def access_role_for_email(email, settings):
+    """
+    Return 'owner', 'user', or None. Owner matching takes precedence.
+    Unlisted accounts are denied; no automatic registration is performed.
+    """
+    if not access_control_configured(settings):
+        return None
+
+    candidate = _normalise_email(email)
+    if not candidate:
+        return None
+
+    owner_email = _normalise_email(settings.get("owner_email"))
+    if candidate == owner_email:
+        return "owner"
+
+    approved_emails = set()
+    for item in settings.get("allowed_emails", []):
+        normalised = _normalise_email(item)
+        if normalised:
+            approved_emails.add(normalised)
+    if candidate in approved_emails:
+        return "user"
+    return None
+
+
+def approved_email_list(settings) -> list[str]:
+    """Return unique, normalised approved users for the owner control page."""
+    if not access_control_configured(settings):
+        return []
+    owner_email = _normalise_email(settings.get("owner_email"))
+    emails = []
+    for item in settings.get("allowed_emails", []):
+        email = _normalise_email(item)
+        if email and email != owner_email and email not in emails:
+            emails.append(email)
+    return emails

@@ -9,7 +9,10 @@ from historical_intel import get_historical_ip_references
 from relationship_graph import build_ip_relationship_graph, RANSOM_ISAC_URL
 from malware_tools import analyse_uploaded_file, lookup_malware_family, malwarebazaar_hash_lookup
 from security_utils import html_text
-from auth_utils import google_auth_configured, verified_google_identity
+from auth_utils import (
+    google_auth_configured, verified_google_identity,
+    access_control_configured, access_role_for_email, approved_email_list,
+)
 
 load_dotenv()
 st.set_page_config(page_title="GTR | Global Threat Radar", page_icon="🛰️", layout="wide")
@@ -88,6 +91,37 @@ if not google_identity_ok:
         "Google did not provide a verified email identity for this session. "
         "Access is denied. Sign out and try a Google account with a verified email."
     )
+    st.button("Sign out", on_click=st.logout)
+    st.stop()
+
+# --- Application-level owner and approved-user access control ---
+gtr_access_settings = st.secrets.get("gtr_access", {})
+if not access_control_configured(gtr_access_settings):
+    st.markdown(
+        '<div class="hero-wrap"><div class="hero-kicker">GTR / OWNER SETUP</div>'
+        '<div class="hero-title">Access control needs to be configured.</div>'
+        '<div class="hero-copy">Google sign-in is active, but GTR remains locked until its owner '
+        'email and approved-user list are configured in Streamlit Secrets.</div></div>',
+        unsafe_allow_html=True
+    )
+    st.code(
+        '[gtr_access]\n'
+        'owner_email = "your-owner-google-email@example.com"\n'
+        'allowed_emails = []',
+        language="toml"
+    )
+    st.stop()
+
+access_role = access_role_for_email(google_email, gtr_access_settings)
+if access_role is None:
+    st.markdown(
+        '<div class="hero-wrap"><div class="hero-kicker">GTR / RESTRICTED ACCESS</div>'
+        '<div class="hero-title">Your account is not approved yet.</div>'
+        '<div class="hero-copy">You have successfully signed in with Google, but this email address '
+        'is not on GTR’s approved-user list. Contact the GTR owner if you need access.</div></div>',
+        unsafe_allow_html=True
+    )
+    st.caption(f"Signed-in account: {html_text(google_email)}")
     st.button("Sign out", on_click=st.logout)
     st.stop()
 
@@ -569,13 +603,18 @@ with st.sidebar:
     st.caption("GLOBAL THREAT RADAR")
     st.caption("Signed in as")
     st.write(google_email)
+    st.caption("Access role: " + ("Owner" if access_role == "owner" else "Approved user"))
     st.button("Sign out", on_click=st.logout, use_container_width=True)
     st.divider()
-    page = st.radio(
-        "NAVIGATION",
-        ["Overview", "Investigate IOC", "Investigation history", "Intelligence sources", "About GTR"],
-        key="page"
-    )
+    navigation_pages = [
+        "Overview", "Investigate IOC", "Investigation history",
+        "Intelligence sources", "About GTR"
+    ]
+    if access_role == "owner":
+        navigation_pages.append("Owner Control Centre")
+    if st.session_state.get("page") not in navigation_pages:
+        st.session_state["page"] = "Overview"
+    page = st.radio("NAVIGATION", navigation_pages, key="page")
     st.divider()
     st.markdown('<span class="gtr-status-dot"></span><b>GTR website ready</b>', unsafe_allow_html=True)
     st.caption("Provider availability is checked when you run an investigation.")
@@ -844,7 +883,47 @@ elif page == "Intelligence sources":
             st.write(desc)
             st.link_button("Visit source", url)
 
-else:
+elif page == "Owner Control Centre" and access_role == "owner":
+    st.markdown('<div class="hero-kicker">GTR / OWNER TOOLS</div><div class="hero-title">Owner Control Centre</div>', unsafe_allow_html=True)
+    st.success("You are signed in with the designated owner account.")
+    st.markdown("### Account permissions")
+    st.write("**Owner account:** " + google_email)
+    approved_users = approved_email_list(gtr_access_settings)
+    st.metric("Approved users", len(approved_users))
+    if approved_users:
+        st.dataframe(
+            pd.DataFrame({"Approved Google email": approved_users}),
+            use_container_width=True,
+            hide_index=True
+        )
+    else:
+        st.info("No additional users are approved. At present, only the owner can access GTR.")
+    st.markdown("### Add or remove an approved user")
+    st.write(
+        "For this prototype, manage the approved-user list in Streamlit Secrets. "
+        "Open Streamlit Community Cloud → Manage app → Settings → Secrets. "
+        "Edit the [gtr_access] section and save. Changes take effect after the app reloads."
+    )
+    st.code(
+        '[gtr_access]\n'
+        'owner_email = "deepak.dashdeep@gmail.com"\n'
+        'allowed_emails = [\n'
+        '    "approved.person@example.com"\n'
+        ']',
+        language="toml"
+    )
+    st.warning(
+        "Only add email addresses you trust. Approved users can investigate and view their own "
+        "session history, but cannot open this owner-only control page or change access settings."
+    )
+    st.markdown("### Owner responsibilities")
+    st.markdown(
+        "- Keep the Google OAuth client secret and cookie secret private.\n"
+        "- Remove an approved email from the allowlist when access is no longer needed.\n"
+        "- Review provider usage and API terms; sign-in does not prevent quota abuse by an approved user."
+    )
+
+elif page == "About GTR":
     st.markdown('<div class="hero-title">See the Threat. Protect the Future.</div>', unsafe_allow_html=True)
     st.write(
         "Global Threat Radar (GTR) is a defensive cyber-intelligence project. "
