@@ -86,10 +86,6 @@ class AccessControlTests(unittest.TestCase):
         self.assertEqual(approved_email_list(settings), ["researcher@example.com"])
 
 
-if __name__ == "__main__":
-    unittest.main()
-
-
 class DailyQuotaLogicTests(unittest.TestCase):
     def test_complete_report_requires_all_primary_sources(self):
         from usage_limiter import report_is_complete
@@ -147,3 +143,7 @@ class DailyQuotaLogicTests(unittest.TestCase):
             india_calendar_date(datetime(2026, 12, 27, 18, 45, tzinfo=timezone.utc)),
             "2026-12-28",
         )
+
+
+if __name__ == "__main__":
+    unittest.main()

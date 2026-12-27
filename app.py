@@ -2,7 +2,11 @@ import streamlit as st
 import pandas as pd
 from datetime import datetime, timezone
 from dotenv import load_dotenv
-from threat_engine import investigate, get_secret\nfrom usage_limiter import (\n    rate_limit_configured, reserve_daily_lookup,\n    finish_daily_lookup, release_daily_lookup, report_is_complete,\n)
+from threat_engine import investigate, get_secret
+from usage_limiter import (
+    rate_limit_configured, reserve_daily_lookup,
+    finish_daily_lookup, release_daily_lookup, report_is_complete,
+)
 from risk_engine import assess_risk
 from ip_intelligence import fetch_ip_profile
 from historical_intel import get_historical_ip_references
@@ -988,7 +992,7 @@ elif page == "Owner Control Centre" and access_role == "owner":
     )
     st.code(
         '[gtr_access]\n'
-        'owner_email = "deepak.dashdeep@gmail.com"\n'
+        'owner_email = "YOUR_OWNER_GOOGLE_EMAIL"\n'
         'allowed_emails = [\n'
         '    "approved.person@example.com"\n'
         ']',
