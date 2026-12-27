@@ -1112,17 +1112,16 @@ if page == "Home":
 elif page == "Check a link":
     st.markdown('<div class="hero-title">Check a website or link</div>', unsafe_allow_html=True)
     st.write("Paste the web address someone sent you. GTR will check it against available threat-information sources.")
-    with st.form("consumer_link_form"):
-        link_value = st.text_input("Paste the website link", placeholder="https://example.com")
-        link_consent = st.checkbox(
-            "I understand this address may be sent to external security-information providers for checking."
-        )
-        link_submit = st.form_submit_button(
-            "Check this link",
-            type="primary",
-            use_container_width=True,
-            disabled=not link_consent,
-        )
+    link_value = st.text_input("Paste the website link", placeholder="https://example.com")
+    link_consent = st.checkbox(
+        "I understand this address may be sent to external security-information providers for checking."
+    )
+    link_submit = st.button(
+        "Check this link",
+        type="primary",
+        use_container_width=True,
+        disabled=not link_consent,
+    )
     st.caption("Do not enter private links containing passwords, reset codes, session tokens or personal information. Website behaviour analysis is a separate optional scan.")
     if link_submit:
         value = link_value.strip()
