@@ -136,7 +136,7 @@ def reserve_daily_lookup(user_email, settings, usage_date=None):
     status = result.get("status")
     if status == "reserved" and result.get("attempt_id"):
         return True, "reserved", str(result["attempt_id"])
-    if status in ("completed", "in_progress"):
+    if status in ("completed", "in_progress", "attempt_limit_reached", "global_limit_reached"):
         return False, status, None
     return False, "invalid_response", None
 

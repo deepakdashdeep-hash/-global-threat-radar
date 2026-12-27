@@ -35,17 +35,18 @@ URLhaus, ThreatFox, optional AbuseIPDB and optional VirusTotal.
 Check provider API terms, rate limits, attribution and commercial permissions before charging customers.
 
 ## Limitations
-No match is not proof of safety. Risk scores are preliminary triage, not probabilities. This MVP has no user accounts, billing, persistent case database, monitoring, live threat map or mobile apps. It does not execute files or perform active scanning. Security, privacy and legal reviews are required before commercial use.
+No match is not proof of safety. Risk scores are preliminary triage, not probabilities. GTR has Google sign-in and session-only history, but no self-service account deletion, paid billing or persistent case-management system. It does not execute files, block websites or monitor devices continuously. Security, privacy and legal reviews are required before commercial use.
 
 
 ## Security status — development prototype
 
 GTR requires Google OIDC sign-in and checks each verified email against a configured
-owner address and explicit approved-user allowlist in Streamlit Secrets. Only the owner
-and approved accounts can use the investigation tools. This is application-level access
-control for a single-app prototype; it does not provide organisation-level tenancy,
-persistent audit logging. The daily investigation limit is backed by a shared Supabase database. Do not treat it as
-production-ready or use it for confidential investigations.
+owner address and an approved-user allowlist in Streamlit Secrets. Public registration
+can be enabled explicitly with `public_registration = true`; it is disabled by default.
+This is application-level access control for a single-app public beta. It does not provide
+organisation-level tenancy or a full persistent audit log. The daily investigation limit
+is backed by a shared Supabase database. Do not treat it as production-ready or use it for
+confidential investigations.
 
 Current safeguards:
 - Google OIDC sign-in requires a verified email; the app then applies an owner email and explicit approved-user allowlist from Streamlit Secrets.\n- API keys are read from Streamlit Secrets or environment variables, not embedded in the UI.
@@ -109,19 +110,22 @@ configuration or verification depending on the project and requested scopes.
 ### 3. Configure the owner and approved users
 
 Add this separate section to the same Streamlit Secrets file. The owner is the only account
-with access to the Owner Control Centre. The approved list starts empty, so no other Google
-account can use GTR until you explicitly add it.
+with access to the Owner Control Centre. Public registration is disabled unless you explicitly
+turn it on.
 
 ```toml
 [gtr_access]
 owner_email = "YOUR_OWNER_GOOGLE_EMAIL"
 allowed_emails = []
+public_registration = false
 ```
 
-To approve another person, add their exact Google email address inside the array, for example:
-`allowed_emails = ["analyst@example.com"]`. Remove the address to revoke app access.
-Do not add email addresses in Python source code or commit them to GitHub. Changes are made
-through Streamlit Community Cloud → Manage app → Settings → Secrets.
+For invite-only use, add each exact Google email address to `allowed_emails`.
+For the public beta, complete the Supabase quota and attempt-limit setup first, then change
+`public_registration = true`. That permits any verified Google email to sign in; it does not
+remove the daily investigation limits. Do not add email addresses in Python source code or
+commit secrets to GitHub. Make these changes in Streamlit Community Cloud → Manage app →
+Settings → Secrets.
 
 ### Account behaviour and limitations
 
@@ -289,3 +293,31 @@ References: [urlscan quickstart](https://docs.urlscan.io/guides/quickstart),
 [scanning/result API documentation](https://docs.urlscan.io/apis/urlscan-openapi/scanning),
 [Result API field reference](https://docs.urlscan.io/pages/result-api-reference),
 [API best practices](https://docs.urlscan.io/pages/api-best-practices).
+
+
+## Public release readiness — India
+
+GTR is currently a **free public-beta candidate**, not a production/commercial cybersecurity service. Payment processing is not enabled in the current main branch. Public registration is opt-in and is disabled until the owner adds `public_registration = true` to Streamlit Secrets.
+
+The public-beta attempt-limit migration must be applied in Supabase after the original quota script. It preserves one completed investigation per account per India day, limits attempts to five per account per day, and caps the whole public beta at 100 attempts per India day. The application fails closed for non-owner users when Supabase is unavailable or not configured.
+
+### Separate meanings of "public"
+
+- **Streamlit app visibility:** in Community Cloud → Manage app → Settings → Sharing, choose public/searchable if the app is to be discoverable.
+- **Google authentication:** the Google OAuth consent audience must be External and published rather than Testing-only if general Google accounts are to sign in.
+- **GTR account access:** `[gtr_access].public_registration = true` lets any verified Google email through the GTR allowlist gate. It remains false unless the owner changes it.
+- **Investigation access:** non-owner users still need the Supabase quota service and the public-beta attempt-limit migration.
+
+### Legal, privacy and hosting review before broad commercial launch
+
+India's DPDP Act and Rules have staged commencement dates. The MeitY Gazette notifications specify that selected provisions/rules commenced on publication, Rule 4 after one year from 13 November 2025, and the main group of provisions/rules after eighteen months. Do not assume that a single publication date makes every obligation effective at once; obtain current legal advice on the operator, data, purposes and applicable dates.
+
+CERT-In's 28 April 2022 Directions specify log-retention and reporting requirements for the categories of organisations covered by those directions, including a rolling 180-day log requirement within Indian jurisdiction. GTR's current Streamlit Community Cloud hosting and existing quota metadata have not been assessed for those requirements or Indian data-location suitability. Confirm applicability and hosting suitability with qualified counsel/security professionals before treating GTR as a production service.
+
+Official references:
+- [DPDP Act commencement notification, 13 November 2025](https://www.meity.gov.in/static/uploads/2025/11/c56ceae6c383460ca69577428d36828b.pdf)
+- [Digital Personal Data Protection Rules, 2025](https://www.meity.gov.in/static/uploads/2025/11/53450e6e5dc0bfa85ebd78686cadad39.pdf)
+- [CERT-In Directions under Section 70B](https://www.cert-in.org.in/Directions70B.jsp)
+- [Streamlit Community Cloud sharing controls](https://docs.streamlit.io/deploy/streamlit-community-cloud/share-your-app)
+
+Before charging users or making production security claims, complete a legal/privacy review, define a retention and deletion schedule, establish incident handling and contact details, confirm provider commercial permissions, and conduct an independent security assessment.

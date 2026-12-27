@@ -83,8 +83,8 @@ if not google_auth_configured(google_auth_settings):
 if not st.user.is_logged_in:
     st.markdown(
         '<div class="hero-wrap"><div class="hero-kicker">GLOBAL THREAT RADAR · SECURE ACCESS</div>'
-        '<div class="hero-title">Your security workspace.<br>Sign in with Google.</div>'
-        '<div class="hero-copy">Use a Google account with a verified email address to access GTR. '
+        '<div class="hero-title">Before you click,<br>check it here.</div>'
+        '<div class="hero-copy">GTR helps you review suspicious links, messages and files. Sign in with a Google account with a verified email address to continue. '
         'There are no GTR passwords to create or remember.</div>'
         '<div class="trust-strip"><span class="trust-chip">Google sign-in only</span>'
         '<span class="trust-chip">Verified email required</span>'
@@ -93,6 +93,10 @@ if not st.user.is_logged_in:
     )
     st.button("Continue with Google", on_click=st.login, use_container_width=True)
     st.caption("GTR receives your Google account name, email address and unique account identifier to authenticate your session.")
+    with st.expander("Privacy and safety before signing in"):
+        st.write("GTR is an early public-beta cyber-safety checker, not antivirus or a guarantee that a link or file is safe.")
+        st.write("IP addresses, website links and file hashes may be sent to external security-information providers. Pasted messages are checked inside GTR. Files are temporarily processed by the app server to calculate hashes; file contents are not sent to hash-check providers or executed.")
+        st.write("Do not submit passwords, OTPs, private access links, confidential documents or personal banking information. See the in-app Privacy & safe use page after signing in.")
     st.stop()
 
 google_user = st.user
@@ -150,6 +154,26 @@ if not rate_limit_configured(daily_limit_settings) and not owner_unlimited:
         unsafe_allow_html=True
     )
     st.markdown("Ask the owner to follow the **Daily investigation limit setup** in the project README.")
+    st.stop()
+
+# Public-beta notice and affirmative acknowledgement for non-owner accounts.
+if not owner_unlimited and not st.session_state.get("gtr_beta_notice_accepted", False):
+    st.markdown('<div class="hero-title">Welcome to the GTR public beta</div>', unsafe_allow_html=True)
+    st.write("GTR is an early online-safety tool. Results can be incomplete or wrong; a result with no warning is not proof that a website or file is safe.")
+    with st.expander("What happens to the information I enter", expanded=True):
+        st.markdown(
+            "- Your verified Google email is used to sign in and enforce your daily allowance. Supabase stores your email, India date and quota reservation/completion status.\n"
+            "- Website links, IP addresses and file hashes may be sent to the security-information providers needed for that check.\n"
+            "- Pasted message text is checked by GTR's warning-sign tool, not forwarded to threat-intelligence providers.\n"
+            "- Files are temporarily processed by the app server to calculate hashes. File contents are not sent to hash-check providers or executed.\n"
+            "- Website behaviour scans are optional and separately send a link to urlscan.io. Its unlisted reports can be viewed by anyone with the report link.\n"
+            "- Session history and watchlists are held only for the current session. Provider and hosting services have their own privacy and retention practices."
+        )
+    st.warning("Do not enter passwords, OTPs, UPI PINs, bank details, private reset links, confidential business information or files you are not authorised to share.")
+    accepted = st.checkbox("I have read this notice, understand the limits of GTR, and will only check information I am authorised to use.", key="gtr_beta_notice_checkbox")
+    if st.button("Continue to GTR", type="primary", disabled=not accepted, use_container_width=True):
+        st.session_state.gtr_beta_notice_accepted = True
+        st.rerun()
     st.stop()
 
 if "history" not in st.session_state:
@@ -222,6 +246,10 @@ def execute_limited_report(operation, include_ip_profile=False):
             st.info("A GTR investigation is already running for your account. Please wait for it to finish before starting another.")
         elif status == "not_configured":
             st.error("The daily usage database is not configured. No provider requests were sent.")
+        elif status == "attempt_limit_reached":
+            st.warning("You have reached the maximum of five check attempts for today. This protects the shared service from repeated requests. Please try again tomorrow (India time).")
+        elif status == "global_limit_reached":
+            st.warning("GTR has reached its shared public-beta capacity for today. Please try again tomorrow (India time).")
         else:
             st.error("GTR could not verify your daily allowance. No provider requests were sent. Please try again later or contact the owner.")
         return None, None, "blocked"
@@ -1019,7 +1047,7 @@ if page == "More tools":
     st.caption("These tools are for users who want more technical information.")
     tool_choice = st.selectbox(
         "Choose a tool",
-        ["Advanced investigation", "Saved indicators", "Information sources", "About GTR"],
+        ["Advanced investigation", "Saved indicators", "Information sources", "About GTR", "Privacy & safe use"],
         key="more_tools_choice",
     )
     page = {
@@ -1027,6 +1055,7 @@ if page == "More tools":
         "Saved indicators": "Session watchlist",
         "Information sources": "Intelligence sources",
         "About GTR": "About GTR",
+        "Privacy & safe use": "Privacy & safe use",
     }[tool_choice]
 
 if page == "Home":
@@ -1085,8 +1114,16 @@ elif page == "Check a link":
     st.write("Paste the web address someone sent you. GTR will check it against available threat-information sources.")
     with st.form("consumer_link_form"):
         link_value = st.text_input("Paste the website link", placeholder="https://example.com")
-        link_submit = st.form_submit_button("Check this link", type="primary", use_container_width=True)
-    st.caption("The address may be shared with GTR's security-information providers to check for known reports. Do not enter private links containing passwords or personal access codes.")
+        link_consent = st.checkbox(
+            "I understand this address may be sent to external security-information providers for checking."
+        )
+        link_submit = st.form_submit_button(
+            "Check this link",
+            type="primary",
+            use_container_width=True,
+            disabled=not link_consent,
+        )
+    st.caption("Do not enter private links containing passwords, reset codes, session tokens or personal information. Website behaviour analysis is a separate optional scan.")
     if link_submit:
         value = link_value.strip()
         kind = classify(value)
@@ -1154,11 +1191,12 @@ elif page == "Check a file":
     st.write("Choose a file you received. GTR calculates its digital identity and checks whether that exact file is already known to threat-information sources.")
     st.info("GTR does not open or run the file. The file is hashed in memory; only its digital hashes are sent to the relevant checking services. Maximum size: 20 MB.")
     uploaded = st.file_uploader("Choose a file", type=None, accept_multiple_files=False, key="consumer_file_upload")
+    file_consent = st.checkbox("I understand the file is temporarily processed by the GTR app server and only its hashes are sent to hash-check services.", key="consumer_file_consent")
     if uploaded is not None:
         st.write(f"**Selected file:** {uploaded.name} · {uploaded.size:,} bytes")
         if uploaded.size > 20 * 1024 * 1024:
             st.error("This file is larger than the 20 MB limit. Please choose a smaller file.")
-        elif st.button("Check this file", type="primary", use_container_width=True, key="consumer_file_check"):
+        elif st.button("Check this file", type="primary", disabled=not file_consent, use_container_width=True, key="consumer_file_check"):
             with st.spinner("Checking the file's digital identity..."):
                 result, _profile, _quota_status = execute_limited_report(
                     lambda: analyse_uploaded_file(uploaded.name, uploaded.getvalue())
@@ -1213,7 +1251,8 @@ elif page == "Investigate IOC":
                 "IP address, domain or URL",
                 placeholder="Example: 89.19.223.126 or https://example.com"
             )
-            network_submit = st.form_submit_button("Check IP / website", use_container_width=True)
+            network_consent = st.checkbox("I understand this address may be sent to external security-information providers.")
+            network_submit = st.form_submit_button("Check IP / website", use_container_width=True, disabled=not network_consent)
         if network_submit:
             if not network_value.strip():
                 st.warning("Enter an IP address, domain or URL.")
@@ -1316,7 +1355,8 @@ elif page == "Investigate IOC":
             st.write(f"**Selected:** {uploaded.name} · {uploaded.size:,} bytes")
             if uploaded.size > 20 * 1024 * 1024:
                 st.error("This prototype accepts files up to 20 MB. For larger files, calculate and paste the SHA-256 hash.")
-            elif st.button("Calculate hashes and check file", use_container_width=True, key="run_file_check"):
+            st.checkbox("I understand that the selected file is temporarily processed by the GTR app server and only its hashes are sent to hash-check services.", key="gtr_advanced_file_consent")
+            elif st.button("Calculate hashes and check file", use_container_width=True, disabled=not st.session_state.get("gtr_advanced_file_consent", False), key="run_file_check"):
                 with st.spinner("Calculating hashes locally and querying hash reputation..."):
                     def upload_operation():
                         return analyse_uploaded_file(uploaded.name, uploaded.getvalue())
@@ -1481,6 +1521,27 @@ from_email = "GTR Alerts <alerts@your-verified-domain.com>" """.strip(),
     else:
         st.warning("urlscan.io is not configured. Other available GTR features continue without it.")
         st.code('[urlscan]\napi_key = "YOUR_URLSCAN_API_KEY"', language="toml")
+    st.markdown("### Public beta access")
+    public_registration = gtr_access_settings.get("public_registration") is True
+    if public_registration:
+        st.success("Public Google registration is ENABLED. Any Google account with a verified email can access GTR, subject to the daily quota.")
+    else:
+        st.warning("Public Google registration is OFF. Only you and emails in the approved-user list can access GTR.")
+    st.code(
+        '[gtr_access]\n'
+        'owner_email = "YOUR_OWNER_GOOGLE_EMAIL"\n'
+        'allowed_emails = []\n'
+        'public_registration = true',
+        language="toml"
+    )
+    st.caption("To open the public beta, add public_registration = true in Streamlit Secrets only after completing the Supabase quota and public-beta attempt-limit setup in README.")
+    st.markdown("### Public beta safeguards")
+    if rate_limit_configured(daily_limit_settings):
+        st.success("Supabase daily quota credentials are present.")
+        st.caption("Before public registration, confirm that both database scripts have been run: the original daily quota schema and database/public_beta_attempt_limit.sql.")
+    else:
+        st.error("Supabase daily quota is not configured. Non-owner accounts will remain blocked even if public registration is enabled.")
+    st.caption("Current beta limits after the database migration: one completed report per account per India day, up to five attempts per account per day, and 100 attempts across the public beta per India day.")
     st.markdown("### Account permissions")
     st.write("**Owner account:** " + google_email)
     approved_users = approved_email_list(gtr_access_settings)
@@ -1492,7 +1553,10 @@ from_email = "GTR Alerts <alerts@your-verified-domain.com>" """.strip(),
             hide_index=True
         )
     else:
-        st.info("No additional users are approved. At present, only the owner can access GTR.")
+        if public_registration:
+            st.info("No manually approved users. Public registration is enabled for verified Google accounts.")
+        else:
+            st.info("No additional users are approved. At present, only the owner can access GTR.")
     st.markdown("### Add or remove an approved user")
     st.write(
         "For this prototype, manage the approved-user list in Streamlit Secrets. "
@@ -1518,6 +1582,43 @@ from_email = "GTR Alerts <alerts@your-verified-domain.com>" """.strip(),
         "- Review provider usage and API terms; sign-in does not prevent quota abuse by an approved user."
     )
 
+elif page == "Privacy & safe use":
+    st.markdown('<div class="hero-title">Privacy & safe use</div>', unsafe_allow_html=True)
+    st.caption("GTR public-beta information notice · Last reviewed: 27 December 2026")
+    st.warning("GTR is an early defensive information tool. Do not use it to submit confidential, highly sensitive or private access information.")
+    st.markdown("### Information GTR receives")
+    st.markdown(
+        "- **Google sign-in:** your verified Google email is used to identify your account. GTR does not receive or store your Google password.\n"
+        "- **Daily allowance:** Supabase stores your email, the India calendar date and reservation/completion metadata so one account cannot repeatedly use the free daily allowance.\n"
+        "- **Website and IP checks:** the address or IP you enter may be sent to relevant external security-information providers. Provider terms and retention practices also apply.\n"
+        "- **File checks:** a selected file is temporarily processed by the GTR app server to calculate MD5, SHA-1 and SHA-256 hashes. The file contents are not sent to hash reputation providers and are not executed. The hashes are sent to the providers used for the lookup.\n"
+        "- **Message checks:** pasted SMS, WhatsApp or email text is reviewed by GTR's simple warning-sign checker. It is not forwarded to the threat-intelligence providers. Do not paste OTPs, passwords, PINs or banking details.\n"
+        "- **Website behaviour analysis:** only after a separate confirmation, GTR sends the link to urlscan.io for a remote browser visit. GTR requests an unlisted report, which is not private; anyone with its link may be able to view it.\n"
+        "- **Session information:** recent checks and watchlists are held in the current session and are not a permanent case history."
+    )
+    st.markdown("### Third-party services")
+    st.write("GTR uses Google for sign-in, Streamlit for hosting, Supabase for daily quota records, and external security-information providers such as VirusTotal, Abuse.ch services, AbuseIPDB, Cloudflare DNS and (when configured and separately requested) urlscan.io. Their own privacy notices, security practices and retention rules apply.")
+    st.markdown("### Retention and privacy requests")
+    st.write("GTR's current public-beta database keeps daily quota records (account email, date and quota status). GTR does not yet provide self-service account deletion or a published fixed retention schedule for all platform/provider logs. Session history is temporary. For a privacy, correction or deletion request, contact the GTR operator at the owner email below. Requests may be subject to retention required for security or applicable law.")
+    owner_contact = str(gtr_access_settings.get("owner_email") or "").strip()
+    if owner_contact:
+        st.write("**GTR privacy contact:** " + owner_contact)
+    else:
+        st.write("**GTR privacy contact:** contact the operator through the original GTR project channel.")
+    st.markdown("### Safe and permitted use")
+    st.markdown(
+        "- Use GTR only for defensive awareness and checks you are authorised to make.\n"
+        "- Do not use GTR to harass, identify, target or retaliate against people or organisations.\n"
+        "- Do not treat a no-match result as proof that a site, file or message is safe.\n"
+        "- GTR is not antivirus software, a browser blocker, a forensic service or an emergency response service.\n"
+        "- Do not upload confidential business files, identity documents or other people's personal data."
+    )
+    st.markdown("### Important limitations")
+    st.write("GTR checks selected external information sources and uses simple message warning patterns. Sources can be incomplete, delayed or wrong. Websites can change after a scan. Do not rely on GTR alone before making financial, legal or security decisions.")
+    st.markdown("### If you think you have been scammed")
+    st.write("Stop communicating with the sender, contact your bank or payment provider using a trusted channel, and preserve relevant evidence. For an urgent cyber-enabled financial fraud in India, contact your bank immediately and use the official National Cyber Crime Reporting Portal or helpline 1930.")
+    st.caption("This notice describes the current public-beta implementation. It is not a legal opinion or a claim that GTR has completed a formal privacy or security compliance assessment.")
+
 elif page == "About GTR":
     st.markdown('<div class="hero-title">See the Threat. Protect the Future.</div>', unsafe_allow_html=True)
     st.write(
@@ -1539,4 +1640,4 @@ elif page == "About GTR":
     )
 
 st.divider()
-st.caption("GTR · Global Threat Radar · Defensive intelligence prototype · Always verify important findings with the original source.")
+st.caption("GTR · Global Threat Radar · Public beta · Defensive information only · Always verify important findings with the original source.")

@@ -74,6 +74,18 @@ class AccessControlTests(unittest.TestCase):
         self.assertIsNone(access_role_for_email("not-an-email", self.settings))
         self.assertIsNone(access_role_for_email("owner@example.com", {}))
 
+
+    def test_public_registration_is_opt_in_and_only_after_valid_google_email(self):
+        public_settings = {**self.settings, "public_registration": True}
+        self.assertEqual(access_role_for_email("visitor@example.com", public_settings), "user")
+        self.assertEqual(access_role_for_email("OWNER@example.com", public_settings), "owner")
+        self.assertIsNone(access_role_for_email("", public_settings))
+        self.assertIsNone(access_role_for_email("not-an-email", public_settings))
+
+    def test_public_registration_defaults_to_closed(self):
+        self.assertIsNone(access_role_for_email("visitor@example.com", self.settings))
+        self.assertIsNone(access_role_for_email("visitor@example.com", {**self.settings, "public_registration": False}))
+
     def test_approved_email_list_is_normalised_and_deduplicated(self):
         settings = {
             "owner_email": "OWNER@example.com",
@@ -140,6 +152,36 @@ class DailyQuotaLogicTests(unittest.TestCase):
         self.assertTrue(report_is_complete(result, profile))
         self.assertFalse(report_is_complete(result, partial_profile))
         self.assertFalse(report_is_complete(result))
+
+
+    def test_attempt_cap_blocks_further_provider_requests(self):
+        from unittest.mock import patch
+        from usage_limiter import reserve_daily_lookup
+
+        settings = {
+            "supabase_url": "https://example.supabase.co",
+            "secret_key": "sb_secret_test_key_123456789",
+        }
+        with patch("usage_limiter._rpc", return_value={"status": "attempt_limit_reached"}):
+            allowed, status, attempt_id = reserve_daily_lookup("person@example.com", settings)
+        self.assertFalse(allowed)
+        self.assertEqual(status, "attempt_limit_reached")
+        self.assertIsNone(attempt_id)
+
+
+    def test_global_attempt_cap_is_reported_without_starting_a_lookup(self):
+        from unittest.mock import patch
+        from usage_limiter import reserve_daily_lookup
+
+        settings = {
+            "supabase_url": "https://example.supabase.co",
+            "secret_key": "sb_secret_test_key_123456789",
+        }
+        with patch("usage_limiter._rpc", return_value={"status": "global_limit_reached"}):
+            allowed, status, attempt_id = reserve_daily_lookup("person@example.com", settings)
+        self.assertFalse(allowed)
+        self.assertEqual(status, "global_limit_reached")
+        self.assertIsNone(attempt_id)
 
     def test_india_calendar_date(self):
         from datetime import date, datetime, timezone

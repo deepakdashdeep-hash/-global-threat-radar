@@ -76,6 +76,10 @@ def access_role_for_email(email, settings):
             approved_emails.add(normalised)
     if candidate in approved_emails:
         return "user"
+
+    # Public beta access is opt-in. It still requires a verified Google OIDC identity.
+    if settings.get("public_registration") is True:
+        return "user"
     return None
 
 
