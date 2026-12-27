@@ -1353,10 +1353,13 @@ elif page == "Investigate IOC":
         )
         if uploaded is not None:
             st.write(f"**Selected:** {uploaded.name} · {uploaded.size:,} bytes")
+            advanced_file_consent = st.checkbox(
+                "I understand that the selected file is temporarily processed by the GTR app server and only its hashes are sent to hash-check services.",
+                key="gtr_advanced_file_consent",
+            )
             if uploaded.size > 20 * 1024 * 1024:
                 st.error("This prototype accepts files up to 20 MB. For larger files, calculate and paste the SHA-256 hash.")
-            st.checkbox("I understand that the selected file is temporarily processed by the GTR app server and only its hashes are sent to hash-check services.", key="gtr_advanced_file_consent")
-            elif st.button("Calculate hashes and check file", use_container_width=True, disabled=not st.session_state.get("gtr_advanced_file_consent", False), key="run_file_check"):
+            elif st.button("Calculate hashes and check file", use_container_width=True, disabled=not advanced_file_consent, key="run_file_check"):
                 with st.spinner("Calculating hashes locally and querying hash reputation..."):
                     def upload_operation():
                         return analyse_uploaded_file(uploaded.name, uploaded.getvalue())
