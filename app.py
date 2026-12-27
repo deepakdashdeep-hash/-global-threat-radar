@@ -90,14 +90,16 @@ def render_subscription_portal(email, settings, subscription_info=None, locked=F
                 st.error(str(exc))
         return
 
+    if lookup_error:
+        st.error("GTR cannot safely start or verify a payment until the subscription database is available.")
+        st.caption(str(lookup_error))
+        st.info("Ask the GTR owner to run database/razorpay_subscriptions.sql in Supabase and verify the Razorpay and Supabase settings in Render.")
+        return
+
     if subscription_info and subscription_info.get("short_url"):
         status = str(subscription_info.get("status") or "created").replace("_", " ").title()
         st.info(f"Most recent subscription status: {status}. Complete the hosted Razorpay authorisation/payment to activate access.")
         st.link_button("Continue to secure Razorpay checkout", subscription_info["short_url"], use_container_width=True)
-
-    if lookup_error:
-        st.warning("GTR could not verify the latest subscription state. No paid access has been granted.")
-        st.caption(str(lookup_error))
 
     plan_key = st.radio(
         "Select a monthly plan",
