@@ -5,7 +5,8 @@ from datetime import datetime, timezone
 from dotenv import load_dotenv
 from threat_engine import investigate, get_secret, classify
 from message_checker import analyse_message
-from gtr_enhancements import fetch_domain_context, urlscan_configured, submit_unlisted_scan, fetch_urlscan_result, lookup_cve, is_cve, is_amtso_phishing_test_page
+from gtr_enhancements import fetch_domain_context, urlscan_configured, submit_unlisted_scan, lookup_cve, is_cve, is_amtso_phishing_test_page
+import gtr_enhancements as gtr_enhancements_module
 from usage_limiter import (
     rate_limit_configured, reserve_daily_lookup,
     finish_daily_lookup, release_daily_lookup, report_is_complete,
@@ -671,14 +672,18 @@ def show_website_behaviour_check(result):
             use_container_width=True,
             key="urlscan_consumer_retrieve",
         ):
-            with st.spinner("Retrieving the website behaviour report..."):
-                retrieved = fetch_urlscan_result(previous.get("scan_id"), scan_settings)
-            if retrieved.get("ok"):
-                previous["summary"] = retrieved["summary"]
-                st.session_state.urlscan_submissions[indicator] = previous
-                st.success("Website behaviour report received.")
+            result_fetcher = getattr(gtr_enhancements_module, "fetch_urlscan_result", None)
+            if not callable(result_fetcher):
+                st.warning("The website-analysis report service is still updating. Please refresh GTR and try again.")
             else:
-                st.info(retrieved.get("message", "The report is not ready yet."))
+                with st.spinner("Retrieving the website behaviour report..."):
+                    retrieved = result_fetcher(previous.get("scan_id"), scan_settings)
+                if retrieved.get("ok"):
+                    previous["summary"] = retrieved["summary"]
+                    st.session_state.urlscan_submissions[indicator] = previous
+                    st.success("Website behaviour report received.")
+                else:
+                    st.info(retrieved.get("message", "The report is not ready yet."))
 
     summary = previous.get("summary")
     if not isinstance(summary, dict):
