@@ -20,8 +20,8 @@ BILLING_CYCLES = 120  # 10 years of monthly renewals; customers may cancel earli
 PLANS = {
     "personal": {
         "name": "GTR Personal",
-        "amount_paise": 5900,
-        "display_price": "₹59/month",
+        "amount_paise": 15000,
+        "display_price": "₹150/month",
         "plan_secret": "personal_plan_id",
     },
     "business": {
