@@ -389,7 +389,7 @@ Before charging users or making production security claims, complete a legal/pri
 ## Razorpay monthly subscriptions — GTR Personal and Business
 
 GTR's first Razorpay integration uses **Razorpay Subscriptions** and hosted subscription links.
-The configured prices are **₹59/month for Personal** and **₹1,500/month for Business**.
+The configured prices are **₹150/month for Personal** (equivalent to ₹5/day on a 30-day basis; billed monthly) and **₹1,500/month for Business**.
 Checkout is created on the server for the verified Google account. The Razorpay Key Secret is
 never sent to the browser or stored in GitHub.
 
@@ -398,9 +398,9 @@ never sent to the browser or stored in GitHub.
 1. Create and activate a Razorpay merchant account. Complete the account checks Razorpay requires.
 2. In Razorpay Dashboard, switch to **Test Mode** and generate a Test Key ID and Test Key Secret.
 3. Under Subscriptions, create two reusable plans:
-   - GTR Personal: INR 59, billing period Monthly, interval 1.
+   - GTR Personal: INR 150, billing period Monthly, interval 1.
    - GTR Business: INR 1,500, billing period Monthly, interval 1.
-4. Copy each plan ID. Test-mode plan IDs are different from live-mode plan IDs.
+4. Copy each plan ID. Test-mode plan IDs are different from live-mode plan IDs. If you previously created a ₹59 Personal plan, create a new ₹150 monthly plan and replace `personal_plan_id` with its new plan ID in Render.
 5. In Supabase SQL Editor, run `database/razorpay_subscriptions.sql` after the existing daily quota migrations.
 6. In Render → `global-threat-radar` → Environment → Secret Files, edit `secrets.toml` and add:
 
