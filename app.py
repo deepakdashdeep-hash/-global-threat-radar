@@ -45,7 +45,8 @@ def render_subscription_portal(email, settings, subscription_info=None, locked=F
     with personal_col:
         with st.container(border=True):
             st.markdown("### GTR Personal")
-            st.markdown("## ₹59 / month")
+            st.markdown(f"## {PLANS['personal']['display_price']}")
+            st.caption("About ₹5 per day, billed monthly at ₹150.")
             st.write("For one person using GTR for everyday online-safety checks.")
     with business_col:
         with st.container(border=True):
