@@ -1947,28 +1947,11 @@ div[data-testid="stVerticalBlockBorderWrapper"]:has(.gtr-login-panel) button[kin
 </style>
 """, unsafe_allow_html=True)
 
-# --- Mandatory Google sign-in gate ---
-google_auth_settings = st.secrets.get("auth", {})
-if not google_auth_configured(google_auth_settings):
-    show_brand_lockup(size=84)
-    st.markdown(
-        '<div class="hero-wrap"><div class="hero-kicker">GTR / SECURE ACCESS</div>'
-        '<div class="hero-title">Google sign-in is being configured.</div>'
-        '<div class="hero-copy">GTR is locked until its owner finishes Google authentication setup. '
-        'No investigation tools are available without a verified Google account.</div></div>',
-        unsafe_allow_html=True
-    )
-    st.warning(
-        "Owner setup required: add the Google OAuth client ID, client secret, redirect URI "
-        "and a strong cookie secret in Streamlit app Secrets under [auth]."
-    )
-    st.stop()
-
-if not st.user.is_logged_in:
+def render_gtr_cover(authenticated=False):
+    """Render the same polished GTR cover for sign-in and first-use acknowledgement."""
     show_brand_lockup(size=78)
     show_india_masthead(compact=True)
 
-    # Visual preview and the real Google sign-in form share one cover screen.
     cover_left, cover_right = st.columns([3.15, 1.12], gap="large")
 
     with cover_left:
@@ -2039,21 +2022,34 @@ if not st.user.is_logged_in:
 
     with cover_right:
         with st.container(border=True):
-            st.markdown(
-                '<div class="gtr-login-panel">'
-                '<div class="gtr-login-kicker">WELCOME</div>'
-                '<div class="gtr-login-title">Welcome to GTR</div>'
-                '<div class="gtr-login-copy">Sign in to check, report and understand online threats.</div>'
-                '<div class="gtr-login-method">GOOGLE ACCOUNT · VERIFIED EMAIL</div>'
-                '</div>',
-                unsafe_allow_html=True,
-            )
+            if authenticated:
+                st.markdown(
+                    '<div class="gtr-login-panel">'
+                    '<div class="gtr-login-kicker">ACCOUNT VERIFIED</div>'
+                    '<div class="gtr-login-title">One final step</div>'
+                    '<div class="gtr-login-copy">Review the privacy and safe-use notice before starting your checks.</div>'
+                    '<div class="gtr-login-method">PUBLIC BETA · YOUR FIRST VISIT</div>'
+                    '</div>',
+                    unsafe_allow_html=True,
+                )
+            else:
+                st.markdown(
+                    '<div class="gtr-login-panel">'
+                    '<div class="gtr-login-kicker">WELCOME</div>'
+                    '<div class="gtr-login-title">Welcome to GTR</div>'
+                    '<div class="gtr-login-copy">Sign in to check, report and understand online threats.</div>'
+                    '<div class="gtr-login-method">GOOGLE ACCOUNT · VERIFIED EMAIL</div>'
+                    '</div>',
+                    unsafe_allow_html=True,
+                )
+
             st.markdown(
                 '<div class="gtr-login-beta-note"><b>Public beta notice</b><br>'
                 'GTR is a careful first check, not a guarantee. Results may be incomplete or wrong; '
                 'no warning does not prove that something is safe.</div>',
                 unsafe_allow_html=True,
             )
+
             with st.expander("Privacy, data use & safe checking", expanded=False):
                 st.markdown(
                     "- **Google sign-in:** GTR receives your Google account name, verified email and account identifier. "
@@ -2065,32 +2061,64 @@ if not st.user.is_logged_in:
                     "- **Session information:** check history and watchlists are held for the current session. Providers and hosting services have their own privacy and retention practices.\n\n"
                     "Never enter passwords, OTPs, UPI PINs, bank details, private reset links or confidential files."
                 )
-            login_consent = st.checkbox(
-                "I have read the privacy and safe-use notice. I understand GTR is in public beta and will only check information I am authorised to use.",
-                key="gtr_login_cover_consent",
-            )
-            if st.button(
-                "Continue with Google",
-                type="primary",
-                use_container_width=True,
-                disabled=not login_consent,
-                key="gtr_login_cover_button",
-            ):
-                # Carry the acknowledgement through the OAuth round-trip when the
-                # Streamlit session is preserved. The detailed gate below remains
-                # as a fallback if the identity redirect starts a fresh session.
-                st.session_state.gtr_beta_notice_accepted = True
-                st.login()
-            st.markdown(
-                '<div class="gtr-login-footnote">No separate GTR password to create or remember. '
-                'New eligible users can start with their Google account.</div>',
-                unsafe_allow_html=True,
-            )
+
+            if authenticated:
+                accepted = st.checkbox(
+                    "I have read and understood the notice. I will use GTR carefully and only check information I am authorised to use.",
+                    key="gtr_beta_notice_checkbox",
+                )
+                if st.button(
+                    "Accept & Continue to GTR",
+                    type="primary",
+                    use_container_width=True,
+                    disabled=not accepted,
+                    key="gtr_beta_notice_continue",
+                ):
+                    st.session_state.gtr_beta_notice_accepted = True
+                    st.rerun()
+                st.markdown(
+                    '<div class="gtr-login-footnote">This acknowledgement is required once before using the GTR tools.</div>',
+                    unsafe_allow_html=True,
+                )
+            else:
+                if st.button(
+                    "Continue with Google",
+                    type="primary",
+                    use_container_width=True,
+                    key="gtr_login_cover_button",
+                ):
+                    st.login()
+                st.markdown(
+                    '<div class="gtr-login-footnote">No separate GTR password to create or remember. '
+                    'New users can start with their Google account.</div>',
+                    unsafe_allow_html=True,
+                )
 
     st.caption(
         "GTR is an independent Indian online-safety project. It is not a government service, "
         "does not guarantee detection of every scam and should not replace advice from your bank or the authorities."
     )
+
+
+# --- Mandatory Google sign-in gate ---
+google_auth_settings = st.secrets.get("auth", {})
+if not google_auth_configured(google_auth_settings):
+    show_brand_lockup(size=84)
+    st.markdown(
+        '<div class="hero-wrap"><div class="hero-kicker">GTR / SECURE ACCESS</div>'
+        '<div class="hero-title">Google sign-in is being configured.</div>'
+        '<div class="hero-copy">GTR is locked until its owner finishes Google authentication setup. '
+        'No investigation tools are available without a verified Google account.</div></div>',
+        unsafe_allow_html=True
+    )
+    st.warning(
+        "Owner setup required: add the Google OAuth client ID, client secret, redirect URI "
+        "and a strong cookie secret in Streamlit app Secrets under [auth]."
+    )
+    st.stop()
+
+if not st.user.is_logged_in:
+    render_gtr_cover(authenticated=False)
     st.stop()
 
 google_user = st.user
@@ -2170,36 +2198,7 @@ if not rate_limit_configured(daily_limit_settings) and not owner_unlimited:
 
 # Public-beta notice and affirmative acknowledgement for non-owner accounts.
 if not owner_unlimited and not st.session_state.get("gtr_beta_notice_accepted", False):
-    show_brand_lockup(size=84)
-    show_india_masthead(compact=True)
-    st.markdown(
-        '<div class="hero-wrap welcome-hero tricolour-hero"><div class="hero-kicker"><span class="kicker-mark">GTR</span> YOUR ONLINE-SAFETY COMPANION <span class="beta-mark">PUBLIC BETA</span></div>'
-        '<div class="hero-title"><span class="headline-question">Stay alert online.</span><br><span class="headline-action">Check before you trust.</span></div>'
-        '<div class="hero-copy"><strong>Pause. Verify. Then decide.</strong> Check suspicious links, messages and files against available threat information and common warning signs. GTR explains the evidence in everyday language and suggests a sensible next step.</div>'
-        '<div class="welcome-features">'
-        '<div class="welcome-feature feature-link"><div class="feature-overline">01 · WEBSITE OR LINK</div><div class="feature-title">Check before you open</div><div class="feature-desc">Look for known malicious-site reports and available website reputation signals.</div></div>'
-        '<div class="welcome-feature feature-message"><div class="feature-overline">02 · SMS, WHATSAPP OR EMAIL</div><div class="feature-title">Spot message warning signs</div><div class="feature-desc">Review urgency, payment pressure, suspicious links and requests for private details.</div></div>'
-        '<div class="welcome-feature feature-file"><div class="feature-overline">03 · FILE OR ATTACHMENT</div><div class="feature-title">Check before you open</div><div class="feature-desc">Compare file identifiers with known malware records without running the file.</div></div>'
-        '</div>'
-        '<div class="welcome-benefits"><span>✓ Multiple information sources</span><span>✓ Plain-language explanations</span><span>✓ Practical next steps</span></div>'
-        '<div class="welcome-note"><b>Confident decisions need honest evidence.</b> No scanner can catch every phishing attempt. New or targeted scams may not yet be reported. A result with no warning is not proof that something is safe.</div>'
-        '</div>',
-        unsafe_allow_html=True,
-    )
-    with st.expander("Your privacy, explained in plain language", expanded=True):
-        st.markdown(
-            "- Your verified Google email is used to sign in and enforce your daily allowance. Supabase stores your email, India date and quota reservation/completion status.\n"
-            "- Website links, IP addresses and file hashes may be sent to the security-information providers needed for that check.\n"
-            "- Pasted message text is checked by GTR's warning-sign tool, not forwarded to threat-intelligence providers.\n"
-            "- Files are temporarily processed by the app server to calculate hashes. File contents are not sent to hash-check providers or executed.\n"
-            "- Website behaviour scans are optional and separately send a link to urlscan.io. Its unlisted reports can be viewed by anyone with the report link.\n"
-            "- Session history and watchlists are held only for the current session. Provider and hosting services have their own privacy and retention practices."
-        )
-    st.warning("Keep private details private: never enter passwords, OTPs, UPI PINs, bank details or confidential links. Only check information you are authorised to use.")
-    accepted = st.checkbox("I understand. I will use GTR carefully and only check information I am authorised to use.", key="gtr_beta_notice_checkbox")
-    if st.button("Continue to GTR", type="primary", disabled=not accepted, use_container_width=True):
-        st.session_state.gtr_beta_notice_accepted = True
-        st.rerun()
+    render_gtr_cover(authenticated=True)
     st.stop()
 
 if "history" not in st.session_state:
