@@ -21,6 +21,81 @@ def country_name(country_code: str) -> str:
 
 
 
+
+
+@st.cache_data(ttl=3600, show_spinner=False)
+def fetch_ip_registration_country(ip_text: str) -> dict:
+    """Look up the RDAP registration/allocation country for one public IP.
+
+    The country is registry metadata, not proof of the server's physical location,
+    the sender's country, or where a URL was created.
+    """
+    raw_ip = str(ip_text or "").strip()
+    result = {
+        "ip": raw_ip,
+        "is_public": False,
+        "country": None,
+        "country_code": None,
+        "network_name": None,
+        "rdap_url": None,
+        "ipinfo_url": None,
+        "status": "unavailable",
+        "note": "Country information was not available for this IP address.",
+    }
+    try:
+        address = ipaddress.ip_address(raw_ip)
+    except ValueError:
+        result["status"] = "invalid_ip"
+        result["note"] = "The extracted host is not a valid IP address."
+        return result
+
+    if not address.is_global:
+        result["status"] = "not_public"
+        result["note"] = "This is not a globally routable public IP address."
+        return result
+
+    normalised_ip = address.compressed
+    result.update({
+        "ip": normalised_ip,
+        "is_public": True,
+        "rdap_url": f"https://rdap.org/ip/{normalised_ip}",
+        "ipinfo_url": f"https://ipinfo.io/{normalised_ip}",
+    })
+    try:
+        response = requests.get(
+            result["rdap_url"],
+            headers=HEADERS,
+            timeout=TIMEOUT,
+        )
+        if response.status_code == 404:
+            result["status"] = "not_found"
+            result["note"] = "No public RDAP registration record was returned for this IP."
+            return result
+        response.raise_for_status()
+        data = response.json()
+        code = str(data.get("country") or "").strip().upper()
+        result.update({
+            "country": country_name(code) if code else None,
+            "country_code": code or None,
+            "network_name": str(data.get("name") or "Not supplied")[:200],
+            "status": "found",
+            "note": (
+                "Country is taken from the IP registration/allocation record. It is not a precise "
+                "server location or the country of the person who sent the message."
+            ),
+        })
+        if not code:
+            result["status"] = "country_not_supplied"
+            result["note"] = "The IP registry returned a network record but did not supply a country code."
+    except requests.RequestException as exc:
+        result["status"] = "lookup_error"
+        result["note"] = f"RDAP country lookup unavailable ({type(exc).__name__})."
+    except (ValueError, TypeError, KeyError) as exc:
+        result["status"] = "lookup_error"
+        result["note"] = f"RDAP country response could not be interpreted ({type(exc).__name__})."
+    return result
+
+
 @st.cache_data(ttl=3600, show_spinner=False)
 def fetch_ip_profile(ip_text: str) -> dict:
     """
