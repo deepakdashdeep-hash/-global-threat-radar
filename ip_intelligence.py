@@ -1,6 +1,7 @@
 import ipaddress
 import requests
 import streamlit as st
+from urllib.parse import quote
 
 TIMEOUT = 12
 HEADERS = {"User-Agent": "GlobalThreatRadar/1.3 (defensive IP intelligence)"}
@@ -84,6 +85,11 @@ def fetch_ip_registration_country(ip_text: str) -> dict:
                 "server location or the country of the person who sent the message."
             ),
         })
+        if code and result.get("country"):
+            result["country_map_url"] = (
+                "https://www.google.com/maps/search/?api=1&query="
+                + quote(result["country"])
+            )
         if not code:
             result["status"] = "country_not_supplied"
             result["note"] = "The IP registry returned a network record but did not supply a country code."
