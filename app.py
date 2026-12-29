@@ -2999,12 +2999,7 @@ def show_investigation_result(simple_view=False):
     elif score["label"] == "Known exploited vulnerability":
         st.error("KNOWN EXPLOITED VULNERABILITY — CISA lists this CVE as exploited in the wild. Check whether your software and versions are affected and follow vendor remediation guidance.")
     elif score["label"] == "No CISA KEV listing":
-        st.info("NO CISA KEV LISTING FOUND — an EPSS estimate may still be available. This does not prove that the vulnerability is not e
-page = st.session_state.get("page", "Home")
-if page == "Home":
-    st.markdown('<style>section[data-testid="stSidebar"]{display:none!important;width:0!important;min-width:0!important;} .main .block-container{max-width:1660px!important;width:100%!important;padding-left:28px!important;padding-right:28px!important;}</style>', unsafe_allow_html=True)
-
-xploited.")
+        st.info("NO CISA KEV LISTING FOUND — an EPSS estimate may still be available. This does not prove that the vulnerability is not exploited.")
     elif score["label"] == "Family catalogue results":
         st.info("MALWARE FAMILY RECORDS FOUND — these are catalogue samples associated with the family name. This does not mean a file on your device is infected.")
     elif score["label"] == "No match in queried sources":
@@ -3159,6 +3154,10 @@ xploited.")
         show_historical_references(result["indicator"])
         st.divider()
         show_relationship_graph(result["indicator"], st.session_state.last_profile or {})
+
+page = st.session_state.get("page", "Home")
+if page == "Home":
+    st.markdown('<style>section[data-testid="stSidebar"]{display:none!important;width:0!important;min-width:0!important;} .main .block-container{max-width:1660px!important;width:100%!important;padding-left:28px!important;padding-right:28px!important;}</style>', unsafe_allow_html=True)
 
 # Consumer-first navigation: everyday tasks first; specialist tools are grouped separately.
 with st.sidebar:
