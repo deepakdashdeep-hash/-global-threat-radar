@@ -51,7 +51,7 @@ def show_brand_lockup(size=76, compact=False):
     """Render the GTR mark with an accessible, calm wordmark."""
     if not GTR_LOGO_SVG:
         return
-    logo_col, text_col = st.columns([1, 4.6], gap="small")
+    logo_col, text_col = st.columns([0.55, 5], gap="small")
     with logo_col:
         st.image(GTR_LOGO_SVG, width=size)
     with text_col:
@@ -710,6 +710,157 @@ div[data-testid="stExpander"] {
   .hero-title { font-size:31px; }
   .gtr-card { padding:15px; }
 }
+
+/* First-visit welcome screen: clear visual layers and reassuring, non-alarmist cues. */
+.welcome-hero {
+  position:relative;
+  padding:27px 30px 23px 34px!important;
+  margin-bottom:14px;
+  background:
+    radial-gradient(circle at 92% 8%,rgba(117,190,169,.20),transparent 32%),
+    linear-gradient(115deg,#E9F5EF 0%,#F4F8F5 57%,#EAF3F7 100%)!important;
+  border:1px solid #D1E4DA!important;
+  border-left:5px solid #348A76!important;
+  box-shadow:0 10px 28px rgba(39,91,69,.075)!important;
+}
+.welcome-hero:after {
+  width:190px;height:190px;right:-92px;bottom:-128px;
+  border-color:rgba(53,135,117,.18)!important;
+  box-shadow:0 0 0 19px rgba(53,135,117,.035),0 0 0 42px rgba(53,135,117,.025)!important;
+}
+.welcome-hero .hero-kicker {
+  display:inline-block;
+  padding:6px 10px;
+  border-radius:6px;
+  color:#286F63!important;
+  background:#D9ECE3;
+  letter-spacing:1.45px;
+}
+.welcome-hero .hero-title {
+  max-width:900px;
+  margin:13px 0 8px;
+  font-size:clamp(29px,3.6vw,41px);
+  letter-spacing:-1.15px;
+}
+.welcome-hero .hero-copy {
+  max-width:880px;
+  font-size:15px;
+  line-height:1.58;
+  color:#4D6860!important;
+}
+.welcome-steps {
+  display:flex;
+  flex-wrap:wrap;
+  gap:8px;
+  margin-top:17px;
+}
+.welcome-steps span {
+  display:inline-flex;align-items:center;gap:8px;
+  padding:7px 11px;
+  border:1px solid #CFE2D8;
+  border-radius:9px;
+  background:rgba(255,255,255,.73);
+  color:#315E53;
+  font-size:12px;
+  font-weight:700;
+}
+.welcome-steps b {
+  color:#237D6C;
+  font-size:10px;
+  letter-spacing:.4px;
+}
+.welcome-note {
+  margin-top:14px;
+  padding:9px 12px;
+  border-left:3px solid #8B9CB7;
+  border-radius:0 8px 8px 0;
+  background:rgba(237,242,248,.82);
+  color:#54677A;
+  font-size:12px;
+  line-height:1.5;
+}
+.welcome-note b { color:#405A73; }
+
+/* The privacy disclosure is a distinct, cool-blue layer beneath the green welcome panel. */
+div[data-testid="stExpander"] {
+  background:#F9FBFD!important;
+  border:1px solid #D7E3EC!important;
+  border-radius:14px!important;
+  box-shadow:0 5px 16px rgba(48,80,103,.045)!important;
+  overflow:hidden;
+}
+div[data-testid="stExpander"] summary {
+  background:#EAF1F7!important;
+  color:#35566C!important;
+  padding:12px 16px!important;
+  font-weight:750!important;
+}
+div[data-testid="stExpander"] summary:hover { background:#E2ECF4!important; }
+div[data-testid="stExpander"] [data-testid="stMarkdownContainer"] {
+  color:#516773!important;
+}
+div[data-testid="stExpander"] [data-testid="stMarkdownContainer"] ul {
+  margin-top:7px!important;
+  margin-bottom:7px!important;
+  padding-left:1.2rem!important;
+}
+div[data-testid="stExpander"] [data-testid="stMarkdownContainer"] li {
+  color:#536A75!important;
+  font-size:13px!important;
+  line-height:1.42!important;
+  margin-bottom:4px!important;
+}
+div[data-testid="stExpander"] [data-testid="stMarkdownContainer"] li::marker {
+  color:#4D9A91;
+}
+
+/* The caution banner is deliberately warm so it is distinct, but not alarming. */
+div[data-testid="stAlert"][data-baseweb="notification"] {
+  background:#FFF7E9!important;
+  border:1px solid #F0DEB8!important;
+  border-left:4px solid #D1A04D!important;
+  color:#735B32!important;
+  border-radius:11px!important;
+  padding:10px 14px!important;
+}
+div[data-testid="stAlert"] [data-testid="stMarkdownContainer"] p {
+  color:#735B32!important;
+  font-size:13px!important;
+  line-height:1.45!important;
+  margin:0!important;
+}
+
+/* User acknowledgement is its own soft lavender layer; primary action remains teal. */
+div[data-testid="stCheckbox"] {
+  background:#F0F1F8!important;
+  border:1px solid #DADDEC!important;
+  border-radius:10px!important;
+  padding:10px 13px!important;
+  margin-top:8px!important;
+  margin-bottom:8px!important;
+}
+div[data-testid="stCheckbox"] label,
+div[data-testid="stCheckbox"] label p {
+  color:#4E5971!important;
+  font-size:13px!important;
+  line-height:1.45!important;
+}
+div[data-testid="stCheckbox"] input:checked + span { background:#557E87!important; }
+div.stButton>button[kind="primary"] {
+  min-height:48px!important;
+  font-size:15px!important;
+  letter-spacing:.15px!important;
+}
+
+/* Tighter first-visit spacing keeps the continue action in view sooner. */
+div[data-testid="stExpander"] { margin-bottom:10px!important; }
+.welcome-hero .hero-title { line-height:1.14!important; }
+@media (max-width:700px) {
+  .welcome-hero { padding:21px 18px!important; }
+  .welcome-steps { gap:6px; }
+  .welcome-steps span { font-size:11px;padding:6px 9px; }
+  .welcome-note { font-size:11px; }
+}
 </style>
 """, unsafe_allow_html=True)
 
@@ -829,13 +980,17 @@ if not rate_limit_configured(daily_limit_settings) and not owner_unlimited:
 if not owner_unlimited and not st.session_state.get("gtr_beta_notice_accepted", False):
     show_brand_lockup(size=84)
     st.markdown(
-        '<div class="hero-wrap"><div class="hero-kicker">GTR / PUBLIC BETA</div>'
-        '<div class="hero-title">Welcome to the GTR public beta</div>'
-        '<div class="hero-copy">GTR is an early online-safety tool. Results can be incomplete or wrong; '
-        'a result with no warning is not proof that a website or file is safe.</div></div>',
+        '<div class="hero-wrap welcome-hero"><div class="hero-kicker">YOUR ONLINE-SAFETY COMPANION · PUBLIC BETA</div>'
+        '<div class="hero-title">Pause. Check. Move forward with confidence.</div>'
+        '<div class="hero-copy">A message or link that feels suspicious can make anyone hesitate. GTR helps you review common warning signs and understand sensible next steps—in clear, everyday language.</div>'
+        '<div class="welcome-steps">'
+        '<span><b>01</b> Check a link</span><span><b>02</b> Review a message</span><span><b>03</b> Understand a file</span>'
+        '</div>'
+        '<div class="welcome-note"><b>A careful first check, not a guarantee.</b> GTR is in early beta. Results may be incomplete or wrong, and no warning does not prove something is safe.</div>'
+        '</div>',
         unsafe_allow_html=True,
     )
-    with st.expander("What happens to the information I enter", expanded=True):
+    with st.expander("Your privacy, explained in plain language", expanded=True):
         st.markdown(
             "- Your verified Google email is used to sign in and enforce your daily allowance. Supabase stores your email, India date and quota reservation/completion status.\n"
             "- Website links, IP addresses and file hashes may be sent to the security-information providers needed for that check.\n"
@@ -844,8 +999,8 @@ if not owner_unlimited and not st.session_state.get("gtr_beta_notice_accepted", 
             "- Website behaviour scans are optional and separately send a link to urlscan.io. Its unlisted reports can be viewed by anyone with the report link.\n"
             "- Session history and watchlists are held only for the current session. Provider and hosting services have their own privacy and retention practices."
         )
-    st.warning("Do not enter passwords, OTPs, UPI PINs, bank details, private reset links, confidential business information or files you are not authorised to share.")
-    accepted = st.checkbox("I have read this notice, understand the limits of GTR, and will only check information I am authorised to use.", key="gtr_beta_notice_checkbox")
+    st.warning("Keep private details private: never enter passwords, OTPs, UPI PINs, bank details or confidential links. Only check information you are authorised to use.")
+    accepted = st.checkbox("I understand. I will use GTR carefully and only check information I am authorised to use.", key="gtr_beta_notice_checkbox")
     if st.button("Continue to GTR", type="primary", disabled=not accepted, use_container_width=True):
         st.session_state.gtr_beta_notice_accepted = True
         st.rerun()
