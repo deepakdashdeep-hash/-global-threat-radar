@@ -42,6 +42,26 @@ class MessageCheckerTests(unittest.TestCase):
         result = analyse_message("Your account has been credited with Rs. 3,350.00. Available balance Rs. 9,029.00.")
         self.assertNotIn("Unexpected credit / ledger withdrawal claim", {x["signal"] for x in result["signals"]})
 
+    def test_message_report_extracts_financial_details_and_masks_account(self):
+        message = (
+            "Airtel Warning: SPAM | Dear CFPosition A/C9860760987, "
+            "credited Rs.3,350.00 Ledger Balance Rs.9,029 .00 "
+            "can withdraw Rs.8,787.00. Claim: bit.ly/4CAjtxL "
+            "INRLedBillMrgSurplusArhamShares"
+        )
+        report = analyse_message(message)["report"]
+        self.assertEqual(report["message_type"], "Brokerage / trading-account ledger or margin notification (inferred)")
+        self.assertEqual(report["masked_account_reference"], "••••0987")
+        self.assertEqual([x["label"] for x in report["financial_values"]], [
+            "Claimed credit", "Stated ledger balance", "Stated withdrawable amount"
+        ])
+        self.assertEqual([x["display"] for x in report["financial_values"]], [
+            "₹3,350.00", "₹9,029.00", "₹8,787.00"
+        ])
+        self.assertEqual(report["named_entities"][0]["name"], "Arham Shares")
+        self.assertIn("not verified", report["named_entities"][0]["status"])
+        self.assertIn("sender ID", report["verification_gaps"][0])
+
     def test_does_not_claim_clean_message_is_safe(self):
         result = analyse_message("Your appointment is confirmed for Tuesday.")
         self.assertEqual(result["level"], "No common warning signs spotted")
