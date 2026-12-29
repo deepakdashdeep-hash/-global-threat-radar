@@ -73,6 +73,155 @@ def show_brand_lockup(size=76, compact=False):
                 st.image(INDIA_FLAG_SVG, width=36 if size >= 72 else 25)
 
 
+
+
+DASHBOARD_ILLUSTRATIONS = {
+    "link": """
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 160" role="img" aria-label="Laptop displaying a website address with a protection shield">
+      <defs>
+        <linearGradient id="link-screen" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#234F72"/><stop offset="1" stop-color="#102D49"/></linearGradient>
+        <linearGradient id="link-glow" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#F4B36D"/><stop offset="1" stop-color="#E88A2E"/></linearGradient>
+      </defs>
+      <circle cx="265" cy="28" r="54" fill="#F7D9B8" opacity=".55"/>
+      <path d="M0 18H75" stroke="#E88A2E" stroke-width="5" stroke-linecap="round"/>
+      <path d="M75 18H150" stroke="#FFFFFF" stroke-width="5" stroke-linecap="round"/>
+      <path d="M150 18H225" stroke="#27734C" stroke-width="5" stroke-linecap="round"/>
+      <rect x="58" y="24" width="178" height="105" rx="10" fill="#193A55"/>
+      <rect x="65" y="31" width="164" height="90" rx="6" fill="url(#link-screen)"/>
+      <rect x="80" y="48" width="128" height="25" rx="8" fill="#FFFFFF"/>
+      <circle cx="93" cy="60.5" r="4" fill="#27734C"/>
+      <path d="M104 57h73M104 64h52" stroke="#8A9DA9" stroke-width="3" stroke-linecap="round"/>
+      <path d="M75 111h144" stroke="#5A839F" stroke-width="2" opacity=".65"/>
+      <path d="M43 132h210l29 12H20z" fill="#91A9B7"/>
+      <path d="M20 144h262l-13 6H34z" fill="#536F82"/>
+      <path d="M155 134h33l-5 5h-24z" fill="#E7EDF0"/>
+      <path d="M252 76l28 11-3 34c-2 18-14 28-27 34-14-7-25-18-27-34l-3-34z" fill="#27734C" stroke="#FFFFFF" stroke-width="4"/>
+      <path d="m237 109 10 10 18-23" fill="none" stroke="#FFFFFF" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+      <circle cx="35" cy="53" r="12" fill="#FBE6D0"/>
+      <path d="M30 53h10M35 48v10" stroke="#B56B28" stroke-width="2.5" stroke-linecap="round"/>
+    </svg>
+    """,
+    "message": """
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 160" role="img" aria-label="Smartphone with message bubbles and a verification shield">
+      <defs><linearGradient id="msg-phone" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#244F72"/><stop offset="1" stop-color="#142E49"/></linearGradient></defs>
+      <circle cx="62" cy="48" r="31" fill="#DDEBE2"/>
+      <circle cx="264" cy="28" r="37" fill="#F9E5CC"/>
+      <rect x="111" y="8" width="96" height="143" rx="18" fill="url(#msg-phone)"/>
+      <rect x="117" y="17" width="84" height="126" rx="12" fill="#FBFCFD"/>
+      <rect x="143" y="12" width="32" height="4" rx="2" fill="#8FA5B3"/>
+      <rect x="126" y="34" width="66" height="26" rx="9" fill="#E6F1EA"/>
+      <circle cx="137" cy="47" r="5" fill="#27734C"/>
+      <path d="M147 43h36M147 50h27" stroke="#5C7483" stroke-width="3" stroke-linecap="round"/>
+      <rect x="133" y="69" width="59" height="21" rx="8" fill="#EAF0F7"/>
+      <path d="M143 79h39" stroke="#59758D" stroke-width="3" stroke-linecap="round"/>
+      <rect x="126" y="98" width="65" height="27" rx="9" fill="#FFF0DF"/>
+      <path d="M137 108h40M137 115h30" stroke="#9A652D" stroke-width="3" stroke-linecap="round"/>
+      <path d="M62 28c-13 0-23 9-23 21 0 7 3 13 9 17l-3 12 13-6c2 1 3 1 5 1 13 0 23-10 23-24S75 28 62 28Z" fill="#27734C"/>
+      <circle cx="54" cy="49" r="3" fill="#FFFFFF"/><circle cx="62" cy="49" r="3" fill="#FFFFFF"/><circle cx="70" cy="49" r="3" fill="#FFFFFF"/>
+      <path d="M252 83l25 9-3 30c-2 15-12 24-22 30-12-6-21-15-23-30l-3-30z" fill="#234F72" stroke="#FFFFFF" stroke-width="4"/>
+      <path d="m239 113 9 9 17-20" fill="none" stroke="#FFFFFF" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+      <circle cx="276" cy="48" r="12" fill="#E88A2E"/><path d="M271 48h10" stroke="#FFFFFF" stroke-width="3" stroke-linecap="round"/>
+    </svg>
+    """,
+    "file": """
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 160" role="img" aria-label="Documents and digital files protected by a shield">
+      <circle cx="258" cy="39" r="61" fill="#DDEBDD" opacity=".8"/>
+      <path d="M67 36h68l20 20v83H67z" fill="#DCE7EF" stroke="#9CB1C0" stroke-width="2"/>
+      <path d="M135 36v21h20" fill="none" stroke="#9CB1C0" stroke-width="2"/>
+      <path d="M92 72h48M92 83h48M92 94h34" stroke="#8EA2B0" stroke-width="4" stroke-linecap="round"/>
+      <path d="M123 18h72l19 20v104h-91z" fill="#FFFFFF" stroke="#B9C9D0" stroke-width="2"/>
+      <path d="M195 18v21h19" fill="none" stroke="#B9C9D0" stroke-width="2"/>
+      <rect x="140" y="55" width="57" height="24" rx="6" fill="#E88A2E"/>
+      <text x="168.5" y="71" font-size="12" font-weight="800" font-family="Arial,sans-serif" fill="#FFFFFF" text-anchor="middle">PDF</text>
+      <path d="M141 91h55M141 101h45M141 111h34" stroke="#9BAEB8" stroke-width="4" stroke-linecap="round"/>
+      <rect x="42" y="105" width="41" height="33" rx="7" fill="#234F72"/>
+      <text x="62.5" y="127" font-size="16" font-weight="800" font-family="Arial,sans-serif" fill="#FFFFFF" text-anchor="middle">W</text>
+      <path d="M235 72l30 11-4 34c-2 19-14 29-26 36-13-7-25-17-27-36l-4-34z" fill="#27734C" stroke="#FFFFFF" stroke-width="4"/>
+      <path d="m220 108 10 10 19-23" fill="none" stroke="#FFFFFF" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round"/>
+    </svg>
+    """,
+    "help": """
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 160" role="img" aria-label="Help and support symbol with a protective shield">
+      <circle cx="80" cy="78" r="55" fill="#F9E1D0"/>
+      <circle cx="247" cy="32" r="31" fill="#E9EFF5"/>
+      <path d="M53 77a42 42 0 0 1 84 0" fill="none" stroke="#234F72" stroke-width="12" stroke-linecap="round"/>
+      <rect x="47" y="70" width="18" height="37" rx="8" fill="#E88A2E"/>
+      <rect x="125" y="70" width="18" height="37" rx="8" fill="#E88A2E"/>
+      <path d="M136 106c-5 20-20 27-39 27" fill="none" stroke="#234F72" stroke-width="5" stroke-linecap="round"/>
+      <rect x="87" y="126" width="23" height="9" rx="4.5" fill="#234F72"/>
+      <path d="M198 37h75a15 15 0 0 1 15 15v35a15 15 0 0 1-15 15h-34l-20 17v-17h-21a15 15 0 0 1-15-15V52a15 15 0 0 1 15-15Z" fill="#FFFFFF" stroke="#D5E0E8" stroke-width="2"/>
+      <path d="M234 58c0-8 6-13 14-13s14 5 14 13c0 6-4 9-9 13-4 3-5 5-5 9" fill="none" stroke="#E88A2E" stroke-width="5" stroke-linecap="round"/>
+      <circle cx="248" cy="90" r="3" fill="#E88A2E"/>
+      <path d="M184 94l22 8-3 25c-2 14-11 22-19 27-10-5-18-13-20-27l-3-25z" fill="#27734C" stroke="#FFFFFF" stroke-width="4"/>
+      <path d="m174 119 7 7 14-16" fill="none" stroke="#FFFFFF" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/>
+    </svg>
+    """,
+    "history": """
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 160" role="img" aria-label="History dashboard with charts and a magnifying glass">
+      <circle cx="70" cy="33" r="27" fill="#DCE8F1"/>
+      <rect x="52" y="27" width="193" height="111" rx="12" fill="#234F72"/>
+      <rect x="60" y="35" width="177" height="93" rx="7" fill="#FFFFFF"/>
+      <rect x="72" y="47" width="58" height="8" rx="4" fill="#D7E0E5"/>
+      <path d="M74 68h126M74 78h108" stroke="#CBD6DC" stroke-width="3" stroke-linecap="round"/>
+      <rect x="78" y="100" width="13" height="18" rx="3" fill="#E88A2E"/>
+      <rect x="99" y="89" width="13" height="29" rx="3" fill="#234F72"/>
+      <rect x="120" y="79" width="13" height="39" rx="3" fill="#27734C"/>
+      <rect x="141" y="93" width="13" height="25" rx="3" fill="#7B9FB7"/>
+      <circle cx="218" cy="88" r="33" fill="#EAF1F5" fill-opacity=".88" stroke="#234F72" stroke-width="8"/>
+      <path d="m242 113 35 31" stroke="#234F72" stroke-width="13" stroke-linecap="round"/>
+      <path d="m205 88 9 9 17-20" fill="none" stroke="#27734C" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+    </svg>
+    """,
+    "plans": """
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 160" role="img" aria-label="Membership card and Indian rupee coin">
+      <circle cx="250" cy="42" r="48" fill="#F8E5C8"/>
+      <rect x="49" y="31" width="180" height="107" rx="15" fill="#234F72"/>
+      <rect x="59" y="41" width="160" height="87" rx="10" fill="#FFFFFF"/>
+      <path d="M59 61h160v18H59z" fill="#E88A2E"/>
+      <rect x="77" y="91" width="65" height="8" rx="4" fill="#B9C8D0"/>
+      <rect x="77" y="106" width="42" height="7" rx="3.5" fill="#D8E0E4"/>
+      <circle cx="181" cy="101" r="17" fill="#EDF4EE" stroke="#27734C" stroke-width="2"/>
+      <path d="M173 101h15M177 96c0-4 8-4 8 0 0 5-8 5-8 10h9" stroke="#27734C" stroke-width="2" fill="none" stroke-linecap="round"/>
+      <circle cx="256" cy="105" r="32" fill="#E88A2E" stroke="#FFFFFF" stroke-width="5"/>
+      <text x="256" y="116" text-anchor="middle" font-family="Arial,sans-serif" font-size="31" font-weight="700" fill="#FFFFFF">₹</text>
+      <path d="m246 25 5 11 12 2-9 8 2 12-10-6-10 6 2-12-9-8 12-2z" fill="#E88A2E"/>
+    </svg>
+    """,
+    "tools": """
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 160" role="img" aria-label="Toolkit with wrench and settings gear">
+      <circle cx="252" cy="34" r="43" fill="#E7EBF0"/>
+      <path d="M87 42a21 21 0 0 1 32 25l-16 16-15-15 16-16a21 21 0 0 1-17-10Z" fill="#234F72"/>
+      <path d="m109 69 34 35" stroke="#234F72" stroke-width="12" stroke-linecap="round"/>
+      <path d="M194 35a20 20 0 0 1 30 25l-14 15-15-15 15-15a20 20 0 0 1-16-10Z" fill="#E88A2E"/>
+      <path d="m214 60-32 46" stroke="#E88A2E" stroke-width="11" stroke-linecap="round"/>
+      <rect x="62" y="88" width="202" height="55" rx="12" fill="#E88A2E"/>
+      <path d="M78 90V77a10 10 0 0 1 10-10h45a10 10 0 0 1 10 10v13" fill="none" stroke="#234F72" stroke-width="10"/>
+      <rect x="76" y="101" width="174" height="33" rx="7" fill="#F4A54F"/>
+      <rect x="143" y="101" width="42" height="13" rx="4" fill="#FFF2E1"/>
+      <circle cx="275" cy="113" r="18" fill="#27734C"/>
+      <path d="M275 101v24M263 113h24M267 105l16 16M283 105l-16 16" stroke="#FFFFFF" stroke-width="3" stroke-linecap="round"/>
+    </svg>
+    """,
+    "owner": """
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 160" role="img" aria-label="Administrative control dashboard with settings">
+      <rect x="43" y="21" width="190" height="120" rx="13" fill="#234F72"/>
+      <rect x="52" y="30" width="172" height="102" rx="8" fill="#FFFFFF"/>
+      <rect x="66" y="44" width="78" height="9" rx="4" fill="#E88A2E"/>
+      <path d="M67 68h98M67 83h84M67 98h98" stroke="#D2DDE2" stroke-width="5" stroke-linecap="round"/>
+      <circle cx="190" cy="69" r="11" fill="#27734C"/><path d="m184 69 4 4 8-9" fill="none" stroke="#FFFFFF" stroke-width="2.5" stroke-linecap="round"/>
+      <circle cx="190" cy="97" r="11" fill="#E88A2E"/><path d="m184 97 4 4 8-9" fill="none" stroke="#FFFFFF" stroke-width="2.5" stroke-linecap="round"/>
+      <circle cx="262" cy="82" r="42" fill="#EAF0F5" stroke="#234F72" stroke-width="5"/>
+      <circle cx="262" cy="82" r="14" fill="#234F72"/>
+      <path d="M262 49v12M262 103v12M229 82h12M283 82h12M239 59l9 9M276 96l9 9M285 59l-9 9M248 96l-9 9" stroke="#234F72" stroke-width="7" stroke-linecap="round"/>
+    </svg>
+    """,
+}
+
+
+def dashboard_illustration(name):
+    """Return a trusted, local SVG illustration for one dashboard tile."""
+    return DASHBOARD_ILLUSTRATIONS.get(name, "")
+
 def lookup_message_link_locations(links):
     """Resolve up to two message link hosts and check up to two public IPs per host.
 
@@ -1476,6 +1625,31 @@ hr { border-color:#DCE2E4!important; }
   .gtr-launcher-small .launcher-title { font-size:15px; }
 }
 
+
+/* Custom illustrated dashboard thumbnails. */
+.gtr-launcher .launcher-art {
+  display:flex;align-items:center;justify-content:center;
+  width:100%;height:142px;overflow:hidden;
+  border-radius:11px;margin:0 0 13px;
+  background:rgba(255,255,255,.62);
+  border:1px solid rgba(35,79,114,.07);
+}
+.gtr-launcher .launcher-art svg {
+  display:block;width:100%;height:100%;
+}
+.gtr-launcher-small .launcher-art {
+  height:102px;margin-bottom:10px;border-radius:10px;
+}
+.gtr-launcher-small .launcher-title { font-size:16px; }
+.gtr-launcher.tile-owner .launcher-art { max-width:420px;height:126px; }
+@media(max-width:750px) {
+  .gtr-launcher .launcher-art { height:126px; }
+  .gtr-launcher-small .launcher-art { height:110px; }
+}
+@media(max-width:600px) {
+  .gtr-launcher-small .launcher-art { height:98px; }
+}
+
 </style>
 """, unsafe_allow_html=True)
 
@@ -2581,17 +2755,17 @@ if page == "Home":
     st.caption("Tap a large card to open a tool. Start with a link, message or file—or find help and other account options below.")
 
     primary_tiles = [
-        ("🔗", "WEBSITE OR LINK", "Check a link", "Review an unfamiliar web address before opening it.", "tile-saffron"),
-        ("💬", "SMS · WHATSAPP · EMAIL", "Check a message", "Look for pressure, payment requests and suspicious links.", "tile-navy"),
-        ("📄", "FILE OR ATTACHMENT", "Check a file", "Look up known file-threat reports without running the file.", "tile-green"),
+        ("link", "WEBSITE OR LINK", "Check a link", "Review an unfamiliar web address before opening it.", "tile-saffron"),
+        ("message", "SMS · WHATSAPP · EMAIL", "Check a message", "Look for pressure, payment requests and suspicious links.", "tile-navy"),
+        ("file", "FILE OR ATTACHMENT", "Check a file", "Look up known file-threat reports without running the file.", "tile-green"),
     ]
     tile_cols = st.columns(3, gap="medium")
-    for col, (symbol, eyebrow, heading, description, css_class) in zip(tile_cols, primary_tiles):
+    for col, (art_key, eyebrow, heading, description, css_class) in zip(tile_cols, primary_tiles):
         with col:
             with st.container(border=True):
                 st.markdown(
                     f'<div class="gtr-launcher {css_class}">'
-                    f'<div class="launcher-thumb">{symbol}</div>'
+                    f'<div class="launcher-art">{dashboard_illustration(art_key)}</div>'
                     f'<div class="launcher-eyebrow">{eyebrow}</div>'
                     f'<div class="launcher-title">{heading}</div>'
                     f'<div class="launcher-description">{description}</div>'
@@ -2610,18 +2784,18 @@ if page == "Home":
     st.markdown("### More ways to use GTR")
     st.caption("Get help, review your checks or explore other information.")
     secondary_tiles = [
-        ("🆘", "REPORT FRAUD & GET HELP", "Report fraud & get help", "Official Indian helplines and complaint steps.", "tile-help"),
-        ("🕘", "YOUR RECENT CHECKS", "My checks", "Return to your recent investigations.", "tile-history"),
-        ("💳", "ACCOUNT & PLANS", "Plans & billing", "View your account and available plans.", "tile-plans"),
-        ("🧭", "MORE TOOLS & INFO", "More tools", "Explore research tools, sources and GTR information.", "tile-more"),
+        ("help", "REPORT FRAUD & GET HELP", "Report fraud & get help", "Official Indian helplines and complaint steps.", "tile-help"),
+        ("history", "YOUR RECENT CHECKS", "My checks", "Return to your recent investigations.", "tile-history"),
+        ("plans", "ACCOUNT & PLANS", "Plans & billing", "View your account and available plans.", "tile-plans"),
+        ("tools", "MORE TOOLS & INFO", "More tools", "Explore research tools, sources and GTR information.", "tile-more"),
     ]
     secondary_cols = st.columns(4, gap="small")
-    for col, (symbol, eyebrow, heading, description, css_class) in zip(secondary_cols, secondary_tiles):
+    for col, (art_key, eyebrow, heading, description, css_class) in zip(secondary_cols, secondary_tiles):
         with col:
             with st.container(border=True):
                 st.markdown(
                     f'<div class="gtr-launcher gtr-launcher-small {css_class}">'
-                    f'<div class="launcher-thumb">{symbol}</div>'
+                    f'<div class="launcher-art">{dashboard_illustration(art_key)}</div>'
                     f'<div class="launcher-eyebrow">{eyebrow}</div>'
                     f'<div class="launcher-title">{heading}</div>'
                     f'<div class="launcher-description">{description}</div>'
@@ -2639,7 +2813,7 @@ if page == "Home":
     if access_role == "owner":
         with st.container(border=True):
             st.markdown(
-                '<div class="gtr-launcher tile-owner"><div class="launcher-thumb">⚙️</div>'
+                '<div class="gtr-launcher tile-owner"><div class="launcher-art">' + dashboard_illustration("owner") + '</div>'
                 '<div class="launcher-eyebrow">ADMINISTRATION</div>'
                 '<div class="launcher-title">Owner Control Centre</div>'
                 '<div class="launcher-description">Manage GTR beta operations and customer enquiries.</div></div>',
