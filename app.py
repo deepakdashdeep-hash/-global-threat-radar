@@ -42,24 +42,35 @@ load_dotenv()
 st.set_page_config(page_title="GTR | Global Threat Radar", page_icon="🛡️", layout="wide")
 
 GTR_LOGO_SVG = ""
-_logo_path = Path(__file__).resolve().parent / "assets" / "gtr-mark.svg"
+INDIA_FLAG_SVG = ""
+_asset_dir = Path(__file__).resolve().parent / "assets"
+_logo_path = _asset_dir / "gtr-mark.svg"
+_flag_path = _asset_dir / "india-flag.svg"
 if _logo_path.exists():
     GTR_LOGO_SVG = _logo_path.read_text(encoding="utf-8")
+if _flag_path.exists():
+    INDIA_FLAG_SVG = _flag_path.read_text(encoding="utf-8")
 
 
 def show_brand_lockup(size=76, compact=False):
-    """Render the GTR mark with an accessible, calm wordmark."""
+    """Render the GTR mark, Indian flag and accessible brand wordmark."""
     if not GTR_LOGO_SVG:
         return
     logo_col, text_col = st.columns([0.55, 5], gap="small")
     with logo_col:
         st.image(GTR_LOGO_SVG, width=size)
     with text_col:
-        st.markdown(
-            '<div class="brand-wordmark">Global Threat Radar</div>'
-            '<div class="brand-tagline">Clarity before you click.</div>',
-            unsafe_allow_html=True,
-        )
+        name_col, flag_col = st.columns([5, 0.8], gap="small")
+        with name_col:
+            st.markdown(
+                '<div class="brand-wordmark">Global Threat Radar</div>'
+                '<div class="brand-tagline">Clarity before you click. '
+                '<span class="brand-country">MADE IN INDIA</span></div>',
+                unsafe_allow_html=True,
+            )
+        with flag_col:
+            if INDIA_FLAG_SVG:
+                st.image(INDIA_FLAG_SVG, width=36 if size >= 72 else 25)
 
 
 def lookup_message_link_locations(links):
@@ -1121,6 +1132,29 @@ html, body, .stApp, .stApp * {
   .stApp [data-testid="stCaptionContainer"] * { font-size:14px!important; }
   .stApp .welcome-hero .hero-copy { font-size:15.5px!important; }
   .stApp div[data-testid="stButton"] > button { min-height:48px!important; }
+}
+
+
+/* Small national identity marker, consistently shown beside the GTR name. */
+.brand-country {
+  display:inline-block;
+  margin-left:5px;
+  padding:2px 5px;
+  border-radius:4px;
+  background:#F0F5EF;
+  color:#23624F!important;
+  border:1px solid #D6E5D9;
+  font-size:9px;
+  line-height:1.3;
+  font-weight:850;
+  letter-spacing:.75px;
+  vertical-align:1px;
+  white-space:nowrap;
+}
+[data-testid="stSidebar"] .brand-country {
+  font-size:8px;
+  padding:1px 4px;
+  margin-left:3px;
 }
 
 </style>
