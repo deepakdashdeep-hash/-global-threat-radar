@@ -1157,6 +1157,236 @@ html, body, .stApp, .stApp * {
   margin-left:3px;
 }
 
+
+/* GTR INDIA — balanced saffron, ivory, green and Ashoka navy identity. */
+:root {
+  color-scheme:light;
+  --gtr-bg:#F8F7F2;
+  --gtr-panel:#FFFFFF;
+  --gtr-panel-2:#F1F3F5;
+  --gtr-line:#DDE2E4;
+  --gtr-ink:#20364A;
+  --gtr-body:#3D4F5D;
+  --gtr-muted:#586977;
+  --gtr-saffron:#E88A2E;
+  --gtr-saffron-pale:#FFF3E4;
+  --gtr-navy:#234F72;
+  --gtr-navy-pale:#EDF3F8;
+  --gtr-green:#27734C;
+  --gtr-green-pale:#EEF5EF;
+}
+html,body,[data-testid="stAppViewContainer"] { background:#F8F7F2!important; }
+.stApp {
+  background:
+    radial-gradient(ellipse at 95% 0%,rgba(232,138,46,.075),transparent 30%),
+    radial-gradient(ellipse at 5% 58%,rgba(35,79,114,.045),transparent 32%),
+    linear-gradient(140deg,#FAF8F2 0%,#F7F8F6 52%,#F2F6F2 100%)!important;
+  color:#20364A!important;
+}
+.stApp h1,.stApp h2,.stApp h3,.stApp h4,.stApp h5,.stApp h6 {
+  color:#203B55!important;
+}
+.stApp [data-testid="stMarkdownContainer"] p,
+.stApp [data-testid="stMarkdownContainer"] li,
+.stApp [data-testid="stCaptionContainer"],
+.stApp [data-testid="stCaptionContainer"] *,
+.stApp label,.stApp [data-testid="stWidgetLabel"] * {
+  color:#3D4F5D!important;
+  opacity:1!important;
+}
+.stApp [data-testid="stCaptionContainer"],
+.stApp [data-testid="stCaptionContainer"] * {
+  color:#586977!important;
+}
+[data-testid="stHeader"] { background:rgba(250,249,245,.94)!important; }
+[data-testid="stSidebar"] {
+  background:linear-gradient(180deg,#F7F3E9 0%,#F4F6F4 52%,#EEF3F6 100%)!important;
+  border-right:1px solid #D9E0E1!important;
+}
+[data-testid="stSidebar"] * { color:#263F55!important; }
+[data-testid="stSidebar"] [data-testid="stMarkdownContainer"] p,
+[data-testid="stSidebar"] [data-testid="stCaptionContainer"],
+[data-testid="stSidebar"] [data-testid="stCaptionContainer"] *,
+[data-testid="stSidebar"] [data-testid="stRadio"] label {
+  color:#3B5265!important;
+}
+[data-testid="stSidebar"] [data-testid="stRadio"] label:has(input:checked) {
+  background:#FFF0DD!important;
+  border-color:#F0C995!important;
+  box-shadow:inset 4px 0 0 #E88A2E,0 4px 12px rgba(68,81,91,.045)!important;
+}
+[data-testid="stSidebar"] [data-testid="stRadio"] label:before {
+  border-color:#9BAAB4!important;background:#FFFFFF!important;
+}
+[data-testid="stSidebar"] [data-testid="stRadio"] label:has(input:checked):before {
+  border-color:#234F72!important;background:#234F72!important;color:#FFFFFF!important;
+}
+[data-testid="stSidebar"] [data-testid="stRadio"] > label { color:#234F72!important; }
+.brand-wordmark { color:#1E3D59!important; }
+.brand-tagline { color:#536778!important; }
+.brand-country {
+  color:#8B4D13!important;
+  background:#FFF0DD!important;
+  border:1px solid #F0D0A7!important;
+}
+.hero-wrap {
+  background:linear-gradient(115deg,#FFF7EB 0%,#FFFFFF 52%,#F0F4F7 100%)!important;
+  border:1px solid #E5DCCF!important;
+  box-shadow:0 12px 30px rgba(45,58,69,.075)!important;
+}
+.hero-kicker { color:#9A5A1C!important; }
+.hero-title { color:#203B55!important; }
+.hero-copy { color:#405566!important; }
+.trust-chip {
+  background:#F2F4F5!important;
+  border:1px solid #DDE3E5!important;
+  color:#29465E!important;
+}
+.section-title { color:#203B55!important; }
+.section-copy { color:#526574!important; }
+.gtr-card {
+  background:#FFFFFF!important;border:1px solid #DDE3E5!important;
+  box-shadow:0 7px 22px rgba(34,55,72,.055)!important;
+}
+.gtr-card-label { color:#526777!important; }
+.gtr-card-value { color:#203B55!important; }
+.gtr-card-foot { color:#4D6170!important; }
+.gtr-panel {
+  background:#FFFFFF!important;border:1px solid #D9E0E3!important;
+  box-shadow:0 8px 22px rgba(34,55,72,.055)!important;
+}
+.gtr-muted { color:#526574!important; }
+
+/* Three welcoming feature cards echo the three flag colours without overusing green. */
+.feature-link { background:#FFF2E2!important;border-color:#F0D9BE!important; }
+.feature-message { background:#EFF3F8!important;border-color:#D8E1EC!important; }
+.feature-file { background:#EEF5EF!important;border-color:#D5E4D7!important; }
+.feature-overline { color:#895B31!important; }
+.feature-message .feature-overline { color:#4F6982!important; }
+.feature-file .feature-overline { color:#456B50!important; }
+.feature-title { color:#7D4A1F!important; }
+.feature-message .feature-title { color:#234F72!important; }
+.feature-file .feature-title { color:#276141!important; }
+.feature-desc { color:#574D43!important; }
+.feature-message .feature-desc { color:#42596E!important; }
+.feature-file .feature-desc { color:#455E4B!important; }
+.headline-question { color:#203B55!important; }
+.headline-action {
+  color:#A95E18!important;
+  background:linear-gradient(transparent 66%,#F6D5AE 66%)!important;
+}
+.copy-highlight {
+  color:#234F72!important;background:#E7EEF5!important;
+}
+.welcome-benefits {
+  background:#FFFFFF!important;
+  border:1px solid #E0E4E4!important;
+}
+.welcome-benefits span { color:#294D66!important; }
+.welcome-benefits span:first-child { color:#A65C1D!important; }
+.welcome-benefits span:last-child { color:#286244!important; }
+.welcome-note {
+  background:#EDF2F6!important;border-left-color:#234F72!important;
+  color:#455A6B!important;
+}
+.welcome-note b { color:#203F5B!important; }
+
+/* Tricolour top ribbon, used on the first-visit hero card. */
+.tricolour-hero {
+  border-top:1px solid #D8DFE0!important;
+  border-left:4px solid #E88A2E!important;
+}
+.tricolour-hero:before {
+  content:"";position:absolute;left:0;right:0;top:0;height:6px;
+  background:linear-gradient(90deg,#E88A2E 0 33.333%,#FFFFFF 33.333% 66.666%,#27734C 66.666% 100%);
+  box-shadow:0 1px 0 rgba(35,79,114,.12);
+  pointer-events:none;
+}
+.tricolour-hero .hero-kicker {
+  background:#FFF0DD!important;color:#905216!important;
+  border:1px solid #F0D0A7!important;
+}
+.tricolour-hero .kicker-mark {
+  background:#234F72!important;color:#FFFFFF!important;
+}
+.tricolour-hero .beta-mark {
+  background:#EDF2F6!important;color:#405B72!important;
+  border:1px solid #D8E2E8!important;
+}
+
+/* Strong, clear action colour: Ashoka navy, not a field of green buttons. */
+.stApp div[data-testid="stButton"]>button[kind="primary"],
+.stApp div[data-testid="stFormSubmitButton"]>button[kind="primary"],
+.stApp button[data-testid="stBaseButton-primary"],
+.stApp [data-testid="stLinkButton"] a {
+  background:#234F72!important;background-image:none!important;
+  border:1px solid #1A4161!important;color:#FFFFFF!important;
+  box-shadow:0 5px 14px rgba(35,79,114,.16)!important;
+}
+.stApp div[data-testid="stButton"]>button[kind="primary"] *,
+.stApp div[data-testid="stFormSubmitButton"]>button[kind="primary"] *,
+.stApp button[data-testid="stBaseButton-primary"] *,
+.stApp [data-testid="stLinkButton"] a * { color:#FFFFFF!important;opacity:1!important; }
+.stApp div[data-testid="stButton"]>button[kind="primary"]:hover,
+.stApp div[data-testid="stFormSubmitButton"]>button[kind="primary"]:hover,
+.stApp button[data-testid="stBaseButton-primary"]:hover,
+.stApp [data-testid="stLinkButton"] a:hover {
+  background:#173D5B!important;color:#FFFFFF!important;
+}
+.stApp div[data-testid="stButton"]>button:not([kind="primary"]),
+.stApp div[data-testid="stFormSubmitButton"]>button:not([kind="primary"]),
+.stApp button[data-testid="stBaseButton-secondary"] {
+  background:#FFFFFF!important;border:1px solid #C9D3D9!important;color:#29465E!important;
+}
+.stApp div[data-testid="stButton"]>button:not([kind="primary"]) *,
+.stApp div[data-testid="stFormSubmitButton"]>button:not([kind="primary"]) *,
+.stApp button[data-testid="stBaseButton-secondary"] * { color:#29465E!important;opacity:1!important; }
+.stApp div[data-testid="stButton"]>button:disabled,
+.stApp div[data-testid="stFormSubmitButton"]>button:disabled {
+  background:#E9ECEB!important;color:#61717A!important;border-color:#D5DCDD!important;opacity:1!important;
+}
+.stApp div[data-testid="stButton"]>button:disabled * { color:#61717A!important;opacity:1!important; }
+
+/* Distinct report states: saffron for caution, navy for information, green for recommended actions. */
+.gtr-warning-card { background:#FFF3E7!important;border-color:#EFCFAE!important;color:#704A2C!important; }
+.gtr-warning-card strong { color:#9D5216!important; }
+.gtr-safe-card { background:#EEF5EF!important;border-color:#CFE0D2!important;color:#365A43!important; }
+.gtr-safe-card strong { color:#286141!important; }
+.gtr-origin-note { background:#FFF7E9!important;border-color:#EAD7B9!important;color:#695331!important; }
+div[data-testid="stAlert"][data-baseweb="notification"] {
+  background:#FFF7EA!important;border-color:#EDD7B9!important;border-left:4px solid #E88A2E!important;
+  color:#6B512F!important;
+}
+div[data-testid="stExpander"] {
+  background:#FFFFFF!important;border:1px solid #DCE3E6!important;
+}
+div[data-testid="stExpander"] summary {
+  background:#EDF2F6!important;color:#234F72!important;
+}
+div[data-testid="stExpander"] summary:hover { background:#E5EDF4!important; }
+div[data-testid="stCheckbox"] {
+  background:#FFF4E8!important;border-color:#EBD5BC!important;
+}
+div[data-testid="stCheckbox"] label,div[data-testid="stCheckbox"] label p { color:#354E62!important; }
+.stApp [data-testid="stTextInput"] input,
+.stApp [data-testid="stTextArea"] textarea,
+.stApp [data-testid="stNumberInput"] input,
+.stApp [data-testid="stSelectbox"] input {
+  background:#FFFFFF!important;color:#20364A!important;border-color:#C8D4DA!important;
+}
+.stApp [data-testid="stTextInput"] input:focus,
+.stApp [data-testid="stTextArea"] textarea:focus,
+.stApp [data-testid="stNumberInput"] input:focus {
+  border-color:#234F72!important;box-shadow:0 0 0 2px rgba(35,79,114,.14)!important;
+}
+hr { border-color:#DCE2E4!important; }
+.gtr-status-dot { background:#27734C!important; }
+@media(max-width:700px) {
+  .welcome-hero .hero-title { font-size:31px!important; }
+  .welcome-hero .hero-copy { font-size:15px!important; }
+  .welcome-features { grid-template-columns:1fr!important; }
+}
+
 </style>
 """, unsafe_allow_html=True)
 
@@ -1276,16 +1506,16 @@ if not rate_limit_configured(daily_limit_settings) and not owner_unlimited:
 if not owner_unlimited and not st.session_state.get("gtr_beta_notice_accepted", False):
     show_brand_lockup(size=84)
     st.markdown(
-        '<div class="hero-wrap welcome-hero"><div class="hero-kicker"><span class="kicker-mark">GTR</span> ONLINE SAFETY, MADE SIMPLE <span class="beta-mark">PUBLIC BETA</span></div>'
-        '<div class="hero-title"><span class="headline-question">Not sure about that link?</span><br><span class="headline-action">Pause before you click.</span></div>'
-        '<div class="hero-copy"><strong>It is okay to be cautious.</strong> GTR helps you review suspicious <span class="copy-highlight">links</span>, <span class="copy-highlight">messages</span> and <span class="copy-highlight">files</span>, spot common warning signs and understand a practical next step—in everyday language.</div>'
+        '<div class="hero-wrap welcome-hero tricolour-hero"><div class="hero-kicker"><span class="kicker-mark">GTR</span> INDIA’S EVERYDAY CYBER-SAFETY CHECK <span class="beta-mark">PUBLIC BETA</span></div>'
+        '<div class="hero-title"><span class="headline-question">Phishing can look convincing.</span><br><span class="headline-action">Check before you trust.</span></div>'
+        '<div class="hero-copy"><strong>Pause. Verify. Then decide.</strong> GTR checks links, messages and files against available threat information and common phishing warning signs—then explains what the findings mean and what you can do next.</div>'
         '<div class="welcome-features">'
-        '<div class="welcome-feature feature-link"><div class="feature-overline">01 · WEBSITE OR LINK</div><div class="feature-title">Check before opening</div><div class="feature-desc">Review available threat reports about a website or web address.</div></div>'
-        '<div class="welcome-feature feature-message"><div class="feature-overline">02 · SMS, WHATSAPP OR EMAIL</div><div class="feature-title">Review before replying</div><div class="feature-desc">Look for pressure, unusual payment requests and suspicious links.</div></div>'
-        '<div class="welcome-feature feature-file"><div class="feature-overline">03 · FILE OR ATTACHMENT</div><div class="feature-title">Check before trusting</div><div class="feature-desc">Look up known file-threat records without running the file.</div></div>'
+        '<div class="welcome-feature feature-link"><div class="feature-overline">01 · WEBSITE OR LINK</div><div class="feature-title">Check before you open</div><div class="feature-desc">Look for known malicious-site reports and available website reputation signals.</div></div>'
+        '<div class="welcome-feature feature-message"><div class="feature-overline">02 · SMS, WHATSAPP OR EMAIL</div><div class="feature-title">Spot message warning signs</div><div class="feature-desc">Review urgency, payment pressure, suspicious links and requests for private details.</div></div>'
+        '<div class="welcome-feature feature-file"><div class="feature-overline">03 · FILE OR ATTACHMENT</div><div class="feature-title">Check before you open</div><div class="feature-desc">Compare file identifiers with known malware records without running the file.</div></div>'
         '</div>'
-        '<div class="welcome-benefits"><span>✓ Clear explanations</span><span>✓ Practical next steps</span><span>✓ Made for everyday users</span></div>'
-        '<div class="welcome-note"><b>Helpful guidance, not a safety guarantee.</b> GTR is in early beta. Results may be incomplete or wrong; no warning does not prove something is safe.</div>'
+        '<div class="welcome-benefits"><span>✓ Multiple information sources</span><span>✓ Plain-language explanations</span><span>✓ Practical next steps</span></div>'
+        '<div class="welcome-note"><b>Confident decisions need honest evidence.</b> No scanner can catch every phishing attempt. New or targeted scams may not yet be reported. A result with no warning is not proof that something is safe.</div>'
         '</div>',
         unsafe_allow_html=True,
     )
@@ -2236,13 +2466,13 @@ if page == "Home":
           <div class="hero-kicker">GLOBAL THREAT RADAR · EVERYDAY ONLINE SAFETY</div>
           <div class="hero-title">Before you click,<br>check it here.</div>
           <div class="hero-copy">
-            Worried about a message, website or file? GTR helps you spot warning signs
-            and understand what to do next. You do not need to be a technology expert.
+            Check suspicious links, messages and files before you act. GTR brings together available
+            threat reports and common warning signs, then explains the evidence in everyday language.
           </div>
           <div class="trust-strip">
-            <span class="trust-chip">Easy to use</span>
-            <span class="trust-chip">Clear explanations</span>
-            <span class="trust-chip">Honest, careful guidance</span>
+            <span class="trust-chip">Check known threat reports</span>
+            <span class="trust-chip">Understand warning signs</span>
+            <span class="trust-chip">Know your next step</span>
           </div>
         </div>
         """,
