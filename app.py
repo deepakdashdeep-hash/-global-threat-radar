@@ -218,6 +218,45 @@ DASHBOARD_ILLUSTRATIONS = {
 }
 
 
+
+
+INDIA_BANNER_SVG = """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1440 128" role="img" aria-label="Indian tricolour ribbon and India Gate illustration">
+<path d="M0 15 C240 8 360 75 580 55 S880 5 1100 18 S1300 50 1440 15 L1440 0 L0 0Z" fill="#E88A2E"/>
+<path d="M0 32 C260 22 390 90 610 69 S900 22 1110 34 S1305 70 1440 36" fill="none" stroke="#FFFDF8" stroke-width="12"/>
+<path d="M0 45 C245 33 400 104 620 84 S920 39 1120 49 S1310 88 1440 55" fill="none" stroke="#27734C" stroke-width="9"/>
+<g fill="#C99A6A" opacity=".9">
+<path d="M1040 88h210v8h-210z"/>
+<path d="M1063 88V62h16V47h22V62h17V88z"/>
+<path d="M1077 47V38h8V27h14v11h8v9z"/>
+<path d="M1079 70h9v18h-9zM1103 70h9v18h-9z"/>
+<path d="M1087 88V58h12v30z"/>
+<path d="M1132 88V72h14V61h18v27zM1166 88V70h13V56h17v32z"/>
+<path d="M1208 88V74h15V60h18v28z"/>
+<path d="M1129 67v-9h7v-8h8v8h7v9zM1171 55v-8h7v-7h8v7h7v8z"/>
+</g>
+<g transform="translate(1290 8)">
+<path d="M0 81h132v9H0zM12 81V38h108v43z" fill="#B98556"/>
+<path d="M23 38 66 8l43 30z" fill="#D5A477"/>
+<path d="M31 38V24h70v14z" fill="#E7C09A"/>
+<path d="M49 81V51a17 17 0 0 1 34 0v30z" fill="#FFF8EE"/>
+<path d="M7 45h118M18 32h96M0 90h132" stroke="#A9784C" stroke-width="3" fill="none"/>
+</g>
+<circle cx="1365" cy="41" r="14" fill="none" stroke="#234F72" stroke-width="3"/>
+<g stroke="#234F72" stroke-width="1.6"><path d="M1365 27v28M1351 41h28M1355 31l20 20M1375 31l-20 20"/></g>
+</svg>"""
+
+def show_india_masthead(compact=False):
+    """A restrained Indian tricolour masthead used on GTR entry pages."""
+    mode = "india-masthead compact" if compact else "india-masthead"
+    st.markdown(
+        f'<div class="{mode}"><div class="india-masthead-copy">'
+        '<span class="india-masthead-kicker">INDIA’S EVERYDAY ONLINE-SAFETY COMPANION</span>'
+        '<span class="india-masthead-caption">Evidence-led checks · Clear guidance · Practical next steps</span>'
+        '</div>' + INDIA_BANNER_SVG + '</div>',
+        unsafe_allow_html=True,
+    )
+
+
 def dashboard_illustration(name):
     """Return a trusted, local SVG illustration for one dashboard tile."""
     return DASHBOARD_ILLUSTRATIONS.get(name, "")
@@ -1650,6 +1689,84 @@ hr { border-color:#DCE2E4!important; }
   .gtr-launcher-small .launcher-art { height:98px; }
 }
 
+
+/* GTR India masthead: a refined tricolour ribbon and India Gate skyline. */
+.india-masthead {
+  position:relative;min-height:92px;overflow:hidden;
+  display:flex;align-items:center;
+  margin:2px 0 16px;
+  padding:13px 20px;
+  border:1px solid #E2E3DE;border-radius:16px;
+  background:linear-gradient(100deg,#FFF9F0 0%,#FFFFFF 52%,#F1F6F1 100%);
+  box-shadow:0 6px 18px rgba(38,57,73,.045);
+}
+.india-masthead-copy {
+  position:relative;z-index:2;display:flex;flex-direction:column;gap:5px;
+  max-width:44%;
+}
+.india-masthead-kicker {
+  color:#234F72;font-size:11px;font-weight:900;letter-spacing:1.25px;
+}
+.india-masthead-caption {
+  color:#4B5E6B;font-size:13px;font-weight:600;
+}
+.india-masthead svg {
+  position:absolute;right:0;top:0;width:65%;height:100%;
+  opacity:.98;pointer-events:none;
+}
+.india-masthead.compact { min-height:72px;margin-top:0;margin-bottom:12px;padding:9px 16px; }
+.india-masthead.compact .india-masthead-kicker { font-size:10px; }
+.india-masthead.compact .india-masthead-caption { font-size:12px; }
+.home-hero {
+  background:linear-gradient(112deg,#FFF4E6 0%,#FFFFFF 53%,#EFF4F8 100%)!important;
+  border-top:4px solid transparent!important;
+  border-image:linear-gradient(90deg,#E88A2E 0 33%,#FFFFFF 33% 66%,#27734C 66% 100%) 1!important;
+}
+.home-headline-accent {
+  color:#234F72!important;
+  background:linear-gradient(transparent 70%,#E9EFF4 70%);
+}
+.home-hero .hero-title { color:#193B58!important; }
+.home-hero .hero-copy { color:#405463!important; }
+.home-hero .trust-chip { background:#FFFFFF!important;border-color:#D9E1E4!important;color:#294A62!important; }
+.gtr-launcher-primary {
+  display:grid!important;
+  grid-template-columns:minmax(0,1fr) minmax(0,1.08fr);
+  grid-template-rows:auto auto 1fr;
+  column-gap:8px;
+  align-items:center;
+  min-height:228px!important;
+}
+.gtr-launcher-primary .launcher-art {
+  grid-column:2;grid-row:1/4;
+  height:185px!important;margin:0!important;
+  background:transparent!important;border:0!important;
+}
+.gtr-launcher-primary .launcher-eyebrow { grid-column:1;grid-row:1;align-self:end; }
+.gtr-launcher-primary .launcher-title { grid-column:1;grid-row:2;font-size:21px!important; }
+.gtr-launcher-primary .launcher-description { grid-column:1;grid-row:3;align-self:start; }
+.gtr-launcher-primary .launcher-art svg { width:100%;height:100%; }
+.gtr-launcher-small .launcher-art { background:rgba(255,255,255,.56)!important; }
+.gtr-launcher-primary.tile-saffron { background:linear-gradient(125deg,#FFF0DD,#FCE2C6)!important; }
+.gtr-launcher-primary.tile-navy { background:linear-gradient(125deg,#EAF2F8,#DCE8F2)!important; }
+.gtr-launcher-primary.tile-green { background:linear-gradient(125deg,#EDF5EA,#DBEBDD)!important; }
+@media(max-width:900px) {
+  .india-masthead-copy { max-width:54%; }
+  .india-masthead svg { width:55%; }
+  .gtr-launcher-primary { min-height:215px!important;grid-template-columns:1fr 1fr; }
+  .gtr-launcher-primary .launcher-art { height:155px!important; }
+}
+@media(max-width:650px) {
+  .india-masthead { min-height:72px;padding:10px 12px; }
+  .india-masthead-copy { max-width:68%; }
+  .india-masthead-kicker { font-size:9px;letter-spacing:.8px; }
+  .india-masthead-caption { font-size:11px; }
+  .india-masthead svg { width:44%;opacity:.68; }
+  .gtr-launcher-primary { min-height:190px!important; }
+  .gtr-launcher-primary .launcher-art { height:125px!important; }
+  .gtr-launcher-primary .launcher-title { font-size:18px!important; }
+}
+
 </style>
 """, unsafe_allow_html=True)
 
@@ -1768,10 +1885,11 @@ if not rate_limit_configured(daily_limit_settings) and not owner_unlimited:
 # Public-beta notice and affirmative acknowledgement for non-owner accounts.
 if not owner_unlimited and not st.session_state.get("gtr_beta_notice_accepted", False):
     show_brand_lockup(size=84)
+    show_india_masthead(compact=True)
     st.markdown(
-        '<div class="hero-wrap welcome-hero tricolour-hero"><div class="hero-kicker"><span class="kicker-mark">GTR</span> INDIA’S EVERYDAY CYBER-SAFETY CHECK <span class="beta-mark">PUBLIC BETA</span></div>'
-        '<div class="hero-title"><span class="headline-question">Phishing can look convincing.</span><br><span class="headline-action">Check before you trust.</span></div>'
-        '<div class="hero-copy"><strong>Pause. Verify. Then decide.</strong> GTR checks links, messages and files against available threat information and common phishing warning signs—then explains what the findings mean and what you can do next.</div>'
+        '<div class="hero-wrap welcome-hero tricolour-hero"><div class="hero-kicker"><span class="kicker-mark">GTR</span> YOUR ONLINE-SAFETY COMPANION <span class="beta-mark">PUBLIC BETA</span></div>'
+        '<div class="hero-title"><span class="headline-question">Stay alert online.</span><br><span class="headline-action">Check before you trust.</span></div>'
+        '<div class="hero-copy"><strong>Pause. Verify. Then decide.</strong> Check suspicious links, messages and files against available threat information and common warning signs. GTR explains the evidence in everyday language and suggests a sensible next step.</div>'
         '<div class="welcome-features">'
         '<div class="welcome-feature feature-link"><div class="feature-overline">01 · WEBSITE OR LINK</div><div class="feature-title">Check before you open</div><div class="feature-desc">Look for known malicious-site reports and available website reputation signals.</div></div>'
         '<div class="welcome-feature feature-message"><div class="feature-overline">02 · SMS, WHATSAPP OR EMAIL</div><div class="feature-title">Spot message warning signs</div><div class="feature-desc">Review urgency, payment pressure, suspicious links and requests for private details.</div></div>'
@@ -2732,19 +2850,21 @@ if page == "More tools":
 
 if page == "Home":
     show_brand_lockup(size=88)
+    show_india_masthead(compact=True)
     st.markdown(
         """
-        <div class="hero-wrap">
-          <div class="hero-kicker">GLOBAL THREAT RADAR · EVERYDAY ONLINE SAFETY</div>
-          <div class="hero-title">Before you click,<br>check it here.</div>
+        <div class="hero-wrap home-hero">
+          <div class="hero-kicker">GLOBAL THREAT RADAR · MADE IN INDIA</div>
+          <div class="hero-title">Stay alert online.<br><span class="home-headline-accent">Spot warning signs. Take safer next steps.</span></div>
           <div class="hero-copy">
             Check suspicious links, messages and files before you act. GTR brings together available
-            threat reports and common warning signs, then explains the evidence in everyday language.
+            threat reports and common phishing warning signs, then explains what the findings mean
+            and what you can do next—in clear, everyday language.
           </div>
           <div class="trust-strip">
-            <span class="trust-chip">Check known threat reports</span>
+            <span class="trust-chip">Check available threat reports</span>
             <span class="trust-chip">Understand warning signs</span>
-            <span class="trust-chip">Know your next step</span>
+            <span class="trust-chip">Get practical next steps</span>
           </div>
         </div>
         """,
