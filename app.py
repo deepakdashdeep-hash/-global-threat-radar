@@ -2185,7 +2185,10 @@ elif page == "Owner Control Centre" and access_role == "owner":
         if not international_requests:
             st.info("No international payment enquiries have been submitted yet.")
         else:
-            st.metric("Recent enquiries", len(international_requests))
+            new_count = sum(1 for item in international_requests if item.get("status") == "new")
+            metric_left, metric_right = st.columns(2)
+            metric_left.metric("Recent enquiries", len(international_requests))
+            metric_right.metric("New enquiries", new_count)
             status_labels = {
                 "new": "New — needs review",
                 "payment_details_sent": "Payment details sent",
