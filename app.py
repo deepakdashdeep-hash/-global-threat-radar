@@ -2164,7 +2164,7 @@ with st.sidebar:
     st.divider()
     navigation_pages = [
         "Home", "Check a link", "Check a message", "Check a file",
-        "My checks", "Plans & billing", "More tools"
+        "Report fraud & get help", "My checks", "Plans & billing", "More tools"
     ]
     if access_role == "owner":
         navigation_pages.append("Owner Control Centre")
