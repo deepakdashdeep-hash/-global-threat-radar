@@ -1502,29 +1502,85 @@ elif page == "Check a message":
             st.warning(str(exc))
     review = st.session_state.message_review
     if review:
+        report = review.get("report", {})
         st.divider()
-        st.markdown("### What GTR noticed")
+        st.markdown('<div class="hero-kicker">GTR / MESSAGE INTELLIGENCE</div>', unsafe_allow_html=True)
+        st.markdown("### Message Intelligence Report")
         if review["level"] == "High caution":
-            st.error("⚠️ " + review["level"] + " — " + review["summary"])
+            st.error("HIGH CAUTION  ·  " + review["summary"])
         elif review["level"] in ("Caution advised", "Check before acting"):
-            st.warning(review["level"] + " — " + review["summary"])
+            st.warning(review["level"].upper() + "  ·  " + review["summary"])
         else:
-            st.info(review["level"] + " — " + review["summary"])
-        if review["signals"]:
-            for item in review["signals"]:
-                st.markdown("**" + item["signal"] + "**")
-                st.write(item["explanation"])
-        else:
-            st.write("The quick check did not find any of the common warning patterns it looks for.")
+            st.info(review["level"].upper() + "  ·  " + review["summary"])
+
+        st.markdown("#### Message profile")
+        p1, p2 = st.columns(2)
+        with p1:
+            st.markdown("**Likely message category**")
+            st.write(report.get("message_type", "Category not determined"))
+        with p2:
+            st.markdown("**Format**")
+            st.write(report.get("format", "Text message / notification"))
+
+        st.markdown("**What the message appears to be asking**")
+        st.write(report.get("apparent_intent", "Purpose not determined."))
+
+        metric_cols = st.columns(3)
+        metric_cols[0].metric("Warning signs", len(review["signals"]))
+        metric_cols[1].metric("Links found", len(review["links"]))
+        metric_cols[2].metric("Message length", f"{review['message_length']} chars")
+
+        if report.get("financial_values"):
+            st.markdown("#### Financial figures extracted")
+            st.caption("These are amounts stated in the message, not balances verified by GTR.")
+            st.dataframe(
+                pd.DataFrame([
+                    {"Message field": item["label"], "Stated amount": item["display"]}
+                    for item in report["financial_values"]
+                ]),
+                use_container_width=True,
+                hide_index=True,
+            )
+
+        if report.get("masked_account_reference"):
+            st.caption("Account reference found: " + report["masked_account_reference"] + " (masked for privacy)")
+
+        if report.get("named_entities"):
+            st.markdown("#### Organisations mentioned")
+            for entity in report["named_entities"]:
+                st.write("**" + entity["name"] + "** — " + entity["status"])
+
+        st.markdown("#### Link assessment")
+        st.write(report.get("link_summary", "No link assessment available."))
         if review["links"]:
-            st.markdown("**Links found in the message (not opened or checked):**")
             for url in review["links"]:
                 st.code(url, language=None)
-            st.caption("Use “Check a link” to investigate a website separately.")
-        with st.expander("What should I do next?"):
-            for tip in review["next_steps"]:
-                st.write("• " + tip)
-        st.caption("This is a simple warning-sign review, not proof that a message is genuine or fraudulent.")
+            st.caption("GTR has extracted the link from the text but has not opened, expanded or verified its destination in this report.")
+
+        st.markdown("#### Why GTR raised a warning")
+        if review["signals"]:
+            for item in review["signals"]:
+                with st.container(border=True):
+                    st.markdown("**" + item["signal"] + "**")
+                    st.write(item["explanation"])
+        else:
+            st.write("The quick check did not find any of the common warning patterns it looks for.")
+
+        st.markdown("#### Origin and authenticity")
+        st.warning(report.get("origin_status", "Sender authenticity could not be established."))
+        with st.expander("What GTR cannot verify from pasted text"):
+            for item in report.get("verification_gaps", []):
+                st.write("• " + item)
+        with st.expander("Evidence used in this assessment"):
+            for item in report.get("assessment_basis", []):
+                st.write("• " + item)
+            st.caption(review.get("method", "Pattern analysis only."))
+
+        with st.expander("Recommended next steps", expanded=True):
+            for index, tip in enumerate(review["next_steps"], start=1):
+                st.write(f"{index}. {tip}")
+
+        st.caption("GTR's message report is a pattern-based assessment of the text supplied. It is not a forensic sender trace, a verified broker statement or a guarantee that a message is fraudulent.")
 
 elif page == "Check a file":
     st.markdown('<div class="hero-title">Check a file or attachment</div>', unsafe_allow_html=True)
