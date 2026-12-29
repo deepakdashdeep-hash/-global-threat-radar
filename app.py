@@ -1387,6 +1387,95 @@ hr { border-color:#DCE2E4!important; }
   .welcome-features { grid-template-columns:1fr!important; }
 }
 
+
+/* Homepage launcher thumbnails — visual navigation replaces the text-only sidebar menu. */
+.gtr-launcher {
+  min-height:205px;
+  padding:14px 13px 13px;
+  border:1px solid #D9E0E3;
+  border-radius:14px;
+  background:#FFFFFF;
+  display:flex;
+  flex-direction:column;
+  transition:transform .16s ease,box-shadow .16s ease,border-color .16s ease;
+}
+.gtr-launcher:hover {
+  transform:translateY(-2px);
+  box-shadow:0 8px 22px rgba(32,54,74,.09);
+}
+.launcher-thumb {
+  width:68px;height:62px;
+  display:flex;align-items:center;justify-content:center;
+  border-radius:13px;
+  font-size:37px;line-height:1;
+  margin-bottom:12px;
+  background:rgba(255,255,255,.7);
+  box-shadow:inset 0 0 0 1px rgba(35,58,78,.07);
+}
+.launcher-eyebrow {
+  font-size:10px;font-weight:850;letter-spacing:1.2px;
+  line-height:1.35;margin-bottom:5px;
+}
+.launcher-title {
+  font-size:20px;font-weight:850;line-height:1.2;
+  letter-spacing:-.35px;margin-bottom:6px;
+}
+.launcher-description {
+  font-size:13px;line-height:1.48;font-weight:500;
+}
+.gtr-launcher.tile-saffron { background:linear-gradient(145deg,#FFF3E3,#FFFAF4);border-color:#EFD5B8; }
+.gtr-launcher.tile-saffron .launcher-thumb { background:#FBE3C8; }
+.gtr-launcher.tile-saffron .launcher-eyebrow { color:#96581E; }
+.gtr-launcher.tile-saffron .launcher-title { color:#754219; }
+.gtr-launcher.tile-saffron .launcher-description { color:#5E4B3B; }
+.gtr-launcher.tile-navy { background:linear-gradient(145deg,#EDF3F8,#F8FAFC);border-color:#D3E0EA; }
+.gtr-launcher.tile-navy .launcher-thumb { background:#DDE8F1; }
+.gtr-launcher.tile-navy .launcher-eyebrow { color:#3F607D; }
+.gtr-launcher.tile-navy .launcher-title { color:#234F72; }
+.gtr-launcher.tile-navy .launcher-description { color:#475D70; }
+.gtr-launcher.tile-green { background:linear-gradient(145deg,#EEF5EF,#F8FBF8);border-color:#D3E3D5; }
+.gtr-launcher.tile-green .launcher-thumb { background:#DDEBDE; }
+.gtr-launcher.tile-green .launcher-eyebrow { color:#3F704C; }
+.gtr-launcher.tile-green .launcher-title { color:#286141; }
+.gtr-launcher.tile-green .launcher-description { color:#49614F; }
+.gtr-launcher-small { min-height:174px;padding:12px 11px 11px;border-radius:12px; }
+.gtr-launcher-small .launcher-thumb { width:52px;height:48px;font-size:28px;margin-bottom:9px; }
+.gtr-launcher-small .launcher-eyebrow { font-size:9px;letter-spacing:.8px; }
+.gtr-launcher-small .launcher-title { font-size:16px;line-height:1.22; }
+.gtr-launcher-small .launcher-description { font-size:12px;line-height:1.42; }
+.gtr-launcher.tile-help { background:#FFF2E5;border-color:#EFD5BC; }
+.tile-help .launcher-thumb { background:#FBE5CC; }
+.tile-help .launcher-eyebrow,.tile-help .launcher-title { color:#874C1C; }
+.tile-help .launcher-description { color:#634F3C; }
+.gtr-launcher.tile-history { background:#EEF3F8;border-color:#D7E0EB; }
+.tile-history .launcher-thumb { background:#DEE8F1; }
+.tile-history .launcher-eyebrow,.tile-history .launcher-title { color:#315675; }
+.tile-history .launcher-description { color:#4D6173; }
+.gtr-launcher.tile-plans { background:#F5F1E8;border-color:#E8DECB; }
+.tile-plans .launcher-thumb { background:#ECE3D1; }
+.tile-plans .launcher-eyebrow,.tile-plans .launcher-title { color:#70562F; }
+.tile-plans .launcher-description { color:#625744; }
+.gtr-launcher.tile-more { background:#EFF2F4;border-color:#DBE1E4; }
+.tile-more .launcher-thumb { background:#E2E8EB; }
+.tile-more .launcher-eyebrow,.tile-more .launcher-title { color:#425B6A; }
+.tile-more .launcher-description { color:#51636D; }
+.gtr-launcher.tile-owner { background:#F0F3F6;border-color:#D8E0E7;min-height:auto; }
+.tile-owner .launcher-thumb { background:#E1E8EE; }
+.tile-owner .launcher-eyebrow,.tile-owner .launcher-title { color:#234F72; }
+.tile-owner .launcher-description { color:#4E6274; }
+@media(max-width:1050px) {
+  .gtr-launcher-small { min-height:190px; }
+}
+@media(max-width:750px) {
+  .gtr-launcher { min-height:180px; }
+  .gtr-launcher-small { min-height:155px; }
+  .launcher-title { font-size:18px; }
+}
+@media(max-width:600px) {
+  .gtr-launcher-small { min-height:140px; }
+  .gtr-launcher-small .launcher-title { font-size:15px; }
+}
+
 </style>
 """, unsafe_allow_html=True)
 
@@ -2426,16 +2515,25 @@ with st.sidebar:
     st.caption("Membership: " + membership_label)
     st.button("Sign out", on_click=st.logout, use_container_width=True)
     st.divider()
-    navigation_pages = [
+    st.caption("DASHBOARD")
+    st.button(
+        "⌂  Home — all tools",
+        on_click=navigate_to,
+        args=("Home",),
+        use_container_width=True,
+        key="sidebar_home_dashboard",
+    )
+    page = st.session_state.get("page", "Home")
+    valid_pages = {
         "Home", "Check a link", "Check a message", "Check a file",
-        "Report fraud & get help", "My checks", "Plans & billing", "More tools"
-    ]
-    if access_role == "owner":
-        navigation_pages.append("Owner Control Centre")
-    if st.session_state.get("page") not in navigation_pages:
+        "Report fraud & get help", "My checks", "Investigation history",
+        "Plans & billing", "More tools", "Investigate IOC", "Session watchlist",
+        "Intelligence sources", "Privacy & safe use", "About GTR",
+        "Owner Control Centre",
+    }
+    if page not in valid_pages or (page == "Owner Control Centre" and access_role != "owner"):
+        page = "Home"
         st.session_state["page"] = "Home"
-    page = st.radio("MENU", navigation_pages, key="page")
-    st.divider()
 
 if page == "My checks":
     page = "Investigation history"
@@ -2479,27 +2577,81 @@ if page == "Home":
         unsafe_allow_html=True,
     )
     st.write("")
-    st.markdown("### What would you like to check?")
-    st.caption("Choose one of the options below. GTR will guide you through it.")
-    c1, c2, c3 = st.columns(3)
-    with c1:
+    st.markdown("### Choose what you want to do")
+    st.caption("Tap a large card to open a tool. Start with a link, message or file—or find help and other account options below.")
+
+    primary_tiles = [
+        ("🔗", "WEBSITE OR LINK", "Check a link", "Review an unfamiliar web address before opening it.", "tile-saffron"),
+        ("💬", "SMS · WHATSAPP · EMAIL", "Check a message", "Look for pressure, payment requests and suspicious links.", "tile-navy"),
+        ("📄", "FILE OR ATTACHMENT", "Check a file", "Look up known file-threat reports without running the file.", "tile-green"),
+    ]
+    tile_cols = st.columns(3, gap="medium")
+    for col, (symbol, eyebrow, heading, description, css_class) in zip(tile_cols, primary_tiles):
+        with col:
+            with st.container(border=True):
+                st.markdown(
+                    f'<div class="gtr-launcher {css_class}">'
+                    f'<div class="launcher-thumb">{symbol}</div>'
+                    f'<div class="launcher-eyebrow">{eyebrow}</div>'
+                    f'<div class="launcher-title">{heading}</div>'
+                    f'<div class="launcher-description">{description}</div>'
+                    f'</div>',
+                    unsafe_allow_html=True,
+                )
+                st.button(
+                    heading,
+                    type="primary",
+                    use_container_width=True,
+                    on_click=navigate_to,
+                    args=(heading,),
+                    key="home_tile_" + heading.lower().replace(" ", "_"),
+                )
+
+    st.markdown("### More ways to use GTR")
+    st.caption("Get help, review your checks or explore other information.")
+    secondary_tiles = [
+        ("🆘", "REPORT FRAUD & GET HELP", "Report fraud & get help", "Official Indian helplines and complaint steps.", "tile-help"),
+        ("🕘", "YOUR RECENT CHECKS", "My checks", "Return to your recent investigations.", "tile-history"),
+        ("💳", "ACCOUNT & PLANS", "Plans & billing", "View your account and available plans.", "tile-plans"),
+        ("🧭", "MORE TOOLS & INFO", "More tools", "Explore research tools, sources and GTR information.", "tile-more"),
+    ]
+    secondary_cols = st.columns(4, gap="small")
+    for col, (symbol, eyebrow, heading, description, css_class) in zip(secondary_cols, secondary_tiles):
+        with col:
+            with st.container(border=True):
+                st.markdown(
+                    f'<div class="gtr-launcher gtr-launcher-small {css_class}">'
+                    f'<div class="launcher-thumb">{symbol}</div>'
+                    f'<div class="launcher-eyebrow">{eyebrow}</div>'
+                    f'<div class="launcher-title">{heading}</div>'
+                    f'<div class="launcher-description">{description}</div>'
+                    f'</div>',
+                    unsafe_allow_html=True,
+                )
+                st.button(
+                    "Open",
+                    use_container_width=True,
+                    on_click=navigate_to,
+                    args=(heading,),
+                    key="home_tile_secondary_" + heading.lower().replace(" ", "_"),
+                )
+
+    if access_role == "owner":
         with st.container(border=True):
-            st.markdown("## 🔗")
-            st.markdown("**A website or link**")
-            st.caption("Someone sent you a link and you are not sure whether to open it.")
-            st.button("Check a link", type="primary", use_container_width=True, on_click=navigate_to, args=("Check a link",))
-    with c2:
-        with st.container(border=True):
-            st.markdown("## 💬")
-            st.markdown("**A message or email**")
-            st.caption("Paste a suspicious SMS, WhatsApp message or email to look for warning signs.")
-            st.button("Check a message", type="primary", use_container_width=True, on_click=navigate_to, args=("Check a message",))
-    with c3:
-        with st.container(border=True):
-            st.markdown("## 📁")
-            st.markdown("**A file or attachment**")
-            st.caption("Check whether a file has a known threat report. GTR does not open or run it.")
-            st.button("Check a file", type="primary", use_container_width=True, on_click=navigate_to, args=("Check a file",))
+            st.markdown(
+                '<div class="gtr-launcher tile-owner"><div class="launcher-thumb">⚙️</div>'
+                '<div class="launcher-eyebrow">ADMINISTRATION</div>'
+                '<div class="launcher-title">Owner Control Centre</div>'
+                '<div class="launcher-description">Manage GTR beta operations and customer enquiries.</div></div>',
+                unsafe_allow_html=True,
+            )
+            st.button(
+                "Open Owner Control Centre",
+                use_container_width=True,
+                on_click=navigate_to,
+                args=("Owner Control Centre",),
+                key="home_tile_owner_control",
+            )
 
     st.write("")
     with st.expander("A few important safety tips"):
@@ -2508,39 +2660,7 @@ if page == "Home":
         - Do not install an app or allow screen sharing because a stranger asks you to.
         - When in doubt, contact the organisation using its official app or website.
         """)
-    if not owner_unlimited and not subscription_plan:
-        st.write("")
-        with st.container(border=True):
-            st.markdown('<div class="hero-kicker">OPTIONAL · SUPPORT GTR</div>', unsafe_allow_html=True)
-            st.markdown("### Help us keep improving everyday online safety")
-            st.write(
-                "You can continue using the GTR free beta without paying. "
-                "The optional GTR Personal subscription is ₹150/month (about ₹5 per day, billed monthly)."
-            )
-            st.caption(
-                "At this early stage, paid plans do not add separate investigation limits or paid-only features. "
-                "Please subscribe only if you wish to support ongoing GTR development."
-            )
-            st.button(
-                "Explore optional plans",
-                type="primary",
-                use_container_width=True,
-                on_click=navigate_to,
-                args=("Plans & billing",),
-                key="home_optional_support_plans",
-            )
-    st.caption("GTR helps you check for warning signs. A result with no warning found does not mean something is guaranteed safe.")
-    with st.container(border=True):
-        st.markdown("### Need help reporting a scam or fraud?")
-        st.write("Find official Indian helplines and complaint portals, with simple instructions for what to do next.")
-        st.button(
-            "Report fraud & get help",
-            type="primary",
-            use_container_width=True,
-            on_click=navigate_to,
-            args=("Report fraud & get help",),
-            key="home_report_fraud_help",
-        )
+    st.caption("GTR checks available information for warning signs. A result with no warning found does not mean something is guaranteed safe.")
 
 elif page == "Check a link":
     st.markdown('<div class="hero-title">Check a website or link</div>', unsafe_allow_html=True)
