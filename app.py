@@ -4,6 +4,7 @@ import ipaddress
 from urllib.parse import urlsplit, quote
 import json
 from datetime import datetime, timezone
+from pathlib import Path
 from dotenv import load_dotenv
 from threat_engine import investigate, get_secret, classify
 from message_checker import analyse_message
@@ -38,7 +39,27 @@ from international_payment_requests import (
 )
 
 load_dotenv()
-st.set_page_config(page_title="GTR | Global Threat Radar", page_icon="🛰️", layout="wide")
+st.set_page_config(page_title="GTR | Global Threat Radar", page_icon="🛡️", layout="wide")
+
+GTR_LOGO_SVG = ""
+_logo_path = Path(__file__).resolve().parent / "assets" / "gtr-mark.svg"
+if _logo_path.exists():
+    GTR_LOGO_SVG = _logo_path.read_text(encoding="utf-8")
+
+
+def show_brand_lockup(size=76, compact=False):
+    """Render the GTR mark with an accessible, calm wordmark."""
+    if not GTR_LOGO_SVG:
+        return
+    logo_col, text_col = st.columns([1, 4.6], gap="small")
+    with logo_col:
+        st.image(GTR_LOGO_SVG, width=size)
+    with text_col:
+        st.markdown(
+            '<div class="brand-wordmark">Global Threat Radar</div>'
+            '<div class="brand-tagline">Clarity before you click.</div>',
+            unsafe_allow_html=True,
+        )
 
 
 def lookup_message_link_locations(links):
@@ -512,12 +533,190 @@ small { color:var(--gtr-muted); }
   .hero-title { font-size:31px; }
   .gtr-card { padding:15px; }
 }
+
+/* GTR LIGHT TRUST THEME — calm, spacious, clear and readable. */
+:root {
+  color-scheme: light;
+  --gtr-bg:#F4F8F6;
+  --gtr-panel:#FFFFFF;
+  --gtr-panel-2:#EEF6F2;
+  --gtr-line:#D8E7E0;
+  --gtr-cyan:#17877E;
+  --gtr-blue:#3D8E8A;
+  --gtr-violet:#7489A7;
+  --gtr-green:#3D8D54;
+  --gtr-amber:#A56A12;
+  --gtr-text:#183D37;
+  --gtr-muted:#5A706A;
+}
+html, body, [data-testid="stAppViewContainer"] { background:#F4F8F6!important; }
+.stApp {
+  background:
+    radial-gradient(ellipse at 92% 0%, rgba(111,190,167,.12) 0, transparent 35%),
+    radial-gradient(ellipse at 5% 48%, rgba(196,225,211,.24) 0, transparent 32%),
+    linear-gradient(145deg,#F7FAF8 0%,#F1F7F4 54%,#F7FAF8 100%)!important;
+  color:#183D37!important;
+}
+[data-testid="stHeader"] { background:rgba(247,250,248,.90)!important; }
+.block-container { max-width:1460px; padding-top:2.1rem!important; padding-bottom:3rem; }
+.stApp h1,.stApp h2,.stApp h3,.stApp h4,.stApp h5 {
+  color:#183D37!important;
+}
+.stApp [data-testid="stMarkdownContainer"] p,
+.stApp [data-testid="stCaptionContainer"],
+.stApp label,
+.stApp li { color:#4D655F; }
+.stApp [data-testid="stCaptionContainer"] { color:#647A73!important; }
+[data-testid="stSidebar"] {
+  background:linear-gradient(180deg,#EDF5F1 0%,#E7F1EC 100%)!important;
+  border-right:1px solid #D6E5DE!important;
+}
+[data-testid="stSidebar"] * { color:#24443E!important; }
+[data-testid="stSidebar"] [data-testid="stMarkdownContainer"] p,
+[data-testid="stSidebar"] [data-testid="stCaptionContainer"] { color:#5D756D!important; }
+.brand-wordmark {
+  color:#174F49!important; font-size:clamp(19px,2.2vw,26px);
+  line-height:1.12; font-weight:850; letter-spacing:-.65px;
+  margin-top:9px;
+}
+.brand-tagline {
+  color:#668078!important; font-size:12px; font-weight:650;
+  letter-spacing:.25px; margin-top:5px;
+}
+[data-testid="stSidebar"] .brand-wordmark { font-size:17px; margin-top:2px; }
+[data-testid="stSidebar"] .brand-tagline { font-size:10px; margin-top:3px; }
+.hero-wrap {
+  border:1px solid #D5E7DF!important; border-radius:22px; padding:30px 32px;
+  background:linear-gradient(118deg,#FFFFFF 0%,#F1F8F4 58%,#E8F5EF 100%)!important;
+  box-shadow:0 12px 32px rgba(36,91,71,.08),inset 0 1px 0 #FFFFFF!important;
+}
+.hero-wrap:after {
+  border-color:rgba(36,143,124,.18)!important;
+  box-shadow:0 0 0 22px rgba(52,151,124,.035),0 0 0 48px rgba(52,151,124,.025)!important;
+}
+.hero-kicker { color:#287E72!important; font-size:11px; font-weight:850; letter-spacing:2px; }
+.hero-title { color:#173F39!important; font-size:clamp(30px,4vw,45px); }
+.hero-copy { color:#526A63!important; font-size:15px; line-height:1.72; }
+.trust-chip {
+  background:#E8F4EE!important; border:1px solid #CFE4D9!important;
+  color:#2A6557!important; border-radius:30px; padding:7px 12px;
+}
+.section-title { color:#1B4840!important; }
+.section-copy { color:#5E746D!important; }
+.gtr-card {
+  background:linear-gradient(148deg,#FFFFFF,#F8FBF9)!important;
+  border:1px solid #DCE9E3!important; border-radius:16px;
+  box-shadow:0 7px 22px rgba(31,76,59,.055),inset 0 1px 0 #FFFFFF!important;
+}
+.gtr-card:hover {
+  border-color:#A9D2C1!important;
+  box-shadow:0 10px 26px rgba(31,96,68,.09)!important;
+}
+.gtr-card-label { color:#698078!important; }
+.gtr-card-value { color:#174E43!important; }
+.gtr-card-foot { color:#647B73!important; }
+.gtr-panel {
+  background:#FFFFFF!important; border:1px solid #DCE9E3!important;
+  box-shadow:0 8px 22px rgba(31,76,59,.055)!important;
+}
+.gtr-muted { color:#5B706A!important; }
+.gtr-warning-card {
+  border:1px solid #F0C9C5!important; border-left:4px solid #D45C55!important;
+  background:#FFF4F2!important; color:#75413D!important;
+}
+.gtr-warning-card strong { color:#9E3D37!important; }
+.gtr-safe-card {
+  border:1px solid #CBE4D1!important; border-left:4px solid #4A9A5B!important;
+  background:#F0F8F1!important; color:#365F3E!important;
+}
+.gtr-safe-card strong { color:#2D7540!important; }
+.gtr-origin-note {
+  border:1px solid #E8D7B2!important; border-left:4px solid #B9842B!important;
+  background:#FFF9ED!important; color:#765A2C!important;
+}
+div.stButton>button, div.stFormSubmitButton>button, [data-testid="stLinkButton"] a {
+  border-radius:11px; min-height:44px; padding:.55rem 1rem;
+  font-weight:750; letter-spacing:.1px; transition:all .18s ease;
+}
+div.stButton>button[kind="primary"], div.stFormSubmitButton>button[kind="primary"],
+[data-testid="stLinkButton"] a {
+  background:#14786E!important; color:#FFFFFF!important;
+  border:1px solid #11695F!important;
+  box-shadow:0 5px 14px rgba(20,120,110,.14)!important;
+}
+div.stButton>button[kind="primary"]:hover, div.stFormSubmitButton>button[kind="primary"]:hover,
+[data-testid="stLinkButton"] a:hover {
+  background:#0F625A!important; color:#FFFFFF!important;
+  transform:translateY(-1px);
+  box-shadow:0 8px 19px rgba(20,120,110,.19)!important;
+}
+div.stButton>button:not([kind="primary"]), div.stFormSubmitButton>button:not([kind="primary"]) {
+  background:#FFFFFF!important; color:#28564D!important;
+  border:1px solid #C9DDD3!important; box-shadow:none!important;
+}
+div.stButton>button:not([kind="primary"]):hover, div.stFormSubmitButton>button:not([kind="primary"]):hover {
+  background:#F0F7F3!important; color:#174B42!important; border-color:#8FBFA9!important;
+}
+div.stButton>button:focus-visible, div.stFormSubmitButton>button:focus-visible,
+[data-testid="stLinkButton"] a:focus-visible {
+  outline:3px solid rgba(190,139,48,.7)!important; outline-offset:3px!important;
+}
+div.stButton>button:disabled {
+  background:#E6EEEA!important; color:#91A39B!important;
+  border-color:#D6E2DC!important; box-shadow:none!important;
+}
+div[data-testid="stTextInput"] input, div[data-testid="stTextArea"] textarea,
+div[data-testid="stNumberInput"] input,
+div[data-testid="stSelectbox"] input {
+  border-radius:10px; border:1px solid #CBDCD3!important;
+  background:#FFFFFF!important; color:#173F39!important; min-height:44px;
+}
+div[data-testid="stTextInput"] input:focus, div[data-testid="stTextArea"] textarea:focus,
+div[data-testid="stNumberInput"] input:focus {
+  border-color:#4D9C89!important; box-shadow:0 0 0 2px rgba(57,143,117,.14)!important;
+}
+div[data-testid="stSelectbox"] > div, div[data-testid="stMultiSelect"] > div { border-radius:10px; }
+div[data-testid="stAlert"] { border-radius:13px; }
+hr { border-color:#DCE8E2!important; }
+[data-testid="stSidebar"] [data-testid="stRadio"] label {
+  border:1px solid transparent!important; background:transparent!important;
+  color:#35584F!important; border-radius:10px!important;
+}
+[data-testid="stSidebar"] [data-testid="stRadio"] label:hover {
+  background:#E2EFE8!important; border-color:#D1E4D9!important;
+}
+[data-testid="stSidebar"] [data-testid="stRadio"] label:has(input:checked) {
+  background:#DCEDE4!important; border-color:#BBD9C9!important;
+  box-shadow:inset 3px 0 0 #378C75,0 4px 12px rgba(31,76,59,.04)!important;
+}
+[data-testid="stSidebar"] [data-testid="stRadio"] label:before {
+  border:1px solid #9DB8AA!important; background:#F7FAF8!important;
+}
+[data-testid="stSidebar"] [data-testid="stRadio"] label:has(input:checked):before {
+  color:#FFFFFF!important; border-color:#378C75!important; background:#378C75!important;
+  box-shadow:none!important;
+}
+[data-testid="stSidebar"] [data-testid="stRadio"] > label { color:#668078!important; }
+.gtr-status-dot { background:#3D9A6B!important; }
+div[data-testid="stExpander"] {
+  border:1px solid #DCE8E2!important; border-radius:13px;
+  background:#FFFFFF!important;
+}
+[data-testid="stDataFrame"], [data-testid="stTable"] {
+  border:1px solid #DCE8E2; border-radius:10px;
+}
+@media (max-width:700px) {
+  .hero-wrap { padding:23px 20px; border-radius:17px; }
+  .hero-title { font-size:31px; }
+  .gtr-card { padding:15px; }
+}
 </style>
 """, unsafe_allow_html=True)
 
 # --- Mandatory Google sign-in gate ---
 google_auth_settings = st.secrets.get("auth", {})
 if not google_auth_configured(google_auth_settings):
+    show_brand_lockup(size=84)
     st.markdown(
         '<div class="hero-wrap"><div class="hero-kicker">GTR / SECURE ACCESS</div>'
         '<div class="hero-title">Google sign-in is being configured.</div>'
@@ -532,6 +731,7 @@ if not google_auth_configured(google_auth_settings):
     st.stop()
 
 if not st.user.is_logged_in:
+    show_brand_lockup(size=84)
     st.markdown(
         '<div class="hero-wrap"><div class="hero-kicker">GLOBAL THREAT RADAR · SECURE ACCESS</div>'
         '<div class="hero-title">Before you click,<br>check it here.</div>'
@@ -563,6 +763,7 @@ if not google_identity_ok:
 # --- Application-level owner and approved-user access control ---
 gtr_access_settings = st.secrets.get("gtr_access", {})
 if not access_control_configured(gtr_access_settings):
+    show_brand_lockup(size=84)
     st.markdown(
         '<div class="hero-wrap"><div class="hero-kicker">GTR / OWNER SETUP</div>'
         '<div class="hero-title">Access control needs to be configured.</div>'
@@ -612,6 +813,7 @@ if not subscription_plan and subscription_info and subscription_info.get("active
 daily_limit_settings = st.secrets.get("rate_limit", {})
 alert_settings = st.secrets.get("alerts", {})
 if not rate_limit_configured(daily_limit_settings) and not owner_unlimited:
+    show_brand_lockup(size=84)
     st.markdown(
         '<div class="hero-wrap"><div class="hero-kicker">GTR / DAILY LIMIT SETUP</div>'
         '<div class="hero-title">Daily investigation limit is being configured.</div>'
@@ -625,6 +827,7 @@ if not rate_limit_configured(daily_limit_settings) and not owner_unlimited:
 
 # Public-beta notice and affirmative acknowledgement for non-owner accounts.
 if not owner_unlimited and not st.session_state.get("gtr_beta_notice_accepted", False):
+    show_brand_lockup(size=84)
     st.markdown(
         '<div class="hero-wrap"><div class="hero-kicker">GTR / PUBLIC BETA</div>'
         '<div class="hero-title">Welcome to the GTR public beta</div>'
@@ -1528,9 +1731,7 @@ def show_investigation_result(simple_view=False):
 
 # Consumer-first navigation: everyday tasks first; specialist tools are grouped separately.
 with st.sidebar:
-    st.markdown('<div class="hero-kicker">GTR / YOUR SAFETY CHECK</div>', unsafe_allow_html=True)
-    st.markdown("## 🛰️ GTR")
-    st.caption("GLOBAL THREAT RADAR")
+    show_brand_lockup(size=48, compact=True)
     st.caption("Signed in as")
     st.write(google_email)
     membership_label = (
@@ -1573,6 +1774,7 @@ if page == "More tools":
     }[tool_choice]
 
 if page == "Home":
+    show_brand_lockup(size=88)
     st.markdown(
         """
         <div class="hero-wrap">
@@ -1585,7 +1787,7 @@ if page == "Home":
           <div class="trust-strip">
             <span class="trust-chip">Easy to use</span>
             <span class="trust-chip">Clear explanations</span>
-            <span class="trust-chip">No guarantee of safety</span>
+            <span class="trust-chip">Honest, careful guidance</span>
           </div>
         </div>
         """,
