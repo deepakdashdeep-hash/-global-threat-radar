@@ -150,17 +150,127 @@ def analyse_message(message):
         level = "No common warning signs spotted"
         summary = "This quick check did not find the warning signs it looks for. That does not prove the message is genuine or safe."
 
+    # Build a customer-facing intelligence summary from the pasted text only.
+    # Do not claim to have authenticated the sender or expanded any shortened URL.
+    money_pattern = re.compile(r"(?i)(₹|rs\.?|inr)\s*([\d,]+(?:\s*\.\s*\d{1,2})?)")
+    financial_values = []
+    for match in money_pattern.finditer(text):
+        raw_number = re.sub(r"\s+", "", match.group(2)).replace(",", "")
+        try:
+            amount = float(raw_number)
+        except ValueError:
+            continue
+        context = text[max(0, match.start() - 48):match.start()].lower()
+        if re.search(r"credited|credit", context):
+            label = "Claimed credit"
+        elif re.search(r"ledger\s+balance", context):
+            label = "Stated ledger balance"
+        elif re.search(r"withdraw", context):
+            label = "Stated withdrawable amount"
+        else:
+            label = "Other stated amount"
+        financial_values.append({
+            "label": label,
+            "amount": amount,
+            "display": f"₹{amount:,.2f}",
+        })
+
+    account_match = re.search(r"(?i)\bA/C\s*[:#-]?\s*([A-Z0-9]{5,})", text)
+    masked_account = None
+    if account_match:
+        account_value = account_match.group(1)
+        masked_account = "••••" + account_value[-4:]
+
+    named_entities = []
+    if re.search(r"(?i)arham\s*shares", text):
+        named_entities.append({
+            "name": "Arham Shares",
+            "status": "Name mentioned in message only; sender affiliation not verified",
+        })
+
+    has_broker_terms = bool(re.search(
+        r"(?i)\b(ledger|margin|cf\s*position|position|withdrawable|surplus|trading|demat|shares)\b",
+        text,
+    ))
+    if has_broker_terms:
+        message_type = "Brokerage / trading-account ledger or margin notification (inferred)"
+    elif re.search(r"(?i)\b(bank|account|credited|balance|withdraw)\b", text):
+        message_type = "Financial account notification (inferred)"
+    else:
+        message_type = "General SMS / message (category inferred from wording)"
+
+    if urls and suspicious_shorteners:
+        link_type = "Shortened URL detected"
+        link_summary = "The pasted message contains a shortened link. Its final destination has not been expanded or visited by GTR."
+    elif urls:
+        link_type = "Website link detected"
+        link_summary = "A website address was found in the message. The destination has not been visited as part of this message-text review."
+    else:
+        link_type = "No web link detected"
+        link_summary = "No URL was extracted from the pasted text."
+
+    has_claim_language = bool(re.search(r"(?i)\b(claim|withdraw|release|surplus)\b", text))
+    if has_claim_language and urls:
+        apparent_intent = "The message appears to direct the recipient to use a link to claim, access or withdraw a stated amount."
+    elif has_claim_language:
+        apparent_intent = "The message refers to claiming or withdrawing funds, but no link was extracted."
+    else:
+        apparent_intent = "The message purpose is not clear from the pasted text alone."
+
+    format_description = "Compact SMS-style financial notification" if has_broker_terms and financial_values else "Text message / notification format"
+    if CARRIER_SPAM_LABEL_PATTERN.search(text):
+        format_description += " with a SPAM warning label included in the pasted text"
+
+    report = {
+        "message_type": message_type,
+        "format": format_description,
+        "apparent_intent": apparent_intent,
+        "masked_account_reference": masked_account,
+        "financial_values": financial_values,
+        "named_entities": named_entities,
+        "carrier_spam_label_in_text": bool(CARRIER_SPAM_LABEL_PATTERN.search(text)),
+        "link_type": link_type,
+        "link_summary": link_summary,
+        "origin_status": (
+            "Not verified. The pasted body does not include enough trusted sender metadata "
+            "to establish who actually sent this message."
+        ),
+        "verification_gaps": [
+            "The original sender ID / SMS header is not present in the pasted message body.",
+            "The broker or organisation name is only text inside the message; it does not authenticate the sender.",
+            "The shortened URL destination has not been expanded or checked in this report.",
+            "GTR cannot confirm whether the stated credit or balance exists in the recipient's real account.",
+        ],
+        "assessment_basis": [
+            "Financial credit and ledger / withdrawal language appear together." if credited_amount and ledger_withdrawal else "Financial terminology was reviewed for context.",
+            "A shortened link appears in the pasted message." if suspicious_shorteners else "No known URL shortener was identified.",
+            "A SPAM warning label appears in the pasted text." if CARRIER_SPAM_LABEL_PATTERN.search(text) else "No carrier SPAM label was detected in the pasted text.",
+        ],
+    }
+
+    if financial_link_lure:
+        next_steps = [
+            "Do not open or use the shortened link. Do not enter trading credentials, OTPs, passwords or payment details there.",
+            "Open the broker's official app or type its known official website address yourself. Check the ledger and withdrawable balance inside the authenticated account.",
+            "If you do not have an account with the named broker, treat the message as unsolicited and do not respond.",
+            "Contact the broker using contact details from its official website or your account documents—not the SMS.",
+            "If you entered credentials or shared an OTP, contact the broker and your bank immediately, change affected passwords and report the incident.",
+        ]
+    else:
+        next_steps = [
+            "Do not share an OTP, UPI PIN, card PIN, CVV or password.",
+            "Do not open unexpected shortened links before independently verifying the sender.",
+            "Contact the named organisation through its official app, website or a phone number you already trust.",
+            "If you already shared banking details or made a payment, contact your bank immediately.",
+        ]
+
     return {
         "level": level,
         "summary": summary,
         "signals": signals,
         "links": urls,
         "message_length": len(text),
-        "method": "Simple on-server pattern review; message text is not sent to GTR threat-intelligence providers.",
-        "next_steps": [
-            "Never share an OTP, UPI PIN, card PIN, CVV or password.",
-            "Do not click unexpected links or install apps sent by an unknown person.",
-            "Contact the organisation using the official app, website or a phone number you already trust.",
-            "If you already shared banking details or made a payment, contact your bank immediately.",
-        ],
+        "method": "On-server pattern analysis of the pasted text. The message body is not sent to GTR threat-intelligence providers.",
+        "report": report,
+        "next_steps": next_steps,
     }
