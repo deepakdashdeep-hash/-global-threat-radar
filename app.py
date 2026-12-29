@@ -39,6 +39,11 @@ def render_subscription_portal(email, settings, subscription_info=None, locked=F
     st.markdown('<div class="hero-kicker">GTR / PLANS & BILLING</div>', unsafe_allow_html=True)
     st.markdown('<div class="hero-title">Choose how you use GTR</div>', unsafe_allow_html=True)
     st.write("Monthly subscriptions are handled securely by Razorpay. GTR never receives or stores your card details.")
+    st.info(
+        "GTR's free beta remains available without payment. At this stage, Personal and Business "
+        "subscriptions do not provide separate investigation allowances or additional paid-only "
+        "features; subscriptions are an optional way to support GTR's ongoing development."
+    )
     st.caption(f"Signed in with verified Google account: {email}")
 
     personal_col, business_col = st.columns(2)
@@ -1415,6 +1420,27 @@ if page == "Home":
         - Do not install an app or allow screen sharing because a stranger asks you to.
         - When in doubt, contact the organisation using its official app or website.
         """)
+    if not owner_unlimited and not subscription_plan:
+        st.write("")
+        with st.container(border=True):
+            st.markdown('<div class="hero-kicker">OPTIONAL · SUPPORT GTR</div>', unsafe_allow_html=True)
+            st.markdown("### Help us keep improving everyday online safety")
+            st.write(
+                "You can continue using the GTR free beta without paying. "
+                "The optional GTR Personal subscription is ₹150/month (about ₹5 per day, billed monthly)."
+            )
+            st.caption(
+                "At this early stage, paid plans do not add separate investigation limits or paid-only features. "
+                "Please subscribe only if you wish to support ongoing GTR development."
+            )
+            st.button(
+                "Explore optional plans",
+                type="primary",
+                use_container_width=True,
+                on_click=navigate_to,
+                args=("Plans & billing",),
+                key="home_optional_support_plans",
+            )
     st.caption("GTR helps you check for warning signs. A result with no warning found does not mean something is guaranteed safe.")
 
 elif page == "Check a link":
