@@ -369,7 +369,7 @@ The public-beta attempt-limit migration must be applied in Supabase after the or
 
 - **Streamlit app visibility:** in Community Cloud → Manage app → Settings → Sharing, choose public/searchable if the app is to be discoverable.
 - **Google authentication:** the Google OAuth consent audience must be External and published rather than Testing-only if general Google accounts are to sign in.
-- **GTR account access:** `[gtr_access].public_registration = true` lets any verified Google email through the GTR allowlist gate. It remains false unless the owner changes it.
+- **GTR account access:** `[gtr_access].public_registration = true` lets any verified Google email through the GTR allowlist gate. It remains false unless the owner changes it. When enabled, new non-owner users land on Home and can use the free beta; Plans & billing remains an optional navigation item.
 - **Investigation access:** non-owner users still need the Supabase quota service and the public-beta attempt-limit migration.
 
 ### Legal, privacy and hosting review before broad commercial launch
