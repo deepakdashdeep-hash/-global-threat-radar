@@ -1767,6 +1767,183 @@ hr { border-color:#DCE2E4!important; }
   .gtr-launcher-primary .launcher-title { font-size:18px!important; }
 }
 
+
+/* High-clarity, glossy cover screen with real Google sign-in controls. */
+.gtr-cover-hero {
+  position:relative;overflow:hidden;
+  margin:0 0 14px;padding:22px 24px 18px;
+  border:1px solid #E4E8EC;border-radius:20px;
+  background:linear-gradient(112deg,#FFFFFF 0%,#FFF8F0 48%,#F4F8FC 100%);
+  box-shadow:0 8px 24px rgba(22,49,77,.07);
+}
+.gtr-cover-hero:after {
+  content:"";position:absolute;right:-70px;top:-105px;width:230px;height:230px;
+  border-radius:50%;border:18px solid rgba(232,138,46,.10);
+  box-shadow:0 0 0 18px rgba(39,115,76,.045),0 0 0 38px rgba(35,79,114,.03);
+  pointer-events:none;
+}
+.gtr-cover-kicker {
+  display:inline-flex;align-items:center;
+  padding:6px 10px;border-radius:999px;
+  background:#F0F5F8;color:#234F72;
+  font-size:10px;font-weight:900;letter-spacing:1.1px;
+}
+.gtr-cover-title {
+  position:relative;z-index:1;margin:12px 0 7px;
+  color:#142E50;font-size:clamp(26px,3.15vw,39px);
+  font-weight:950;line-height:1.12;letter-spacing:-1.1px;
+}
+.cover-saffron { color:#E65D16; }
+.cover-green { color:#16804B; }
+.gtr-cover-subtitle {
+  max-width:880px;color:#293F55;
+  font-size:15px;font-weight:560;line-height:1.5;
+}
+.gtr-cover-trust {
+  display:flex;flex-wrap:wrap;gap:8px;margin-top:13px;
+}
+.gtr-cover-trust span {
+  padding:6px 10px;border:1px solid #DCE6E9;border-radius:999px;
+  background:rgba(255,255,255,.88);color:#31576C;
+  font-size:11px;font-weight:800;
+  box-shadow:0 2px 7px rgba(24,53,72,.035);
+}
+.gtr-cover-primary-grid {
+  display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:11px;
+}
+.gtr-cover-primary {
+  position:relative;overflow:hidden;display:flex;flex-direction:column;
+  min-height:244px;padding:13px 14px 12px;border:1px solid transparent;
+  border-radius:18px;box-shadow:0 8px 18px rgba(24,44,64,.10);
+  transition:transform .16s ease,box-shadow .16s ease;
+}
+.gtr-cover-primary:hover,.gtr-cover-secondary:hover {
+  transform:translateY(-2px);box-shadow:0 12px 24px rgba(24,44,64,.14);
+}
+.cover-link { background:linear-gradient(135deg,#E95613 0%,#FF8B20 100%);border-color:#EF7A2D; }
+.cover-message { background:linear-gradient(135deg,#075AAB 0%,#129BEA 100%);border-color:#348ECF; }
+.cover-file { background:linear-gradient(135deg,#087638 0%,#12A84D 100%);border-color:#299B59; }
+.cover-card-art {
+  height:112px;display:flex;align-items:center;justify-content:center;
+  margin:-2px -4px 6px;border-radius:12px;
+  background:linear-gradient(145deg,rgba(255,255,255,.12),rgba(255,255,255,.025));
+}
+.cover-card-art svg {
+  width:100%;height:100%;max-height:118px;overflow:visible;
+  filter:drop-shadow(0 7px 7px rgba(0,0,0,.20));
+}
+.cover-card-eyebrow {
+  color:rgba(255,255,255,.88);font-size:9px;font-weight:900;
+  letter-spacing:1px;margin-bottom:4px;
+}
+.cover-card-heading {
+  color:#FFFFFF;font-size:20px;font-weight:950;letter-spacing:-.35px;
+  line-height:1.12;margin-bottom:5px;text-shadow:0 1px 1px rgba(0,0,0,.10);
+}
+.cover-card-copy {
+  color:rgba(255,255,255,.97);font-size:12px;font-weight:560;line-height:1.4;
+}
+.cover-card-pill {
+  display:inline-flex;align-items:center;justify-content:space-between;gap:14px;
+  align-self:flex-start;margin-top:auto;padding:6px 10px;
+  border-radius:999px;background:#FFFFFF;color:#183B57;
+  font-size:10px;font-weight:900;box-shadow:0 3px 8px rgba(0,0,0,.13);
+}
+.cover-card-pill span { font-size:16px;line-height:1; }
+.gtr-cover-secondary-grid {
+  display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px;margin-top:11px;
+}
+.gtr-cover-secondary {
+  min-height:143px;padding:11px;border:1px solid transparent;border-radius:15px;
+  box-shadow:0 5px 13px rgba(30,50,70,.07);
+  transition:transform .16s ease,box-shadow .16s ease;
+}
+.cover-help { background:linear-gradient(140deg,#FFF0EE,#FADBD9);border-color:#F0CECA; }
+.cover-history { background:linear-gradient(140deg,#EDF5FC,#D9EAFB);border-color:#D2E3F4; }
+.cover-plans { background:linear-gradient(140deg,#FFF7E8,#FCE8C2);border-color:#F1DDB5; }
+.cover-tools { background:linear-gradient(140deg,#F5F0FF,#E7DDFB);border-color:#DFD3F3; }
+.cover-small-art {
+  height:55px;display:flex;align-items:center;justify-content:flex-end;
+  margin-bottom:4px;
+}
+.cover-small-art svg {
+  width:100%;height:100%;max-height:62px;overflow:visible;
+  filter:drop-shadow(0 4px 4px rgba(31,44,56,.15));
+}
+.cover-small-heading { color:#17334F;font-size:14px;font-weight:900;line-height:1.15;margin-bottom:4px; }
+.cover-small-copy { color:#354B5C;font-size:10px;line-height:1.35;font-weight:600; }
+.cover-help .cover-small-heading { color:#9E2424; }
+.cover-plans .cover-small-heading { color:#895411; }
+.cover-tools .cover-small-heading { color:#55338C; }
+.gtr-cover-footline {
+  display:flex;flex-wrap:wrap;justify-content:space-between;gap:7px 12px;
+  margin-top:12px;padding:9px 11px;
+  border-top:1px solid #DFE7E9;color:#2C6548;
+  font-size:10px;font-weight:850;
+}
+.gtr-login-panel { padding:4px 2px 9px;text-align:center; }
+.gtr-login-kicker {
+  display:inline-block;padding:5px 9px;border-radius:999px;
+  background:#EAF3EF;color:#267348;font-size:9px;font-weight:950;letter-spacing:1px;
+}
+.gtr-login-title {
+  margin:11px 0 5px;color:#16304E;font-size:27px;
+  font-weight:950;letter-spacing:-.7px;line-height:1.12;
+}
+.gtr-login-copy { color:#41566A;font-size:12px;line-height:1.45; }
+.gtr-login-method {
+  margin:13px auto 0;padding:7px 8px;border:1px solid #DCE5E9;
+  border-radius:9px;background:#F7FAFB;color:#31566F;
+  font-size:9px;font-weight:900;letter-spacing:.8px;
+}
+.gtr-login-beta-note {
+  margin:5px 0 10px;padding:10px 11px;border-left:3px solid #E88A2E;
+  border-radius:0 9px 9px 0;background:#FFF7EA;color:#594B3D;
+  font-size:11px;line-height:1.45;
+}
+.gtr-login-beta-note b { color:#9A4C15; }
+.gtr-login-footnote {
+  margin:10px 0 1px;color:#627383;font-size:10px;line-height:1.4;text-align:center;
+}
+div[data-testid="stVerticalBlockBorderWrapper"]:has(.gtr-login-panel) {
+  padding:15px 15px 12px!important;
+  border:1px solid #DCE5E9!important;border-radius:20px!important;
+  background:linear-gradient(150deg,#FFFFFF 0%,#F8FBFC 100%)!important;
+  box-shadow:0 10px 28px rgba(24,48,72,.11)!important;
+}
+div[data-testid="stVerticalBlockBorderWrapper"]:has(.gtr-login-panel) [data-testid="stCheckbox"] label {
+  color:#263E53!important;font-size:11px!important;font-weight:650!important;line-height:1.4!important;
+}
+div[data-testid="stVerticalBlockBorderWrapper"]:has(.gtr-login-panel) button[kind="primary"] {
+  min-height:48px!important;border-radius:999px!important;
+  background:linear-gradient(100deg,#123F70,#075A9E)!important;
+  border:1px solid #0D477E!important;color:#FFFFFF!important;
+  font-size:14px!important;font-weight:900!important;
+  box-shadow:0 5px 13px rgba(16,63,112,.22)!important;
+}
+div[data-testid="stVerticalBlockBorderWrapper"]:has(.gtr-login-panel) button[kind="primary"]:disabled {
+  opacity:.48!important;box-shadow:none!important;
+}
+@media(max-width:1100px) {
+  .gtr-cover-title { font-size:31px; }
+  .gtr-cover-primary { min-height:238px;padding:11px; }
+  .cover-card-heading { font-size:17px; }
+  .gtr-cover-secondary { min-height:154px;padding:9px; }
+}
+@media(max-width:850px) {
+  .gtr-cover-primary-grid { grid-template-columns:1fr; }
+  .gtr-cover-primary { min-height:190px; }
+  .gtr-cover-secondary-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .gtr-cover-title { font-size:28px; }
+}
+@media(max-width:600px) {
+  .gtr-cover-hero { padding:17px 16px 15px; }
+  .gtr-cover-title { font-size:25px;letter-spacing:-.5px; }
+  .gtr-cover-subtitle { font-size:13px; }
+  .gtr-cover-secondary-grid { grid-template-columns:1fr 1fr; }
+  .gtr-login-title { font-size:24px; }
+}
+
 </style>
 """, unsafe_allow_html=True)
 
@@ -1788,23 +1965,132 @@ if not google_auth_configured(google_auth_settings):
     st.stop()
 
 if not st.user.is_logged_in:
-    show_brand_lockup(size=84)
-    st.markdown(
-        '<div class="hero-wrap"><div class="hero-kicker">GLOBAL THREAT RADAR · SECURE ACCESS</div>'
-        '<div class="hero-title">Before you click,<br>check it here.</div>'
-        '<div class="hero-copy">GTR helps you review suspicious links, messages and files. Sign in with a Google account with a verified email address to continue. '
-        'There are no GTR passwords to create or remember.</div>'
-        '<div class="trust-strip"><span class="trust-chip">Google sign-in only</span>'
-        '<span class="trust-chip">Verified email required</span>'
-        '<span class="trust-chip">No password stored by GTR</span></div></div>',
-        unsafe_allow_html=True
+    show_brand_lockup(size=78)
+    show_india_masthead(compact=True)
+
+    # Visual preview and the real Google sign-in form share one cover screen.
+    cover_left, cover_right = st.columns([3.15, 1.12], gap="large")
+
+    with cover_left:
+        st.markdown(
+            '<div class="gtr-cover-hero">'
+            '<div class="gtr-cover-kicker">YOUR ONLINE-SAFETY COMPANION · PUBLIC BETA</div>'
+            '<div class="gtr-cover-title">Stay Safe Online. '
+            '<span class="cover-saffron">Spot Scams.</span> '
+            '<span class="cover-green">Stop Fraud.</span></div>'
+            '<div class="gtr-cover-subtitle">Check suspicious links, messages and files. '
+            'Understand the warning signs, see what the evidence says and know what to do next.</div>'
+            '<div class="gtr-cover-trust"><span>✓ Clear explanations</span>'
+            '<span>✓ Practical next steps</span><span>✓ Made for everyday users</span></div>'
+            '</div>',
+            unsafe_allow_html=True,
+        )
+
+        primary_cards = [
+            ("link", "cover-link", "Check a Link",
+             "Review an unfamiliar website before you open it.", "CHECK A WEBSITE"),
+            ("message", "cover-message", "Check a Message",
+             "Look for pressure, payment requests and suspicious links.", "SMS · WHATSAPP · EMAIL"),
+            ("file", "cover-file", "Check a File",
+             "Look up known file-threat reports without running the file.", "DOCUMENTS · ATTACHMENTS"),
+        ]
+        primary_html = []
+        for art_key, style, heading, description, eyebrow in primary_cards:
+            primary_html.append(
+                f'<div class="gtr-cover-primary {style}">'
+                f'<div class="cover-card-art">{dashboard_illustration(art_key)}</div>'
+                f'<div class="cover-card-eyebrow">{eyebrow}</div>'
+                f'<div class="cover-card-heading">{heading}</div>'
+                f'<div class="cover-card-copy">{description}</div>'
+                '<div class="cover-card-pill">Available after sign-in <span>→</span></div>'
+                '</div>'
+            )
+
+        secondary_cards = [
+            ("help", "cover-help", "Report Fraud & Get Help",
+             "Official complaint portals and helplines."),
+            ("history", "cover-history", "My Checks",
+             "Review your recent safety checks."),
+            ("plans", "cover-plans", "Plans & Billing",
+             "View account and support options."),
+            ("tools", "cover-tools", "More Tools",
+             "Explore additional safety resources."),
+        ]
+        secondary_html = []
+        for art_key, style, heading, description in secondary_cards:
+            secondary_html.append(
+                f'<div class="gtr-cover-secondary {style}">'
+                f'<div class="cover-small-art">{dashboard_illustration(art_key)}</div>'
+                f'<div class="cover-small-heading">{heading}</div>'
+                f'<div class="cover-small-copy">{description}</div>'
+                '</div>'
+            )
+
+        st.markdown(
+            '<div class="gtr-cover-primary-grid">' + "".join(primary_html) + '</div>'
+            '<div class="gtr-cover-secondary-grid">' + "".join(secondary_html) + '</div>'
+            '<div class="gtr-cover-footline">'
+            '<span>盾 Checks available threat reports</span>'
+            '<span>✦ Plain-language guidance</span>'
+            '<span>✓ Built for everyday online safety</span>'
+            '</div>',
+            unsafe_allow_html=True,
+        )
+
+    with cover_right:
+        with st.container(border=True):
+            st.markdown(
+                '<div class="gtr-login-panel">'
+                '<div class="gtr-login-kicker">WELCOME</div>'
+                '<div class="gtr-login-title">Welcome to GTR</div>'
+                '<div class="gtr-login-copy">Sign in to check, report and understand online threats.</div>'
+                '<div class="gtr-login-method">GOOGLE ACCOUNT · VERIFIED EMAIL</div>'
+                '</div>',
+                unsafe_allow_html=True,
+            )
+            st.markdown(
+                '<div class="gtr-login-beta-note"><b>Public beta notice</b><br>'
+                'GTR is a careful first check, not a guarantee. Results may be incomplete or wrong; '
+                'no warning does not prove that something is safe.</div>',
+                unsafe_allow_html=True,
+            )
+            with st.expander("Privacy, data use & safe checking", expanded=False):
+                st.markdown(
+                    "- **Google sign-in:** GTR receives your Google account name, verified email and account identifier. "
+                    "Your email, India date and daily-allowance status are stored to operate the service.\n"
+                    "- **Links and IP addresses:** these may be sent to the security-information providers needed for a check.\n"
+                    "- **Pasted messages:** checked by GTR's warning-sign tool and not forwarded to threat-intelligence providers.\n"
+                    "- **Files:** temporarily processed by the app server to calculate hashes. File contents are not sent to hash-check providers or executed.\n"
+                    "- **Optional website behaviour scans:** send the link separately to urlscan.io. An unlisted report can be viewed by anyone who has its report link.\n"
+                    "- **Session information:** check history and watchlists are held for the current session. Providers and hosting services have their own privacy and retention practices.\n\n"
+                    "Never enter passwords, OTPs, UPI PINs, bank details, private reset links or confidential files."
+                )
+            login_consent = st.checkbox(
+                "I have read the privacy and safe-use notice. I understand GTR is in public beta and will only check information I am authorised to use.",
+                key="gtr_login_cover_consent",
+            )
+            if st.button(
+                "Continue with Google",
+                type="primary",
+                use_container_width=True,
+                disabled=not login_consent,
+                key="gtr_login_cover_button",
+            ):
+                # Carry the acknowledgement through the OAuth round-trip when the
+                # Streamlit session is preserved. The detailed gate below remains
+                # as a fallback if the identity redirect starts a fresh session.
+                st.session_state.gtr_beta_notice_accepted = True
+                st.login()
+            st.markdown(
+                '<div class="gtr-login-footnote">No separate GTR password to create or remember. '
+                'New eligible users can start with their Google account.</div>',
+                unsafe_allow_html=True,
+            )
+
+    st.caption(
+        "GTR is an independent Indian online-safety project. It is not a government service, "
+        "does not guarantee detection of every scam and should not replace advice from your bank or the authorities."
     )
-    st.button("Continue with Google", on_click=st.login, use_container_width=True)
-    st.caption("GTR receives your Google account name, email address and unique account identifier to authenticate your session.")
-    with st.expander("Privacy and safety before signing in"):
-        st.write("GTR is an early public-beta cyber-safety checker, not antivirus or a guarantee that a link or file is safe.")
-        st.write("IP addresses, website links and file hashes may be sent to external security-information providers. Pasted messages are checked inside GTR. Files are temporarily processed by the app server to calculate hashes; file contents are not sent to hash-check providers or executed.")
-        st.write("Do not submit passwords, OTPs, private access links, confidential documents or personal banking information. See the in-app Privacy & safe use page after signing in.")
     st.stop()
 
 google_user = st.user
