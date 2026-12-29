@@ -386,6 +386,19 @@ Official references:
 
 Before charging users or making production security claims, complete a legal/privacy review, define a retention and deletion schedule, establish incident handling and contact details, confirm provider commercial permissions, and conduct an independent security assessment.
 
+## International payment enquiries
+
+GTR can collect manual payment enquiries from customers outside India while international recurring-payment eligibility is being confirmed.
+
+1. Run `database/international_payment_requests.sql` once in the same GTR India Supabase project after the quota and Razorpay migrations.
+2. The customer signs in with a verified Google account and opens **Plans & billing**.
+3. Under **Outside India? Request payment instructions**, the customer submits their country/region, preferred plan and an optional short note. Their verified Google email is attached automatically.
+4. The request is stored in the service-role-only `public.gtr_international_payment_requests` table. GTR does not collect card numbers, CVV, bank details, passwords or OTPs.
+5. The GTR owner reviews requests in **Owner Control Centre → International payment enquiries**, contacts the customer manually, and updates the enquiry status.
+6. The owner should check the inbox regularly. No automatic email notification is sent for a new enquiry in this first version.
+
+**Important:** An enquiry is not a payment, subscription or access approval. Marking a request as paid is only an administrative note and does not unlock paid features or change the user's access. Verify funds in the payment provider/bank before marking it paid. The current Personal and Business plans do not yet include separate paid-only features or increased investigation allowances.
+
 ## Razorpay monthly subscriptions — GTR Personal and Business
 
 GTR's first Razorpay integration uses **Razorpay Subscriptions** and hosted subscription links.
