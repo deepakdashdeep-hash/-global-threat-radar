@@ -5,6 +5,7 @@ Requests are enquiries only. They do not create a payment, subscription or paid 
 from __future__ import annotations
 
 import re
+from datetime import datetime, timezone
 from typing import Any
 
 import requests
@@ -168,7 +169,7 @@ def update_payment_request_status(settings: Any, request_id: str, status: str) -
         settings,
         "PATCH",
         params={"id": f"eq.{clean_id}"},
-        payload={"status": clean_status, "updated_at": __import__("datetime").datetime.now(__import__("datetime").timezone.utc).isoformat()},
+        payload={"status": clean_status, "updated_at": datetime.now(timezone.utc).isoformat()},
         prefer="return=representation",
     )
     return isinstance(rows, list) and bool(rows)
