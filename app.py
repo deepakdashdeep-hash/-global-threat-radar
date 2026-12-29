@@ -714,14 +714,14 @@ div[data-testid="stExpander"] {
 /* First-visit welcome screen: clear visual layers and reassuring, non-alarmist cues. */
 .welcome-hero {
   position:relative;
-  padding:27px 30px 23px 34px!important;
+  padding:28px 30px 22px 34px!important;
   margin-bottom:14px;
   background:
-    radial-gradient(circle at 92% 8%,rgba(117,190,169,.20),transparent 32%),
-    linear-gradient(115deg,#E9F5EF 0%,#F4F8F5 57%,#EAF3F7 100%)!important;
+    radial-gradient(circle at 92% 5%,rgba(104,184,160,.22),transparent 31%),
+    linear-gradient(118deg,#E7F4ED 0%,#F5F8F4 57%,#EAF2F8 100%)!important;
   border:1px solid #D1E4DA!important;
   border-left:5px solid #348A76!important;
-  box-shadow:0 10px 28px rgba(39,91,69,.075)!important;
+  box-shadow:0 12px 30px rgba(39,91,69,.085)!important;
 }
 .welcome-hero:after {
   width:190px;height:190px;right:-92px;bottom:-128px;
@@ -729,55 +729,85 @@ div[data-testid="stExpander"] {
   box-shadow:0 0 0 19px rgba(53,135,117,.035),0 0 0 42px rgba(53,135,117,.025)!important;
 }
 .welcome-hero .hero-kicker {
-  display:inline-block;
-  padding:6px 10px;
-  border-radius:6px;
-  color:#286F63!important;
-  background:#D9ECE3;
-  letter-spacing:1.45px;
+  display:flex;align-items:center;flex-wrap:wrap;gap:8px;
+  width:max-content;max-width:100%;
+  padding:6px 10px;border-radius:7px;
+  color:#286F63!important;background:#D9ECE3;
+  letter-spacing:1.35px;font-size:10px;font-weight:850;
+}
+.kicker-mark {
+  color:#FFFFFF;background:#287C6D;border-radius:4px;
+  padding:3px 6px;letter-spacing:1px;font-size:10px;
+}
+.beta-mark {
+  color:#5C6687;background:#E7E8F2;border-radius:4px;
+  padding:3px 6px;letter-spacing:.7px;font-size:9px;
 }
 .welcome-hero .hero-title {
-  max-width:900px;
-  margin:13px 0 8px;
-  font-size:clamp(29px,3.6vw,41px);
-  letter-spacing:-1.15px;
+  max-width:950px;margin:15px 0 9px;
+  font-size:clamp(32px,4.1vw,47px);
+  letter-spacing:-1.3px;line-height:1.12!important;
+}
+.headline-question { color:#234D44!important; }
+.headline-action {
+  color:#157568!important;
+  background:linear-gradient(transparent 65%,#BFE4D4 65%);
+  padding:0 .035em;
 }
 .welcome-hero .hero-copy {
-  max-width:880px;
-  font-size:15px;
-  line-height:1.58;
-  color:#4D6860!important;
+  max-width:930px;font-size:17px;line-height:1.62;
+  color:#425F56!important;
 }
-.welcome-steps {
-  display:flex;
-  flex-wrap:wrap;
-  gap:8px;
-  margin-top:17px;
+.welcome-hero .hero-copy strong { color:#244D43!important;font-weight:850; }
+.copy-highlight {
+  color:#14786E!important;font-weight:850;
+  background:#DDEFE7;border-radius:4px;padding:1px 4px;
 }
-.welcome-steps span {
-  display:inline-flex;align-items:center;gap:8px;
-  padding:7px 11px;
-  border:1px solid #CFE2D8;
-  border-radius:9px;
-  background:rgba(255,255,255,.73);
-  color:#315E53;
-  font-size:12px;
-  font-weight:700;
+.welcome-features {
+  display:grid;grid-template-columns:repeat(3,minmax(0,1fr));
+  gap:11px;margin-top:20px;
 }
-.welcome-steps b {
-  color:#237D6C;
-  font-size:10px;
-  letter-spacing:.4px;
+.welcome-feature {
+  min-height:118px;padding:13px 15px 12px;
+  border:1px solid transparent;border-radius:12px;
+  transition:transform .16s ease,box-shadow .16s ease;
 }
+.welcome-feature:hover { transform:translateY(-2px);box-shadow:0 7px 18px rgba(39,81,68,.08); }
+.feature-link { background:#E4F2EA;border-color:#CFE4D7; }
+.feature-message { background:#F0EDF8;border-color:#DED8EE; }
+.feature-file { background:#EAF1F8;border-color:#D5E1EE; }
+.feature-overline {
+  font-size:9px;font-weight:900;letter-spacing:1.05px;
+  color:#678078;margin-bottom:7px;
+}
+.feature-message .feature-overline { color:#756A91; }
+.feature-file .feature-overline { color:#5C7590; }
+.feature-title {
+  font-size:16px;font-weight:850;letter-spacing:-.25px;
+  line-height:1.25;color:#204C42;margin-bottom:6px;
+}
+.feature-message .feature-title { color:#51466F; }
+.feature-file .feature-title { color:#3C5974; }
+.feature-desc {
+  font-size:12px;line-height:1.45;color:#536C63;
+}
+.feature-message .feature-desc { color:#655D79; }
+.feature-file .feature-desc { color:#586E83; }
+.welcome-benefits {
+  display:flex;flex-wrap:wrap;gap:9px 18px;
+  margin-top:14px;padding:10px 13px;
+  background:rgba(255,255,255,.66);
+  border:1px solid #DCE9E2;border-radius:10px;
+}
+.welcome-benefits span {
+  color:#38695B;font-size:12px;font-weight:750;
+}
+.welcome-benefits span:first-letter { color:#328B68; }
 .welcome-note {
-  margin-top:14px;
-  padding:9px 12px;
-  border-left:3px solid #8B9CB7;
-  border-radius:0 8px 8px 0;
-  background:rgba(237,242,248,.82);
-  color:#54677A;
-  font-size:12px;
-  line-height:1.5;
+  margin-top:13px;padding:9px 12px;
+  border-left:3px solid #8B9CB7;border-radius:0 8px 8px 0;
+  background:rgba(237,242,248,.86);color:#54677A;
+  font-size:12px;line-height:1.5;
 }
 .welcome-note b { color:#405A73; }
 
@@ -857,8 +887,11 @@ div[data-testid="stExpander"] { margin-bottom:10px!important; }
 .welcome-hero .hero-title { line-height:1.14!important; }
 @media (max-width:700px) {
   .welcome-hero { padding:21px 18px!important; }
-  .welcome-steps { gap:6px; }
-  .welcome-steps span { font-size:11px;padding:6px 9px; }
+  .welcome-features { grid-template-columns:1fr;gap:8px;margin-top:15px; }
+  .welcome-feature { min-height:auto;padding:11px 13px; }
+  .welcome-hero .hero-copy { font-size:15px; }
+  .welcome-benefits { gap:7px 12px; }
+  .welcome-benefits span { font-size:11px; }
   .welcome-note { font-size:11px; }
 }
 </style>
@@ -980,13 +1013,16 @@ if not rate_limit_configured(daily_limit_settings) and not owner_unlimited:
 if not owner_unlimited and not st.session_state.get("gtr_beta_notice_accepted", False):
     show_brand_lockup(size=84)
     st.markdown(
-        '<div class="hero-wrap welcome-hero"><div class="hero-kicker">YOUR ONLINE-SAFETY COMPANION · PUBLIC BETA</div>'
-        '<div class="hero-title">Pause. Check. Move forward with confidence.</div>'
-        '<div class="hero-copy">A message or link that feels suspicious can make anyone hesitate. GTR helps you review common warning signs and understand sensible next steps—in clear, everyday language.</div>'
-        '<div class="welcome-steps">'
-        '<span><b>01</b> Check a link</span><span><b>02</b> Review a message</span><span><b>03</b> Understand a file</span>'
+        '<div class="hero-wrap welcome-hero"><div class="hero-kicker"><span class="kicker-mark">GTR</span> ONLINE SAFETY, MADE SIMPLE <span class="beta-mark">PUBLIC BETA</span></div>'
+        '<div class="hero-title"><span class="headline-question">Not sure about that link?</span><br><span class="headline-action">Pause before you click.</span></div>'
+        '<div class="hero-copy"><strong>It is okay to be cautious.</strong> GTR helps you review suspicious <span class="copy-highlight">links</span>, <span class="copy-highlight">messages</span> and <span class="copy-highlight">files</span>, spot common warning signs and understand a practical next step—in everyday language.</div>'
+        '<div class="welcome-features">'
+        '<div class="welcome-feature feature-link"><div class="feature-overline">01 · WEBSITE OR LINK</div><div class="feature-title">Check before opening</div><div class="feature-desc">Review available threat reports about a website or web address.</div></div>'
+        '<div class="welcome-feature feature-message"><div class="feature-overline">02 · SMS, WHATSAPP OR EMAIL</div><div class="feature-title">Review before replying</div><div class="feature-desc">Look for pressure, unusual payment requests and suspicious links.</div></div>'
+        '<div class="welcome-feature feature-file"><div class="feature-overline">03 · FILE OR ATTACHMENT</div><div class="feature-title">Check before trusting</div><div class="feature-desc">Look up known file-threat records without running the file.</div></div>'
         '</div>'
-        '<div class="welcome-note"><b>A careful first check, not a guarantee.</b> GTR is in early beta. Results may be incomplete or wrong, and no warning does not prove something is safe.</div>'
+        '<div class="welcome-benefits"><span>✓ Clear explanations</span><span>✓ Practical next steps</span><span>✓ Made for everyday users</span></div>'
+        '<div class="welcome-note"><b>Helpful guidance, not a safety guarantee.</b> GTR is in early beta. Results may be incomplete or wrong; no warning does not prove something is safe.</div>'
         '</div>',
         unsafe_allow_html=True,
     )
