@@ -894,6 +894,235 @@ div[data-testid="stExpander"] { margin-bottom:10px!important; }
   .welcome-benefits span { font-size:11px; }
   .welcome-note { font-size:11px; }
 }
+
+/* GTR readability pass — stronger text contrast, consistent type scale and visible actions. */
+:root {
+  --gtr-ink:#263D36;
+  --gtr-body:#354F47;
+  --gtr-secondary:#4B625A;
+  --gtr-muted-strong:#52675F;
+  --gtr-brand:#12685F;
+}
+html, body, .stApp, .stApp * {
+  font-family:Inter,"Segoe UI",Roboto,Arial,sans-serif;
+}
+.stApp {
+  color:var(--gtr-ink)!important;
+  font-size:16px!important;
+  -webkit-font-smoothing:antialiased;
+  text-rendering:optimizeLegibility;
+}
+/* Standard body copy: dark enough to read without making the page feel harsh. */
+.stApp [data-testid="stMarkdownContainer"] p,
+.stApp [data-testid="stMarkdownContainer"] li,
+.stApp [data-testid="stMarkdownContainer"] blockquote,
+.stApp [data-testid="stText"] p,
+.stApp .stMarkdown p {
+  color:var(--gtr-body)!important;
+  font-size:16px!important;
+  line-height:1.62!important;
+  font-weight:450;
+}
+.stApp [data-testid="stCaptionContainer"],
+.stApp [data-testid="stCaptionContainer"] *,
+.stApp small,
+.stApp .stCaption {
+  color:var(--gtr-muted-strong)!important;
+  font-size:14px!important;
+  line-height:1.5!important;
+  font-weight:500!important;
+  opacity:1!important;
+}
+.stApp [data-testid="stWidgetLabel"],
+.stApp [data-testid="stWidgetLabel"] *,
+.stApp [data-testid="stMarkdownContainer"] strong,
+.stApp b,
+.stApp strong {
+  color:#263F37!important;
+}
+.stApp h1 { color:#183F37!important;font-size:2.35rem!important;line-height:1.18!important;font-weight:780!important; }
+.stApp h2 { color:#1D493F!important;font-size:1.75rem!important;line-height:1.24!important;font-weight:760!important; }
+.stApp h3 { color:#244E43!important;font-size:1.35rem!important;line-height:1.3!important;font-weight:740!important; }
+.stApp h4,.stApp h5,.stApp h6 { color:#31584D!important;font-weight:720!important; }
+.stApp label,.stApp [data-testid="stWidgetLabel"] p {
+  color:#354F47!important;
+  font-size:14.5px!important;
+  line-height:1.5!important;
+  font-weight:600!important;
+  opacity:1!important;
+}
+.stApp [data-testid="stMarkdownContainer"] a,
+.stApp a {
+  color:#12685F!important;
+  text-decoration-color:#76A99A;
+  text-underline-offset:2px;
+  font-weight:650;
+}
+.stApp [data-testid="stMarkdownContainer"] a:hover,
+.stApp a:hover { color:#0C514A!important; }
+
+/* Button labels must remain high contrast inside Streamlit's nested button markup. */
+.stApp div[data-testid="stButton"] > button,
+.stApp div[data-testid="stFormSubmitButton"] > button,
+.stApp div[data-testid="stDownloadButton"] > button,
+.stApp button[data-testid="stBaseButton-primary"],
+.stApp button[data-testid="stBaseButton-secondary"],
+.stApp [data-testid="stLinkButton"] a {
+  min-height:46px!important;
+  border-radius:11px!important;
+  font-size:15px!important;
+  line-height:1.3!important;
+  font-weight:750!important;
+  letter-spacing:.05px!important;
+  opacity:1!important;
+  text-shadow:none!important;
+}
+.stApp div[data-testid="stButton"] > button[kind="primary"],
+.stApp div[data-testid="stFormSubmitButton"] > button[kind="primary"],
+.stApp div[data-testid="stDownloadButton"] > button[kind="primary"],
+.stApp button[data-testid="stBaseButton-primary"],
+.stApp [data-testid="stLinkButton"] a {
+  background:#12685F!important;
+  background-image:none!important;
+  border:1px solid #0F5B53!important;
+  color:#FFFFFF!important;
+  box-shadow:0 5px 14px rgba(18,104,95,.16)!important;
+}
+.stApp div[data-testid="stButton"] > button[kind="primary"] *,
+.stApp div[data-testid="stFormSubmitButton"] > button[kind="primary"] *,
+.stApp div[data-testid="stDownloadButton"] > button[kind="primary"] *,
+.stApp button[data-testid="stBaseButton-primary"] *,
+.stApp [data-testid="stLinkButton"] a * {
+  color:#FFFFFF!important;
+  opacity:1!important;
+}
+.stApp div[data-testid="stButton"] > button[kind="primary"]:hover,
+.stApp div[data-testid="stFormSubmitButton"] > button[kind="primary"]:hover,
+.stApp button[data-testid="stBaseButton-primary"]:hover,
+.stApp [data-testid="stLinkButton"] a:hover {
+  background:#0D564E!important;
+  border-color:#0B4D46!important;
+  color:#FFFFFF!important;
+  transform:translateY(-1px);
+  box-shadow:0 8px 18px rgba(18,104,95,.20)!important;
+}
+.stApp div[data-testid="stButton"] > button:not([kind="primary"]),
+.stApp div[data-testid="stFormSubmitButton"] > button:not([kind="primary"]),
+.stApp div[data-testid="stDownloadButton"] > button:not([kind="primary"]),
+.stApp button[data-testid="stBaseButton-secondary"] {
+  background:#FFFFFF!important;
+  background-image:none!important;
+  border:1px solid #B8CDC3!important;
+  color:#294B40!important;
+}
+.stApp div[data-testid="stButton"] > button:not([kind="primary"]) *,
+.stApp div[data-testid="stFormSubmitButton"] > button:not([kind="primary"]) *,
+.stApp div[data-testid="stDownloadButton"] > button:not([kind="primary"]) *,
+.stApp button[data-testid="stBaseButton-secondary"] * {
+  color:#294B40!important;
+  opacity:1!important;
+}
+.stApp div[data-testid="stButton"] > button:disabled,
+.stApp div[data-testid="stFormSubmitButton"] > button:disabled,
+.stApp button[data-testid^="stBaseButton-"]:disabled {
+  background:#E4ECE8!important;
+  border-color:#CFDCD5!important;
+  color:#596B64!important;
+  opacity:1!important;
+  box-shadow:none!important;
+}
+.stApp div[data-testid="stButton"] > button:disabled *,
+.stApp div[data-testid="stFormSubmitButton"] > button:disabled * {
+  color:#596B64!important;
+  opacity:1!important;
+}
+
+/* Sidebar text and navigation labels are readable at normal zoom. */
+[data-testid="stSidebar"] [data-testid="stMarkdownContainer"] p,
+[data-testid="stSidebar"] [data-testid="stCaptionContainer"],
+[data-testid="stSidebar"] [data-testid="stCaptionContainer"] *,
+[data-testid="stSidebar"] [data-testid="stRadio"] label {
+  color:#3F5A50!important;
+  font-size:14px!important;
+  line-height:1.5!important;
+  font-weight:550!important;
+  opacity:1!important;
+}
+[data-testid="stSidebar"] [data-testid="stRadio"] > label {
+  color:#47665A!important;
+  font-size:11px!important;
+  font-weight:850!important;
+  letter-spacing:1.6px!important;
+}
+
+/* Home-page cards: headings and descriptions have a stronger visual hierarchy. */
+.stApp [data-testid="stVerticalBlockBorderWrapper"] p {
+  color:#3D554C!important;
+  font-size:15px!important;
+  line-height:1.55!important;
+}
+.stApp [data-testid="stVerticalBlockBorderWrapper"] strong,
+.stApp [data-testid="stVerticalBlockBorderWrapper"] b {
+  color:#24483D!important;
+  font-weight:750!important;
+}
+.stApp .hero-copy { color:#3E5B51!important;font-size:17px!important;line-height:1.65!important; }
+.stApp .hero-kicker { color:#226E61!important;font-size:11px!important;font-weight:850!important; }
+.stApp .section-copy { color:#4B625A!important;font-size:14px!important; }
+.stApp .gtr-card-label { color:#526B61!important;font-size:12px!important; }
+.stApp .gtr-card-foot { color:#4B625A!important;font-size:13px!important;line-height:1.5!important; }
+.stApp .gtr-muted { color:#4B625A!important; }
+
+/* Welcome screen feature cards: readable small copy and confident headings. */
+.welcome-feature .feature-overline { color:#4C665C!important;font-size:10px!important; }
+.welcome-feature .feature-title { font-size:17px!important;font-weight:800!important; }
+.welcome-feature .feature-desc { color:#40584F!important;font-size:13.5px!important;line-height:1.5!important; }
+.welcome-benefits span { color:#2F5F50!important;font-size:13px!important;font-weight:750!important; }
+.welcome-note { color:#41596B!important;font-size:13px!important;line-height:1.55!important; }
+.welcome-note b { color:#314E65!important; }
+.welcome-hero .hero-copy { color:#354F47!important;font-size:18px!important;line-height:1.62!important; }
+.headline-question { color:#1F493F!important; }
+.headline-action { color:#0F685D!important; }
+
+/* Controls, notices and tables: keep supporting text legible, not washed out. */
+.stApp [data-testid="stExpander"] summary,
+.stApp [data-testid="stExpander"] summary *,
+.stApp [data-testid="stExpander"] [data-testid="stMarkdownContainer"] li {
+  color:#3E5860!important;
+  font-size:14px!important;
+  line-height:1.55!important;
+}
+.stApp [data-testid="stAlert"] p,
+.stApp [data-testid="stAlert"] span {
+  color:inherit!important;
+  font-size:14px!important;
+  font-weight:550!important;
+  opacity:1!important;
+}
+.stApp [data-testid="stDataFrame"],
+.stApp [data-testid="stTable"] { color:#263D36!important; }
+.stApp [data-testid="stDataFrame"] *,
+.stApp [data-testid="stTable"] * { color:#30483F!important; }
+.stApp [data-testid="stTextInput"] input,
+.stApp [data-testid="stTextArea"] textarea,
+.stApp [data-testid="stNumberInput"] input,
+.stApp [data-testid="stSelectbox"] input {
+  color:#263D36!important;
+  font-size:15px!important;
+}
+.stApp [data-testid="stTextInput"] input::placeholder,
+.stApp [data-testid="stTextArea"] textarea::placeholder {
+  color:#6A7D75!important;
+  opacity:1!important;
+}
+@media (max-width:700px) {
+  .stApp [data-testid="stMarkdownContainer"] p,
+  .stApp [data-testid="stCaptionContainer"],
+  .stApp [data-testid="stCaptionContainer"] * { font-size:14px!important; }
+  .stApp .welcome-hero .hero-copy { font-size:15.5px!important; }
+  .stApp div[data-testid="stButton"] > button { min-height:48px!important; }
+}
+
 </style>
 """, unsafe_allow_html=True)
 
