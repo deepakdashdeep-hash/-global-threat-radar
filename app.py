@@ -3047,7 +3047,7 @@ elif page == "Report fraud & get help":
         st.markdown("**TRAI — unwanted promotional calls and SMS (spam/UCC)**")
         st.write(
             "For unsolicited commercial or promotional calls/messages, report to your telecom service provider "
-            "by calling or sending an SMS to <b>1909</b>, or use the TRAI DND route. Keep the sender number/header, "
+            "by calling or sending an SMS to 1909, or use the TRAI DND route. Keep the sender number/header, "
             "date and message details. This channel is for spam/UCC reporting; it is not the main channel for money stolen by a scam."
         )
         st.link_button("TRAI — how to complain or report spam", "https://trai.gov.in/complain-or-report-against-ucc", use_container_width=True)
