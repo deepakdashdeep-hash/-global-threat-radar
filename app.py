@@ -3256,12 +3256,12 @@ if page == "Home":
     )
 
     primary_tiles = [
-        ("link", "link", "Check a Link", "Find out whether a website has known warning signs or phishing reports.", "Check Link →"),
-        ("message", "message", "Check a Message", "Review SMS, WhatsApp and email for common scam warning signs.", "Check Message →"),
-        ("file", "file", "Check a File", "Compare files with known threat records without running the file.", "Check File →"),
+        ("link", "link", "Check a Link", "Find out whether a website has known warning signs or phishing reports.", "Check Link →", "Check a link"),
+        ("message", "message", "Check a Message", "Review SMS, WhatsApp and email for common scam warning signs.", "Check Message →", "Check a message"),
+        ("file", "file", "Check a File", "Compare files with known threat records without running the file.", "Check File →", "Check a file"),
     ]
     primary_cols = st.columns(3, gap="medium")
-    for col, (art_key, css_class, title, description, button_label) in zip(primary_cols, primary_tiles):
+    for col, (art_key, css_class, title, description, button_label, target_page) in zip(primary_cols, primary_tiles):
         with col:
             with st.container(border=True):
                 art = dashboard_art_data_uri(art_key)
@@ -3274,7 +3274,7 @@ if page == "Home":
                     unsafe_allow_html=True,
                 )
                 st.button(button_label, type="secondary", use_container_width=False,
-                          on_click=navigate_to, args=(title,),
+                          on_click=navigate_to, args=(target_page,),
                           key="home_glossy_" + art_key)
 
     secondary_tiles = [
