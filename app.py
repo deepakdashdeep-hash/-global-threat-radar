@@ -2030,7 +2030,7 @@ if not st.user.is_logged_in:
             '<div class="gtr-cover-primary-grid">' + "".join(primary_html) + '</div>'
             '<div class="gtr-cover-secondary-grid">' + "".join(secondary_html) + '</div>'
             '<div class="gtr-cover-footline">'
-            '<span>盾 Checks available threat reports</span>'
+            '<span>✓ Checks available threat reports</span>'
             '<span>✦ Plain-language guidance</span>'
             '<span>✓ Built for everyday online safety</span>'
             '</div>',
