@@ -31,6 +31,11 @@ from payment_gateway import (
     create_subscription_link, get_user_subscription_status,
     cancel_user_subscription,
 )
+from international_payment_requests import (
+    InternationalPaymentRequestError, submit_payment_request,
+    get_latest_user_request, list_payment_requests,
+    update_payment_request_status,
+)
 
 load_dotenv()
 st.set_page_config(page_title="GTR | Global Threat Radar", page_icon="🛰️", layout="wide")
@@ -127,6 +132,90 @@ def render_subscription_portal(email, settings, subscription_info=None, locked=F
         "Investigation allowances are still governed by the current GTR usage policy. "
         "Separate Personal and Business usage limits have not yet been implemented."
     )
+
+    st.divider()
+    with st.container(border=True):
+        st.markdown("### Outside India? Request payment instructions")
+        st.write(
+            "Tell us your country and preferred plan. The GTR team will review your request "
+            "and contact your verified Google email with any currently available payment options."
+        )
+        st.caption(
+            "This is an enquiry only. No payment is taken and no subscription or paid access is activated. "
+            "Never enter card numbers, CVV, bank details, passwords or OTPs in this form."
+        )
+        request_service_ready = True
+        latest_request = None
+        try:
+            latest_request = get_latest_user_request(settings, email)
+        except InternationalPaymentRequestError:
+            request_service_ready = False
+            st.warning(
+                "International payment requests are being set up. Please check back shortly."
+            )
+
+        if request_service_ready and latest_request:
+            request_status_labels = {
+                "new": "Received — awaiting review",
+                "payment_details_sent": "Payment instructions sent — check your email",
+                "paid": "Payment marked as received — GTR access is not automatically changed",
+                "closed": "Request closed",
+            }
+            st.info(
+                "Your latest request: "
+                + request_status_labels.get(latest_request.get("status"), "Status updated")
+                + " · "
+                + str(latest_request.get("plan_key", "")).title()
+                + " plan"
+            )
+
+        if request_service_ready and not (
+            latest_request and latest_request.get("status") in ("new", "payment_details_sent")
+        ):
+            with st.form("gtr_international_payment_request_form"):
+                st.caption("Your verified GTR email: " + str(email))
+                country = st.text_input(
+                    "Country / region",
+                    placeholder="e.g. United States, United Kingdom, UAE",
+                    max_chars=100,
+                )
+                international_plan = st.selectbox(
+                    "Which plan are you interested in?",
+                    options=["personal", "business"],
+                    format_func=lambda key: "GTR Personal" if key == "personal" else "GTR Business",
+                    key="gtr_international_plan",
+                )
+                request_note = st.text_area(
+                    "Optional note",
+                    placeholder="Optional: tell us if you need an invoice or have a billing question. Do not enter payment details.",
+                    max_chars=400,
+                    height=85,
+                )
+                request_ack = st.checkbox(
+                    "I understand this is an enquiry only. No payment will be taken and no access is activated by submitting it.",
+                    key="gtr_international_request_ack",
+                )
+                request_submit = st.form_submit_button(
+                    "Request international payment details",
+                    type="primary",
+                    use_container_width=True,
+                    disabled=not request_ack,
+                )
+            if request_submit:
+                try:
+                    request_row = submit_payment_request(
+                        settings, email, country, international_plan, request_note
+                    )
+                    if request_row.get("already_pending"):
+                        st.info("You already have a pending enquiry for this plan. The GTR team will review it.")
+                    else:
+                        st.success(
+                            "Your request has been received. The GTR team will review it and contact "
+                            "your verified Google email. Reference: "
+                            + str(request_row.get("id", ""))[:8].upper()
+                        )
+                except InternationalPaymentRequestError as exc:
+                    st.error(str(exc))
 
     configured, missing = payment_configuration_status(settings)
     if not configured:
@@ -2086,6 +2175,71 @@ elif page == "Plans & billing":
 elif page == "Owner Control Centre" and access_role == "owner":
     st.markdown('<div class="hero-kicker">GTR / OWNER TOOLS</div><div class="hero-title">Owner Control Centre</div>', unsafe_allow_html=True)
     st.success("You are signed in with the designated owner account. Your investigations are unlimited.")
+    st.markdown("### International payment enquiries")
+    st.caption(
+        "Review customer requests, contact them manually, and update the enquiry status. "
+        "Changing a status does not create a payment or unlock paid features."
+    )
+    try:
+        international_requests = list_payment_requests(st.secrets, limit=50)
+        if not international_requests:
+            st.info("No international payment enquiries have been submitted yet.")
+        else:
+            st.metric("Recent enquiries", len(international_requests))
+            status_labels = {
+                "new": "New — needs review",
+                "payment_details_sent": "Payment details sent",
+                "paid": "Payment received (manually verified)",
+                "closed": "Closed",
+            }
+            for request_row in international_requests:
+                request_id = str(request_row.get("id") or "")
+                customer_email = str(request_row.get("user_email") or "")
+                plan_label = "GTR Personal" if request_row.get("plan_key") == "personal" else "GTR Business"
+                current_status = str(request_row.get("status") or "new")
+                heading = (
+                    customer_email + " · " + str(request_row.get("country") or "Country not supplied")
+                    + " · " + plan_label + " · " + status_labels.get(current_status, current_status)
+                )
+                with st.expander(heading):
+                    st.write("**Customer email:** " + customer_email)
+                    st.write("**Country / region:** " + str(request_row.get("country") or "Not supplied"))
+                    st.write("**Requested plan:** " + plan_label)
+                    st.write("**Submitted:** " + str(request_row.get("created_at") or "Not supplied"))
+                    if request_row.get("note"):
+                        st.write("**Customer note:** " + str(request_row.get("note")))
+                    new_status = st.selectbox(
+                        "Enquiry status",
+                        options=["new", "payment_details_sent", "paid", "closed"],
+                        index=["new", "payment_details_sent", "paid", "closed"].index(
+                            current_status if current_status in ("new", "payment_details_sent", "paid", "closed") else "new"
+                        ),
+                        format_func=lambda value: status_labels[value],
+                        key="gtr_intl_status_" + request_id,
+                    )
+                    if st.button(
+                        "Save enquiry status",
+                        key="gtr_intl_save_" + request_id,
+                        use_container_width=True,
+                    ):
+                        try:
+                            if update_payment_request_status(st.secrets, request_id, new_status):
+                                st.success("Enquiry status updated.")
+                                st.rerun()
+                            else:
+                                st.error("GTR could not confirm the status update.")
+                        except InternationalPaymentRequestError as exc:
+                            st.error(str(exc))
+                    st.caption(
+                        "To send details, email the customer at the address above. Mark 'Payment received' "
+                        "only after checking your bank/payment provider. This enquiry status does not grant access."
+                    )
+    except InternationalPaymentRequestError:
+        st.warning(
+            "The international enquiry inbox is not available yet. Run "
+            "database/international_payment_requests.sql in the GTR India Supabase project."
+        )
+    st.divider()
     st.markdown("### Threat email alerts")
     if email_alerts_configured(alert_settings):
         st.success("Automatic red-threat email alerts are configured.")
@@ -2176,6 +2330,7 @@ elif page == "Privacy & safe use":
         "- **Google sign-in:** your verified Google email is used to identify your account. GTR does not receive or store your Google password.\n"
         "- **Daily allowance:** Supabase stores your email, the India calendar date and reservation/completion metadata so one account cannot repeatedly use the free daily allowance.\n"
         "- **Subscriptions:** if you purchase a GTR plan, Supabase stores your verified Google email, plan, Razorpay subscription ID/status and billing-cycle metadata. Razorpay processes payment details; GTR does not receive or store your card number or CVV.\n"
+        "- **International payment enquiries:** if you submit a request, Supabase stores your verified Google email, country/region, requested plan, optional note, enquiry status and timestamps so the GTR operator can respond. Do not enter card or bank details, passwords or OTPs.\n"
         "- **Website and IP checks:** the address or IP you enter may be sent to relevant external security-information providers. Provider terms and retention practices also apply.\n"
         "- **File checks:** a selected file is temporarily processed by the GTR app server to calculate MD5, SHA-1 and SHA-256 hashes. The file contents are not sent to hash reputation providers and are not executed. The hashes are sent to the providers used for the lookup.\n"
         "- **Message checks:** pasted SMS, WhatsApp or email text is reviewed by GTR's simple warning-sign checker. It is not forwarded to the threat-intelligence providers. Do not paste OTPs, passwords, PINs or banking details.\n"
@@ -2183,7 +2338,7 @@ elif page == "Privacy & safe use":
         "- **Session information:** recent checks and watchlists are held in the current session and are not a permanent case history."
     )
     st.markdown("### Third-party services")
-    st.write("GTR uses Google for sign-in, Streamlit for hosting, Supabase for daily quota and subscription records, Razorpay for recurring subscription payments, and external security-information providers such as VirusTotal, Abuse.ch services, AbuseIPDB, Cloudflare DNS and (when configured and separately requested) urlscan.io. Their own privacy notices, security practices and retention rules apply.")
+    st.write("GTR uses Google for sign-in, Streamlit for hosting, Supabase for daily quota, subscription records and international payment enquiries, Razorpay for recurring subscription payments, and external security-information providers such as VirusTotal, Abuse.ch services, AbuseIPDB, Cloudflare DNS and (when configured and separately requested) urlscan.io. Their own privacy notices, security practices and retention rules apply.")
     st.markdown("### Retention and privacy requests")
     st.write("GTR's current public-beta database keeps daily quota records (account email, date and quota status). GTR does not yet provide self-service account deletion or a published fixed retention schedule for all platform/provider logs. Session history is temporary. For a privacy, correction or deletion request, contact the GTR operator at the owner email below. Requests may be subject to retention required for security or applicable law.")
     owner_contact = str(gtr_access_settings.get("owner_email") or "").strip()
