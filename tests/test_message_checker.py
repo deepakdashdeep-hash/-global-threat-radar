@@ -16,6 +16,32 @@ class MessageCheckerTests(unittest.TestCase):
         self.assertIn("Shortened web link", names)
         self.assertTrue(result["links"])
 
+    def test_detects_bare_shortened_link(self):
+        result = analyse_message("Please review this link: bit.ly/example123")
+        self.assertIn("bit.ly/example123", result["links"])
+        self.assertIn("Shortened web link", {x["signal"] for x in result["signals"]})
+
+    def test_detects_unexpected_ledger_credit_withdrawal_lure(self):
+        message = (
+            "A/C 1234567890 credited Rs.3,350.00 Ledger Balance Rs.9,029.00 "
+            "can withdraw Rs.8,787.00. Claim: bit.ly/example123 ArhamShares"
+        )
+        result = analyse_message(message)
+        names = {x["signal"] for x in result["signals"]}
+        self.assertIn("Unexpected credit / ledger withdrawal claim", names)
+        self.assertIn("Shortened web link", names)
+        self.assertEqual(result["level"], "High caution")
+        self.assertIn("bit.ly/example123", result["links"])
+        self.assertIn("official app", result["summary"])
+
+    def test_detects_carrier_spam_warning_label(self):
+        result = analyse_message("Airtel Warning: SPAM | Account message")
+        self.assertIn("Message marked SPAM by carrier", {x["signal"] for x in result["signals"]})
+
+    def test_ordinary_credit_sms_without_withdrawal_lure_is_not_flagged_as_financial_lure(self):
+        result = analyse_message("Your account has been credited with Rs. 3,350.00. Available balance Rs. 9,029.00.")
+        self.assertNotIn("Unexpected credit / ledger withdrawal claim", {x["signal"] for x in result["signals"]})
+
     def test_does_not_claim_clean_message_is_safe(self):
         result = analyse_message("Your appointment is confirmed for Tuesday.")
         self.assertEqual(result["level"], "No common warning signs spotted")
