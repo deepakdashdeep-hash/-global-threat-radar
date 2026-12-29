@@ -160,15 +160,18 @@ def analyse_message(message):
             amount = float(raw_number)
         except ValueError:
             continue
-        context = text[max(0, match.start() - 48):match.start()].lower()
-        if re.search(r"credited|credit", context):
-            label = "Claimed credit"
-        elif re.search(r"ledger\s+balance", context):
-            label = "Stated ledger balance"
-        elif re.search(r"withdraw", context):
-            label = "Stated withdrawable amount"
-        else:
-            label = "Other stated amount"
+        context = text[max(0, match.start() - 72):match.start()].lower()
+        label_markers = [
+            (r"credited|credit", "Claimed credit"),
+            (r"ledger\s+balance", "Stated ledger balance"),
+            (r"withdraw", "Stated withdrawable amount"),
+        ]
+        nearest_marker = None
+        for marker_pattern, marker_label in label_markers:
+            for marker_match in re.finditer(marker_pattern, context):
+                if nearest_marker is None or marker_match.end() > nearest_marker[0]:
+                    nearest_marker = (marker_match.end(), marker_label)
+        label = nearest_marker[1] if nearest_marker else "Other stated amount"
         financial_values.append({
             "label": label,
             "amount": amount,
