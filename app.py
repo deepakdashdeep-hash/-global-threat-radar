@@ -261,6 +261,22 @@ def dashboard_illustration(name):
     """Return a trusted, local SVG illustration for one dashboard tile."""
     return DASHBOARD_ILLUSTRATIONS.get(name, "")
 
+
+@st.cache_data(show_spinner=False)
+def dashboard_art_data_uri(name):
+    """Return local GTR card artwork as a data URI."""
+    import base64
+    from pathlib import Path
+
+    allowed = {"link", "message", "file", "help", "history", "plans", "tools"}
+    if name not in allowed:
+        return ""
+    path = Path(__file__).resolve().parent / "assets" / "gtr" / f"gtr_{name}.webp"
+    try:
+        return "data:image/webp;base64," + base64.b64encode(path.read_bytes()).decode("ascii")
+    except OSError:
+        return ""
+
 def lookup_message_link_locations(links):
     """Resolve up to two message link hosts and check up to two public IPs per host.
 
@@ -1944,6 +1960,66 @@ div[data-testid="stVerticalBlockBorderWrapper"]:has(.gtr-login-panel) button[kin
   .gtr-login-title { font-size:24px; }
 }
 
+
+/* Full-width GTR dashboard home: hide the side rail only on Home. */
+.gtr-home-page .block-container {max-width:1660px!important;width:100%!important;padding:12px 28px 24px!important;}
+.gtr-home-page [data-testid="stHeader"] {background:rgba(255,255,255,.78)!important;}
+.gtr-home-topbar {display:grid;grid-template-columns:minmax(330px,1.15fr) minmax(180px,.9fr) minmax(220px,.8fr);gap:16px;align-items:center;padding:8px 4px 12px;margin-bottom:6px;border-bottom:1px solid #E7EAED;}
+.gtr-home-ribbon {height:72px;display:flex;align-items:center;overflow:hidden;}
+.gtr-home-ribbon svg {width:100%;height:70px;filter:drop-shadow(0 3px 4px rgba(47,73,93,.06));}
+.gtr-home-account {display:flex;align-items:center;justify-content:flex-end;gap:10px;color:#17324E;min-width:0;}
+.gtr-home-account-avatar {width:38px;height:38px;flex:0 0 38px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:linear-gradient(145deg,#E9F2F8,#D8E6F1);border:1px solid #C8D8E5;color:#234F72;font-size:17px;font-weight:950;}
+.gtr-home-account-copy {min-width:0;display:flex;flex-direction:column;gap:2px;}
+.gtr-home-account-copy strong {font-size:13px;line-height:1.2;color:#183452;}
+.gtr-home-account-copy span {font-size:10px;color:#637486;overflow-wrap:anywhere;}
+.gtr-home-hero {position:relative;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:20px;align-items:center;margin:8px 0 17px;padding:8px 4px 10px;}
+.gtr-home-headline {color:#112C4F;font-size:clamp(31px,3.2vw,48px);font-weight:950;letter-spacing:-1.6px;line-height:1.08;margin:0 0 8px;}
+.gtr-home-headline .saffron {color:#E65F18;}
+.gtr-home-headline .green {color:#138044;}
+.gtr-home-subtitle {color:#263F5A;font-size:17px;font-weight:600;line-height:1.45;}
+.gtr-home-trust {white-space:nowrap;display:inline-flex;align-items:center;gap:9px;padding:11px 15px;border-radius:999px;border:1.5px solid #299B64;background:linear-gradient(90deg,#FFFFFF,#F4FAF6);color:#142F4B;font-size:14px;font-weight:900;box-shadow:0 4px 12px rgba(27,93,66,.06);}
+.gtr-home-trust .dot-saffron {color:#E7832A;}
+.gtr-home-trust .dot-green {color:#27924D;}
+.gtr-home-primary-card {position:relative;isolation:isolate;overflow:hidden;display:flex;flex-direction:column;justify-content:center;height:302px;padding:20px 18px 62px;border-radius:20px;border:1px solid rgba(31,55,77,.12);box-shadow:0 9px 22px rgba(27,46,65,.13);}
+.gtr-home-primary-card .card-art {position:absolute;z-index:-1;right:0;top:0;width:66%;height:100%;object-fit:cover;object-position:center;filter:saturate(1.04) contrast(1.02);}
+.gtr-home-primary-card:after {content:"";position:absolute;z-index:-1;inset:0;background:linear-gradient(90deg,rgba(0,0,0,.10) 0%,rgba(0,0,0,.02) 48%,transparent 75%);pointer-events:none;}
+.gtr-home-primary-card.link {background:linear-gradient(115deg,#F05A13,#FF9A22);}
+.gtr-home-primary-card.message {background:linear-gradient(115deg,#075EAE,#1499E8);}
+.gtr-home-primary-card.file {background:linear-gradient(115deg,#08753C,#10A64C);}
+.gtr-home-card-content {position:relative;z-index:2;width:57%;max-width:255px;}
+.gtr-home-card-icon {font-size:27px;line-height:1;margin-bottom:10px;color:#FFFFFF;text-shadow:0 2px 4px rgba(0,0,0,.13);}
+.gtr-home-card-title {color:#FFFFFF;font-size:clamp(22px,2vw,29px);font-weight:950;line-height:1.06;letter-spacing:-.6px;margin-bottom:10px;text-shadow:0 2px 4px rgba(0,0,0,.16);}
+.gtr-home-card-description {color:rgba(255,255,255,.98);font-size:14px;line-height:1.42;font-weight:650;max-width:215px;text-shadow:0 1px 3px rgba(0,0,0,.15);}
+.gtr-home-secondary-card {position:relative;isolation:isolate;overflow:hidden;min-height:176px;height:176px;padding:17px 13px 52px;border-radius:19px;border:1px solid rgba(31,55,77,.09);box-shadow:0 7px 17px rgba(30,50,70,.09);}
+.gtr-home-secondary-card .small-art {position:absolute;z-index:-1;right:3px;top:4px;width:48%;height:92%;object-fit:contain;object-position:center right;filter:drop-shadow(0 7px 7px rgba(34,49,64,.12));}
+.gtr-home-secondary-card.help {background:linear-gradient(120deg,#FFF1EF,#F9D9D8);}
+.gtr-home-secondary-card.history {background:linear-gradient(120deg,#EDF6FD,#DCECFB);}
+.gtr-home-secondary-card.plans {background:linear-gradient(120deg,#FFF7E8,#FCE9C5);}
+.gtr-home-secondary-card.tools {background:linear-gradient(120deg,#F6F0FF,#E9DEFC);}
+.gtr-home-small-content {position:relative;z-index:2;width:64%;max-width:205px;}
+.gtr-home-small-title {font-size:18px;font-weight:950;line-height:1.1;letter-spacing:-.3px;color:#18324D;margin:3px 0 6px;}
+.gtr-home-small-copy {color:#263F54;font-size:12px;line-height:1.35;font-weight:650;}
+.gtr-home-secondary-card.help .gtr-home-small-title {color:#A31F24;}
+.gtr-home-secondary-card.history .gtr-home-small-title {color:#174F86;}
+.gtr-home-secondary-card.plans .gtr-home-small-title {color:#80500D;}
+.gtr-home-secondary-card.tools .gtr-home-small-title {color:#4D2A88;}
+.gtr-home-benefits {display:flex;align-items:center;justify-content:space-around;gap:15px;margin:15px 0 0;padding:13px 10px;border-top:1px solid #E5EBE9;border-bottom:1px solid #E5EBE9;background:linear-gradient(90deg,#F0FAF5 0%,#FFFFFF 35%,#FFF9F0 100%);}
+.gtr-home-benefit {display:flex;align-items:center;gap:10px;min-width:0;color:#183C53;font-size:13px;font-weight:850;line-height:1.2;}
+.gtr-home-benefit .benefit-icon {font-size:26px;color:#168246;}
+.gtr-home-bottom-ribbon {height:13px;margin-top:10px;border-radius:999px;background:linear-gradient(175deg,transparent 0 26%,#EA8A2E 27% 42%,#FFF 43% 58%,#23824B 59% 74%,transparent 75% 100%);opacity:.9;}
+/* Real Streamlit buttons sit visually within the illustrated cards. */
+div[data-testid="stVerticalBlockBorderWrapper"]:has(.gtr-home-primary-card),
+div[data-testid="stVerticalBlockBorderWrapper"]:has(.gtr-home-secondary-card) {padding:0!important;border:0!important;border-radius:20px!important;background:transparent!important;box-shadow:none!important;overflow:visible!important;}
+div[data-testid="stVerticalBlockBorderWrapper"]:has(.gtr-home-primary-card) [data-testid="stButton"],
+div[data-testid="stVerticalBlockBorderWrapper"]:has(.gtr-home-secondary-card) [data-testid="stButton"] {position:relative;z-index:4;margin-top:-58px!important;margin-left:17px!important;margin-bottom:8px!important;width:max-content!important;}
+div[data-testid="stVerticalBlockBorderWrapper"]:has(.gtr-home-primary-card) [data-testid="stButton"] > button,
+div[data-testid="stVerticalBlockBorderWrapper"]:has(.gtr-home-secondary-card) [data-testid="stButton"] > button {width:auto!important;min-width:135px!important;min-height:38px!important;padding:7px 18px!important;border:1px solid rgba(255,255,255,.9)!important;border-radius:999px!important;background:#FFFFFF!important;color:#15344F!important;font-weight:900!important;font-size:13px!important;box-shadow:0 4px 11px rgba(17,41,63,.18)!important;}
+div[data-testid="stVerticalBlockBorderWrapper"]:has(.gtr-home-secondary-card) [data-testid="stButton"] {margin-top:-48px!important;margin-left:10px!important;margin-bottom:7px!important;}
+div[data-testid="stVerticalBlockBorderWrapper"]:has(.gtr-home-secondary-card) [data-testid="stButton"] > button {min-width:112px!important;min-height:32px!important;padding:5px 13px!important;font-size:11px!important;}
+@media(max-width:1100px) {.gtr-home-primary-card{height:275px;padding:16px 13px 57px}.gtr-home-card-content{width:60%}.gtr-home-card-title{font-size:22px}.gtr-home-card-description{font-size:12px}.gtr-home-secondary-card{height:190px;min-height:190px;padding:13px 10px 48px}.gtr-home-small-title{font-size:16px}}
+@media(max-width:820px) {.gtr-home-hero{grid-template-columns:1fr;gap:10px}.gtr-home-primary-grid{grid-template-columns:1fr}.gtr-home-primary-card{height:250px}.gtr-home-secondary-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.gtr-home-benefits{flex-wrap:wrap;justify-content:flex-start}}
+@media(max-width:520px) {.gtr-home-page .block-container{padding-left:10px!important;padding-right:10px!important}.gtr-home-headline{font-size:29px}.gtr-home-subtitle{font-size:14px}.gtr-home-primary-card{height:235px}.gtr-home-secondary-grid{grid-template-columns:1fr 1fr;gap:8px}.gtr-home-secondary-card{height:178px;min-height:178px}.gtr-home-small-title{font-size:14px}.gtr-home-small-copy{font-size:10px}}
+
 </style>
 """, unsafe_allow_html=True)
 
@@ -2923,7 +2999,12 @@ def show_investigation_result(simple_view=False):
     elif score["label"] == "Known exploited vulnerability":
         st.error("KNOWN EXPLOITED VULNERABILITY — CISA lists this CVE as exploited in the wild. Check whether your software and versions are affected and follow vendor remediation guidance.")
     elif score["label"] == "No CISA KEV listing":
-        st.info("NO CISA KEV LISTING FOUND — an EPSS estimate may still be available. This does not prove that the vulnerability is not exploited.")
+        st.info("NO CISA KEV LISTING FOUND — an EPSS estimate may still be available. This does not prove that the vulnerability is not e
+page = st.session_state.get("page", "Home")
+if page == "Home":
+    st.markdown('<style>section[data-testid="stSidebar"]{display:none!important;width:0!important;min-width:0!important;} .main .block-container{max-width:1660px!important;width:100%!important;padding-left:28px!important;padding-right:28px!important;}</style>', unsafe_allow_html=True)
+
+xploited.")
     elif score["label"] == "Family catalogue results":
         st.info("MALWARE FAMILY RECORDS FOUND — these are catalogue samples associated with the family name. This does not mean a file on your device is infected.")
     elif score["label"] == "No match in queried sources":
@@ -3134,112 +3215,104 @@ if page == "More tools":
     }[tool_choice]
 
 if page == "Home":
-    show_brand_lockup(size=88)
-    show_india_masthead(compact=True)
-    st.markdown(
-        """
-        <div class="hero-wrap home-hero">
-          <div class="hero-kicker">GLOBAL THREAT RADAR · MADE IN INDIA</div>
-          <div class="hero-title">Stay alert online.<br><span class="home-headline-accent">Spot warning signs. Take safer next steps.</span></div>
-          <div class="hero-copy">
-            Check suspicious links, messages and files before you act. GTR brings together available
-            threat reports and common phishing warning signs, then explains what the findings mean
-            and what you can do next—in clear, everyday language.
-          </div>
-          <div class="trust-strip">
-            <span class="trust-chip">Check available threat reports</span>
-            <span class="trust-chip">Understand warning signs</span>
-            <span class="trust-chip">Get practical next steps</span>
-          </div>
-        </div>
-        """,
-        unsafe_allow_html=True,
-    )
-    st.write("")
-    st.markdown("### Choose what you want to do")
-    st.caption("Tap a large card to open a tool. Start with a link, message or file—or find help and other account options below.")
+    st.markdown('<div class="gtr-home-page"></div>', unsafe_allow_html=True)
 
-    primary_tiles = [
-        ("link", "WEBSITE OR LINK", "Check a link", "Review an unfamiliar web address before opening it.", "tile-saffron"),
-        ("message", "SMS · WHATSAPP · EMAIL", "Check a message", "Look for pressure, payment requests and suspicious links.", "tile-navy"),
-        ("file", "FILE OR ATTACHMENT", "Check a file", "Look up known file-threat reports without running the file.", "tile-green"),
-    ]
-    tile_cols = st.columns(3, gap="medium")
-    for col, (art_key, eyebrow, heading, description, css_class) in zip(tile_cols, primary_tiles):
-        with col:
-            with st.container(border=True):
-                st.markdown(
-                    f'<div class="gtr-launcher {css_class}">'
-                    f'<div class="launcher-art">{dashboard_illustration(art_key)}</div>'
-                    f'<div class="launcher-eyebrow">{eyebrow}</div>'
-                    f'<div class="launcher-title">{heading}</div>'
-                    f'<div class="launcher-description">{description}</div>'
-                    f'</div>',
-                    unsafe_allow_html=True,
-                )
-                st.button(
-                    heading,
-                    type="primary",
-                    use_container_width=True,
-                    on_click=navigate_to,
-                    args=(heading,),
-                    key="home_tile_" + heading.lower().replace(" ", "_"),
-                )
+    display_name = str(getattr(st.user, "name", "") or google_email.split("@")[0]).strip()
+    initials = "".join(part[:1] for part in display_name.split()[:2]).upper() or "G"
 
-    st.markdown("### More ways to use GTR")
-    st.caption("Get help, review your checks or explore other information.")
-    secondary_tiles = [
-        ("help", "REPORT FRAUD & GET HELP", "Report fraud & get help", "Official Indian helplines and complaint steps.", "tile-help"),
-        ("history", "YOUR RECENT CHECKS", "My checks", "Return to your recent investigations.", "tile-history"),
-        ("plans", "ACCOUNT & PLANS", "Plans & billing", "View your account and available plans.", "tile-plans"),
-        ("tools", "MORE TOOLS & INFO", "More tools", "Explore research tools, sources and GTR information.", "tile-more"),
-    ]
-    secondary_cols = st.columns(4, gap="small")
-    for col, (art_key, eyebrow, heading, description, css_class) in zip(secondary_cols, secondary_tiles):
-        with col:
-            with st.container(border=True):
-                st.markdown(
-                    f'<div class="gtr-launcher gtr-launcher-small {css_class}">'
-                    f'<div class="launcher-art">{dashboard_illustration(art_key)}</div>'
-                    f'<div class="launcher-eyebrow">{eyebrow}</div>'
-                    f'<div class="launcher-title">{heading}</div>'
-                    f'<div class="launcher-description">{description}</div>'
-                    f'</div>',
-                    unsafe_allow_html=True,
-                )
-                st.button(
-                    "Open",
-                    use_container_width=True,
-                    on_click=navigate_to,
-                    args=(heading,),
-                    key="home_tile_secondary_" + heading.lower().replace(" ", "_"),
-                )
-
-    if access_role == "owner":
-        with st.container(border=True):
+    top_left, top_ribbon, top_account = st.columns([3.1, 2.0, 2.1], gap="small", vertical_alignment="center")
+    with top_left:
+        show_brand_lockup(size=70)
+    with top_ribbon:
+        st.markdown(
+            """<div class="gtr-home-ribbon"><svg viewBox="0 0 540 82" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Indian tricolour ribbon">
+            <path d="M0 48 C100 2 182 76 290 28 S435 4 540 18" fill="none" stroke="#F28A25" stroke-width="13" stroke-linecap="round"/>
+            <path d="M0 60 C100 14 182 88 290 40 S435 16 540 30" fill="none" stroke="#FFFFFF" stroke-width="10" stroke-linecap="round"/>
+            <path d="M0 72 C100 26 182 100 290 52 S435 28 540 42" fill="none" stroke="#25834C" stroke-width="9" stroke-linecap="round"/>
+            </svg></div>""",
+            unsafe_allow_html=True,
+        )
+    with top_account:
+        account_info, account_action = st.columns([2.7, 1], gap="small", vertical_alignment="center")
+        with account_info:
             st.markdown(
-                '<div class="gtr-launcher tile-owner"><div class="launcher-art">' + dashboard_illustration("owner") + '</div>'
-                '<div class="launcher-eyebrow">ADMINISTRATION</div>'
-                '<div class="launcher-title">Owner Control Centre</div>'
-                '<div class="launcher-description">Manage GTR beta operations and customer enquiries.</div></div>',
+                f'<div class="gtr-home-account"><div class="gtr-home-account-avatar">{html_text(initials)}</div>'
+                f'<div class="gtr-home-account-copy"><strong>{html_text(display_name)}</strong>'
+                f'<span>{html_text(google_email)}</span></div></div>',
                 unsafe_allow_html=True,
             )
-            st.button(
-                "Open Owner Control Centre",
-                use_container_width=True,
-                on_click=navigate_to,
-                args=("Owner Control Centre",),
-                key="home_tile_owner_control",
-            )
+        with account_action:
+            st.button("Sign out", on_click=st.logout, key="home_header_signout")
 
-    st.write("")
-    with st.expander("A few important safety tips"):
-        st.markdown("""
-        - Never share an OTP, UPI PIN, card PIN, CVV or bank password.
-        - Do not install an app or allow screen sharing because a stranger asks you to.
-        - When in doubt, contact the organisation using its official app or website.
-        """)
-    st.caption("GTR checks available information for warning signs. A result with no warning found does not mean something is guaranteed safe.")
+    st.markdown(
+        """<div class="gtr-home-hero">
+        <div><div class="gtr-home-headline">Stay Safe Online.
+        <span class="saffron">Spot Scams.</span> <span class="green">Stop Fraud.</span></div>
+        <div class="gtr-home-subtitle">Check suspicious links, messages and files, get clear risk results and know what to do next.</div></div>
+        <div class="gtr-home-trust"><span>🛡️ Trusted</span><span class="dot-saffron">●</span>
+        <span>Simple</span><span class="dot-green">●</span><span>India-focused</span></div>
+        </div>""",
+        unsafe_allow_html=True,
+    )
+
+    primary_tiles = [
+        ("link", "link", "Check a Link", "Find out whether a website has known warning signs or phishing reports.", "Check Link →"),
+        ("message", "message", "Check a Message", "Review SMS, WhatsApp and email for common scam warning signs.", "Check Message →"),
+        ("file", "file", "Check a File", "Compare files with known threat records without running the file.", "Check File →"),
+    ]
+    primary_cols = st.columns(3, gap="medium")
+    for col, (art_key, css_class, title, description, button_label) in zip(primary_cols, primary_tiles):
+        with col:
+            with st.container(border=True):
+                art = dashboard_art_data_uri(art_key)
+                icon = "↗" if art_key == "link" else "☏" if art_key == "message" else "▤"
+                st.markdown(
+                    f'<div class="gtr-home-primary-card {css_class}"><img class="card-art" src="{art}" alt="{html_text(title)} illustration">'
+                    f'<div class="gtr-home-card-content"><div class="gtr-home-card-icon">{icon}</div>'
+                    f'<div class="gtr-home-card-title">{html_text(title)}</div>'
+                    f'<div class="gtr-home-card-description">{html_text(description)}</div></div></div>',
+                    unsafe_allow_html=True,
+                )
+                st.button(button_label, type="secondary", use_container_width=False,
+                          on_click=navigate_to, args=(title,),
+                          key="home_glossy_" + art_key)
+
+    secondary_tiles = [
+        ("help", "help", "Report Fraud & Get Help", "Official complaint portals, helplines and step-by-step guidance.", "Get Help →", "Report fraud & get help"),
+        ("history", "history", "My Checks", "View and manage your recent safety checks.", "View History →", "My checks"),
+        ("plans", "plans", "Plans & Billing", "View account options and available plans.", "View Plans →", "Plans & billing"),
+        ("tools", "tools", "More Tools", "Explore additional safety tools, sources and GTR information.", "Explore Tools →", "More tools"),
+    ]
+    secondary_cols = st.columns(4, gap="small")
+    for col, (art_key, css_class, title, description, button_label, target_page) in zip(secondary_cols, secondary_tiles):
+        with col:
+            with st.container(border=True):
+                art = dashboard_art_data_uri(art_key)
+                st.markdown(
+                    f'<div class="gtr-home-secondary-card {css_class}"><img class="small-art" src="{art}" alt="">'
+                    f'<div class="gtr-home-small-content"><div class="gtr-home-small-title">{html_text(title)}</div>'
+                    f'<div class="gtr-home-small-copy">{html_text(description)}</div></div></div>',
+                    unsafe_allow_html=True,
+                )
+                st.button(button_label, type="secondary", use_container_width=False,
+                          on_click=navigate_to, args=(target_page,),
+                          key="home_glossy_secondary_" + art_key)
+
+    if access_role == "owner":
+        st.button("⚙ Owner Control Centre", on_click=navigate_to,
+                  args=("Owner Control Centre",), key="home_owner_control_link")
+
+    st.markdown(
+        """<div class="gtr-home-benefits">
+        <div class="gtr-home-benefit"><span class="benefit-icon">🛡</span><span>Checks available global<br>threat reports</span></div>
+        <div class="gtr-home-benefit"><span class="benefit-icon">⌕</span><span>Reviews common scam<br>warning signs</span></div>
+        <div class="gtr-home-benefit"><span class="benefit-icon">⚡</span><span>Fast, simple guidance<br>for everyday decisions</span></div>
+        <div class="gtr-home-benefit"><span class="benefit-icon">🇮🇳</span><span>Made for everyday<br>users in India</span></div>
+        </div><div class="gtr-home-bottom-ribbon"></div>""",
+        unsafe_allow_html=True,
+    )
+    st.caption("GTR is an independent Indian online-safety project. It checks available information for warning signs; no result can guarantee that a link, message or file is safe.")
+
 
 elif page == "Check a link":
     st.markdown('<div class="hero-title">Check a website or link</div>', unsafe_allow_html=True)
