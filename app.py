@@ -183,7 +183,9 @@ st.markdown("""
     linear-gradient(145deg,#07111f 0%,#09182a 48%,#07101d 100%);
   color:var(--gtr-text);
 }
-.block-container { max-width:1460px; padding-top:1.2rem; padding-bottom:3rem; }
+.block-container { max-width:1460px; padding-top:2.4rem !important; padding-bottom:3rem; }
+/* Keep large headings clear of the Streamlit top toolbar and prevent glyph clipping. */
+.hero-title { display:block; overflow:visible; line-height:1.24; padding-top:.12em; }
 [data-testid="stSidebar"] {
   background:
     radial-gradient(ellipse at 15% 0%,rgba(48,115,182,.16),transparent 38%),
@@ -445,8 +447,13 @@ if not rate_limit_configured(daily_limit_settings) and not owner_unlimited:
 
 # Public-beta notice and affirmative acknowledgement for non-owner accounts.
 if not owner_unlimited and not st.session_state.get("gtr_beta_notice_accepted", False):
-    st.markdown('<div class="hero-title">Welcome to the GTR public beta</div>', unsafe_allow_html=True)
-    st.write("GTR is an early online-safety tool. Results can be incomplete or wrong; a result with no warning is not proof that a website or file is safe.")
+    st.markdown(
+        '<div class="hero-wrap"><div class="hero-kicker">GTR / PUBLIC BETA</div>'
+        '<div class="hero-title">Welcome to the GTR public beta</div>'
+        '<div class="hero-copy">GTR is an early online-safety tool. Results can be incomplete or wrong; '
+        'a result with no warning is not proof that a website or file is safe.</div></div>',
+        unsafe_allow_html=True,
+    )
     with st.expander("What happens to the information I enter", expanded=True):
         st.markdown(
             "- Your verified Google email is used to sign in and enforce your daily allowance. Supabase stores your email, India date and quota reservation/completion status.\n"
