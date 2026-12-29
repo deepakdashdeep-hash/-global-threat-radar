@@ -5,11 +5,34 @@ Message text is not forwarded to reputation providers by this module.
 """
 import re
 
-URL_PATTERN = re.compile(r"(?i)\b(?:https?://|www\.)[^\s<>\"']{4,500}")
+# Recognise ordinary URLs and common shortened links even when a sender omits
+# the scheme (for example, "bit.ly/abc123").
+URL_PATTERN = re.compile(
+    r"""(?ix)
+    \b(?:https?://|www\.)[^\s<>\\"']{4,500}
+    |
+    \b(?:bit\.ly|tinyurl\.com|t\.co|goo\.gl|cutt\.ly|is\.gd|buff\.ly|rb\.gy|shorturl\.at)
+    (?:/[^\s<>\\"']{1,300})?
+    """
+)
 SHORTENER_DOMAINS = {
     "bit.ly", "tinyurl.com", "t.co", "goo.gl", "cutt.ly",
     "is.gd", "buff.ly", "rb.gy", "shorturl.at",
 }
+
+# A credited amount followed by ledger/withdrawal language is a common
+# investment-account lure. It is a warning sign, not proof of fraud.
+CREDITED_AMOUNT_PATTERN = re.compile(
+    r"(?i)\b(?:credited|credit(?:ed)?|added to (?:your )?account)\b"
+    r".{0,55}(?:₹|rs\.?|inr)\s*[\d,]+(?:\.\d{1,2})?"
+)
+LEDGER_WITHDRAWAL_PATTERN = re.compile(
+    r"(?i)\b(?:ledger\s+balance|can\s+withdraw|withdrawable|"
+    r"available\s+to\s+withdraw|withdraw(?:al)?\s+balance)\b"
+)
+CARRIER_SPAM_LABEL_PATTERN = re.compile(
+    r"(?i)\b(?:airtel\s+)?warning\s*[:|\-]\s*spam\b"
+)
 
 SIGNALS = (
     (
@@ -56,11 +79,36 @@ def analyse_message(message):
     text = str(message or "").strip()
     if len(text) > 12000:
         raise ValueError("Please paste a shorter message (maximum 12,000 characters).")
-    urls = list(dict.fromkeys(match.group(0).rstrip(".,);]") for match in URL_PATTERN.finditer(text)))
+
+    urls = list(dict.fromkeys(
+        match.group(0).rstrip(".,);]") for match in URL_PATTERN.finditer(text)
+    ))
     signals = []
     for title, pattern, explanation in SIGNALS:
         if pattern.search(text):
             signals.append({"signal": title, "explanation": explanation})
+
+    credited_amount = bool(CREDITED_AMOUNT_PATTERN.search(text))
+    ledger_withdrawal = bool(LEDGER_WITHDRAWAL_PATTERN.search(text))
+    if credited_amount and ledger_withdrawal:
+        signals.append({
+            "signal": "Unexpected credit / ledger withdrawal claim",
+            "explanation": (
+                "The message claims money was credited and shows a ledger balance or amount "
+                "available to withdraw. Unexpected trading or account credits paired with a "
+                "link can be used to lure people into fake investment, broker or account pages. "
+                "Check only inside the official bank or broker app, or call a number you obtain independently."
+            ),
+        })
+
+    if CARRIER_SPAM_LABEL_PATTERN.search(text):
+        signals.append({
+            "signal": "Message marked SPAM by carrier",
+            "explanation": (
+                "The message text includes an Airtel-style SPAM warning label. Treat that as "
+                "an additional reason for caution; the label itself does not establish who sent the message."
+            ),
+        })
 
     suspicious_shorteners = [
         url for url in urls
@@ -72,15 +120,26 @@ def analyse_message(message):
             "explanation": "A shortened link hides the final website address. Do not open it unless you can verify where it leads.",
         })
 
-    if re.search(r"(?i)\b(click here|tap here|open the link|visit this link|claim now)\b", text) and urls:
+    if re.search(r"(?i)\b(click here|tap here|open the link|visit this link|claim(?:\s+(?:now|here))?)\b", text) and urls:
         signals.append({
             "signal": "Link encourages an action",
-            "explanation": "The message encourages you to open a link. Visit the organisation's official website or app yourself instead.",
+            "explanation": "The message encourages you to open a link or claim something. Visit the organisation's official website or app yourself instead.",
         })
 
-    if any(item["signal"] == "Sensitive information request" for item in signals):
+    signal_names = {item["signal"] for item in signals}
+    financial_link_lure = (
+        "Unexpected credit / ledger withdrawal claim" in signal_names
+        and "Shortened web link" in signal_names
+    )
+    if "Sensitive information request" in signal_names:
         level = "High caution"
         summary = "This message asks for sensitive information. Treat it as unsafe until you have verified it independently."
+    elif financial_link_lure:
+        level = "High caution"
+        summary = (
+            "This message combines an unexpected credit/withdrawal claim with a shortened link. "
+            "Do not use the link; check your account only through its official app or a contact you find independently."
+        )
     elif len(signals) >= 2:
         level = "Caution advised"
         summary = "Several common warning signs are present. Do not act on the message until you verify it independently."
