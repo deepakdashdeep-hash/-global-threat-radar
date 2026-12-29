@@ -2020,6 +2020,85 @@ div[data-testid="stVerticalBlockBorderWrapper"]:has(.gtr-home-secondary-card) [d
 @media(max-width:820px) {.gtr-home-hero{grid-template-columns:1fr;gap:10px}.gtr-home-primary-grid{grid-template-columns:1fr}.gtr-home-primary-card{height:250px}.gtr-home-secondary-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.gtr-home-benefits{flex-wrap:wrap;justify-content:flex-start}}
 @media(max-width:520px) {.gtr-home-page .block-container{padding-left:10px!important;padding-right:10px!important}.gtr-home-headline{font-size:29px}.gtr-home-subtitle{font-size:14px}.gtr-home-primary-card{height:235px}.gtr-home-secondary-grid{grid-template-columns:1fr 1fr;gap:8px}.gtr-home-secondary-card{height:178px;min-height:178px}.gtr-home-small-title{font-size:14px}.gtr-home-small-copy{font-size:10px}}
 
+
+/* Final polish for the signed-in GTR Home dashboard. */
+div[data-testid="stMainBlockContainer"], .main .block-container {
+  max-width:1760px!important;width:calc(100vw - 56px)!important;
+  margin-left:auto!important;margin-right:auto!important;
+  padding-left:18px!important;padding-right:18px!important;
+}
+.gtr-home-ribbon {height:76px;display:flex;align-items:center;overflow:hidden;}
+.gtr-home-ribbon svg {width:100%;height:76px;filter:drop-shadow(0 5px 7px rgba(40,60,80,.08));}
+.gtr-home-account {gap:12px;}
+.gtr-home-account-avatar {width:42px;height:42px;flex-basis:42px;font-size:18px;box-shadow:0 3px 10px rgba(25,55,80,.10);}
+.gtr-home-account-copy strong {font-size:15px;}
+.gtr-home-account-copy span {font-size:11px;}
+.gtr-home-hero {margin:12px 0 20px;padding:8px 2px 12px;gap:24px;}
+.gtr-home-headline {font-size:clamp(34px,3.6vw,54px);letter-spacing:-1.8px;line-height:1.08;}
+.gtr-home-subtitle {font-size:18px;max-width:980px;}
+.gtr-home-trust {padding:12px 17px;font-size:15px;gap:10px;box-shadow:0 5px 15px rgba(27,93,66,.09);}
+.gtr-home-primary-card {height:320px;min-height:320px;padding:20px 18px 58px;border-radius:22px;border:1px solid rgba(255,255,255,.7);box-shadow:0 12px 28px rgba(21,47,74,.13);transition:transform .18s ease,box-shadow .18s ease;}
+.gtr-home-primary-card:hover {transform:translateY(-3px);box-shadow:0 17px 34px rgba(21,47,74,.18);}
+.gtr-home-primary-card .card-art {right:0;top:3%;width:66%;height:94%;object-fit:contain;object-position:center right;filter:drop-shadow(0 7px 10px rgba(12,31,54,.15));}
+.gtr-home-primary-card:after {background:linear-gradient(90deg,rgba(0,0,0,.12) 0%,rgba(0,0,0,.045) 39%,transparent 73%);}
+.gtr-home-card-content {width:54%;max-width:275px;}
+.gtr-home-card-icon {font-size:30px;margin-bottom:12px;}
+.gtr-home-card-title {font-size:clamp(24px,2.15vw,31px);margin-bottom:10px;}
+.gtr-home-card-description {font-size:15px;line-height:1.45;max-width:230px;}
+.gtr-home-secondary-grid {gap:15px;margin-top:18px;}
+.gtr-home-secondary-card {min-height:190px;height:190px;padding:17px 14px 54px;border-radius:20px;border:1px solid rgba(255,255,255,.8);box-shadow:0 8px 20px rgba(21,47,74,.09);transition:transform .18s ease,box-shadow .18s ease;}
+.gtr-home-secondary-card:hover {transform:translateY(-3px);box-shadow:0 14px 26px rgba(21,47,74,.13);}
+.gtr-home-secondary-card .small-art {top:3px;right:1px;width:53%;height:92%;object-fit:contain;object-position:center right;filter:drop-shadow(0 6px 9px rgba(30,45,60,.14));}
+.gtr-home-small-content {width:62%;max-width:215px;}
+.gtr-home-small-title {font-size:19px;line-height:1.12;margin-bottom:7px;}
+.gtr-home-small-copy {font-size:13px;line-height:1.4;}
+.gtr-home-benefits {margin-top:20px;padding:15px 16px;border-radius:16px;border:1px solid #E7ECE8;box-shadow:0 4px 13px rgba(32,57,76,.045);}
+.gtr-home-benefit {font-size:14px;gap:11px;}
+.gtr-home-benefit .benefit-icon {font-size:28px;}
+.gtr-home-bottom-ribbon {height:16px;margin-top:13px;}
+/* Smooth, consistent, high-contrast buttons for the Home dashboard. */
+div[data-testid="stMainBlockContainer"] button[kind="secondary"],
+.main .block-container button[kind="secondary"] {
+  min-height:44px!important;padding:9px 22px!important;border-radius:999px!important;
+  border:1px solid #C9D7E0!important;background:linear-gradient(180deg,#FFFFFF 0%,#F5F8FA 100%)!important;
+  color:#173B59!important;font-size:14px!important;font-weight:850!important;letter-spacing:.05px!important;
+  box-shadow:0 4px 12px rgba(18,48,75,.12)!important;
+  transition:transform .16s ease,box-shadow .16s ease,background .16s ease!important;
+}
+div[data-testid="stMainBlockContainer"] button[kind="secondary"]:hover,
+.main .block-container button[kind="secondary"]:hover {
+  transform:translateY(-2px)!important;background:#FFFFFF!important;border-color:#8DAFC3!important;
+  box-shadow:0 8px 18px rgba(18,48,75,.18)!important;
+}
+div[data-testid="stMainBlockContainer"] [data-testid="stButton"] {margin-top:8px!important;}
+div[data-testid="stMainBlockContainer"] [data-testid="stButton"] button {white-space:nowrap!important;}
+div[data-testid="stMainBlockContainer"] button[kind="secondary"]:focus-visible {outline:3px solid rgba(30,120,170,.35)!important;outline-offset:3px!important;}
+@media(max-width:1100px) {
+  div[data-testid="stMainBlockContainer"],.main .block-container {width:calc(100vw - 34px)!important;padding-left:12px!important;padding-right:12px!important;}
+  .gtr-home-primary-card {height:292px;min-height:292px;}
+  .gtr-home-secondary-card {height:188px;min-height:188px;}
+  .gtr-home-card-title {font-size:23px;}
+  .gtr-home-card-description {font-size:13px;}
+  .gtr-home-small-title {font-size:17px;}
+}
+@media(max-width:820px) {
+  div[data-testid="stMainBlockContainer"],.main .block-container {width:calc(100vw - 20px)!important;padding-left:8px!important;padding-right:8px!important;}
+  .gtr-home-hero {grid-template-columns:1fr;gap:12px;}
+  .gtr-home-primary-grid {grid-template-columns:1fr;}
+  .gtr-home-primary-card {height:260px;min-height:260px;}
+  .gtr-home-secondary-grid {grid-template-columns:repeat(2,minmax(0,1fr));}
+  .gtr-home-benefits {flex-wrap:wrap;justify-content:flex-start;}
+}
+@media(max-width:520px) {
+  .gtr-home-headline {font-size:29px;letter-spacing:-.6px;}
+  .gtr-home-subtitle {font-size:14px;}
+  .gtr-home-primary-card {height:238px;min-height:238px;}
+  .gtr-home-secondary-card {height:180px;min-height:180px;}
+  .gtr-home-secondary-grid {gap:8px;}
+  .gtr-home-small-title {font-size:14px;}
+  .gtr-home-small-copy {font-size:10px;}
+}
+
 </style>
 """, unsafe_allow_html=True)
 
@@ -3214,14 +3293,23 @@ if page == "More tools":
     }[tool_choice]
 
 if page == "Home":
-    st.markdown('<div class="gtr-home-page"></div>', unsafe_allow_html=True)
+    st.markdown(
+        '<style>'
+        'section[data-testid="stSidebar"]{display:none!important;width:0!important;min-width:0!important;}'
+        'div[data-testid="stMainBlockContainer"],.main .block-container{'
+        'max-width:1760px!important;width:calc(100vw - 56px)!important;'
+        'margin-left:auto!important;margin-right:auto!important;'
+        'padding:12px 18px 26px!important;}'
+        '</style>',
+        unsafe_allow_html=True,
+    )
 
     display_name = str(getattr(st.user, "name", "") or google_email.split("@")[0]).strip()
     initials = "".join(part[:1] for part in display_name.split()[:2]).upper() or "G"
 
-    top_left, top_ribbon, top_account = st.columns([3.1, 2.0, 2.1], gap="small", vertical_alignment="center")
+    top_left, top_ribbon, top_account = st.columns([3.2, 2.0, 2.5], gap="medium", vertical_alignment="center")
     with top_left:
-        show_brand_lockup(size=70)
+        show_brand_lockup(size=86)
     with top_ribbon:
         st.markdown(
             """<div class="gtr-home-ribbon"><svg viewBox="0 0 540 82" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Indian tricolour ribbon">
@@ -3232,7 +3320,7 @@ if page == "Home":
             unsafe_allow_html=True,
         )
     with top_account:
-        account_info, account_action = st.columns([2.7, 1], gap="small", vertical_alignment="center")
+        account_info, account_action = st.columns([2.4, 1.25], gap="small", vertical_alignment="center")
         with account_info:
             st.markdown(
                 f'<div class="gtr-home-account"><div class="gtr-home-account-avatar">{html_text(initials)}</div>'
@@ -3241,7 +3329,7 @@ if page == "Home":
                 unsafe_allow_html=True,
             )
         with account_action:
-            st.button("Sign out", on_click=st.logout, key="home_header_signout")
+            st.button("Sign out", on_click=st.logout, use_container_width=True, key="home_header_signout")
 
     st.markdown(
         """<div class="gtr-home-hero">
@@ -3262,7 +3350,7 @@ if page == "Home":
     primary_cols = st.columns(3, gap="medium")
     for col, (art_key, css_class, title, description, button_label, target_page) in zip(primary_cols, primary_tiles):
         with col:
-            with st.container(border=True):
+            with st.container():
                 art = dashboard_art_data_uri(art_key)
                 icon = "↗" if art_key == "link" else "☏" if art_key == "message" else "▤"
                 st.markdown(
@@ -3285,7 +3373,7 @@ if page == "Home":
     secondary_cols = st.columns(4, gap="small")
     for col, (art_key, css_class, title, description, button_label, target_page) in zip(secondary_cols, secondary_tiles):
         with col:
-            with st.container(border=True):
+            with st.container():
                 art = dashboard_art_data_uri(art_key)
                 st.markdown(
                     f'<div class="gtr-home-secondary-card {css_class}"><img class="small-art" src="{art}" alt="">'
