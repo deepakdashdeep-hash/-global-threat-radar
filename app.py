@@ -2182,13 +2182,14 @@ if page == "More tools":
     st.caption("These tools are for users who want more technical information.")
     tool_choice = st.selectbox(
         "Choose a tool",
-        ["Advanced investigation", "Saved indicators", "Information sources", "About GTR", "Privacy & safe use"],
+        ["Advanced investigation", "Saved indicators", "Information sources", "Report fraud & get help", "About GTR", "Privacy & safe use"],
         key="more_tools_choice",
     )
     page = {
         "Advanced investigation": "Investigate IOC",
         "Saved indicators": "Session watchlist",
         "Information sources": "Intelligence sources",
+        "Report fraud & get help": "Report fraud & get help",
         "About GTR": "About GTR",
         "Privacy & safe use": "Privacy & safe use",
     }[tool_choice]
@@ -2265,6 +2266,17 @@ if page == "Home":
                 key="home_optional_support_plans",
             )
     st.caption("GTR helps you check for warning signs. A result with no warning found does not mean something is guaranteed safe.")
+    with st.container(border=True):
+        st.markdown("### Need help reporting a scam or fraud?")
+        st.write("Find official Indian helplines and complaint portals, with simple instructions for what to do next.")
+        st.button(
+            "Report fraud & get help",
+            type="primary",
+            use_container_width=True,
+            on_click=navigate_to,
+            args=("Report fraud & get help",),
+            key="home_report_fraud_help",
+        )
 
 elif page == "Check a link":
     st.markdown('<div class="hero-title">Check a website or link</div>', unsafe_allow_html=True)
@@ -2945,6 +2957,180 @@ from_email = "GTR Alerts <alerts@your-verified-domain.com>" """.strip(),
         "- Remove an approved email from the allowlist when access is no longer needed.\n"
         "- Review provider usage and API terms; sign-in does not prevent quota abuse by an approved user."
     )
+
+
+elif page == "Report fraud & get help":
+    show_brand_lockup(size=70)
+    st.markdown('<div class="hero-title">Report fraud & get help</div>', unsafe_allow_html=True)
+    st.write(
+        "Not sure where to complain? Choose the situation below. These are official Indian reporting "
+        "channels and regulator grievance routes. GTR does not file or forward complaints on your behalf."
+    )
+    st.markdown(
+        '<div class="gtr-warning-card"><strong>Money has just been taken from your bank, card, wallet or UPI account?</strong>'
+        '<div><b>Call 1930 immediately</b> and contact your bank/payment app using its official app or website. '
+        'Fast reporting may help the authorities and financial institutions take action before funds move further. '
+        'Do not wait to finish reading this page.</div></div>',
+        unsafe_allow_html=True,
+    )
+    st.markdown(
+        '<div class="gtr-safe-card"><strong>Immediate physical danger or a threat happening now?</strong>'
+        '<div>Call <b>112</b> for emergency assistance. For online financial fraud, also report through 1930.</div></div>',
+        unsafe_allow_html=True,
+    )
+
+    st.markdown("### 1. Money stolen, UPI fraud, card fraud or online banking fraud")
+    with st.container(border=True):
+        st.markdown("**Call 1930 — National Cyber Financial Fraud Helpline**")
+        st.write(
+            "Call as soon as you notice an unauthorised transfer, fake investment payment, QR-code scam, "
+            "remote-access scam or other online financial loss. Mumbai Police says its 1930 cyber helpline "
+            "operates 24×7 for cyber-fraud complaints. The number is also the national financial cyber-fraud helpline."
+        )
+        st.link_button("Open National Cyber Crime Reporting Portal", "https://www.cybercrime.gov.in/", use_container_width=True)
+        st.caption(
+            "After calling, follow the instructions and acknowledgement sent to you. Complete the online complaint "
+            "promptly and save the acknowledgement number so you can track it."
+        )
+        st.divider()
+        st.markdown("**Contact your bank or payment provider immediately**")
+        st.write(
+            "Use the phone number printed on your card or the bank's official app/website—not a number supplied "
+            "by the caller or in a suspicious message. Report the transaction, ask the bank to block or secure "
+            "the affected card/account/UPI access, and request a complaint/reference number."
+        )
+        st.markdown("**Keep these details ready:**")
+        st.write(
+            "Transaction date and time, amount, bank or wallet name, UPI ID or beneficiary details, "
+            "UTR/transaction reference, screenshots, phone number, website address and relevant messages."
+        )
+        st.divider()
+        st.markdown("**UPI payment dispute or failed transaction**")
+        st.write(
+            "For a payment that is pending, failed, duplicated or debited but not received, open the UPI app "
+            "you used, go to transaction history, select the transaction and choose Help / Raise complaint. "
+            "NPCI's MyUPI support can also help users raise and track UPI transaction complaints through "
+            "participating bank or UPI-app journeys. If you were tricked into paying a fraudster, report to 1930 as well."
+        )
+        st.link_button("NPCI MyUPI — UPI help and transaction complaints", "https://www.npci.org.in/product/myupi.html", use_container_width=True)
+        st.caption("BHIM app users: BHIM lists 1800 120 1740 for BHIM-specific queries and complaints. Other UPI-app users should contact their own app and bank.")
+        st.link_button("BHIM official help and FAQs", "https://www.bhimupi.org.in/faq-s.html", use_container_width=True)
+
+    st.markdown("### 2. Hacking, identity theft, impersonation, cyberstalking or online harassment")
+    with st.container(border=True):
+        st.write(
+            "Use the National Cyber Crime Reporting Portal for non-financial cybercrime such as account hacking, "
+            "identity misuse, impersonation, social-media abuse, cyberstalking, threats, extortion and other online offences. "
+            "Choose the closest complaint category and provide an accurate account of what happened."
+        )
+        st.link_button("Report a cybercrime online", "https://www.cybercrime.gov.in/", use_container_width=True)
+        st.write(
+            "For suspected phone numbers, WhatsApp/Telegram handles, email IDs, SMS headers, social-media profiles "
+            "or website URLs used in attempted cybercrime, use the portal's separate suspect-reporting facility. "
+            "This is for reporting suspicious identifiers; it does not replace a victim complaint if you have suffered a loss."
+        )
+        st.link_button("Report a suspicious phone number, email, handle or website", "https://cybercrime.gov.in/Webform/cyber_suspect.aspx", use_container_width=True)
+        st.caption("The portal has dedicated routes for women/children-related cybercrime. For an immediate threat to personal safety, call 112 or go to the nearest police station.")
+
+    st.markdown("### 3. Suspicious calls, SMS messages or WhatsApp messages")
+    with st.container(border=True):
+        st.markdown("**DoT Chakshu — report a suspected fraudulent communication**")
+        st.write(
+            "Use Chakshu on the Sanchar Saathi portal to report a suspicious call, SMS or WhatsApp message "
+            "that appears to be a scam—for example fake KYC updates, bank or electricity disconnection threats, "
+            "government-official impersonation, fake relatives asking for money or other fraudulent messages. "
+            "The facility is intended for suspected communications received within the last 30 days."
+        )
+        st.link_button("Open Sanchar Saathi — choose Chakshu", "https://www.sancharsaathi.gov.in/", use_container_width=True)
+        st.caption("Important: if you have already lost money or become a cybercrime victim, use 1930 and cybercrime.gov.in too. Chakshu is not a substitute for a financial-fraud complaint.")
+        st.divider()
+        st.markdown("**TRAI — unwanted promotional calls and SMS (spam/UCC)**")
+        st.write(
+            "For unsolicited commercial or promotional calls/messages, report to your telecom service provider "
+            "by calling or sending an SMS to <b>1909</b>, or use the TRAI DND route. Keep the sender number/header, "
+            "date and message details. This channel is for spam/UCC reporting; it is not the main channel for money stolen by a scam."
+        )
+        st.link_button("TRAI — how to complain or report spam", "https://trai.gov.in/complain-or-report-against-ucc", use_container_width=True)
+
+    st.markdown("### 4. Lost phone, suspicious SIM or mobile connections in your name")
+    with st.container(border=True):
+        st.markdown("**Block a lost or stolen mobile handset**")
+        st.write(
+            "Use the Department of Telecommunications' CEIR service through Sanchar Saathi to request blocking "
+            "of a lost/stolen handset using the required device and police-report details. Contact your mobile "
+            "operator as well to block the SIM."
+        )
+        st.link_button("CEIR — block a lost or stolen phone", "https://ceir.sancharsaathi.gov.in/", use_container_width=True)
+        st.divider()
+        st.markdown("**Check mobile connections issued in your name**")
+        st.write("Use TAFCOP to review mobile connections associated with your identity and report connections you did not take.")
+        st.link_button("TAFCOP — know your mobile connections", "https://tafcop.sancharsaathi.gov.in/", use_container_width=True)
+
+    st.markdown("### 5. Online shopping, e-commerce, delivery or consumer-service complaints")
+    with st.container(border=True):
+        st.write(
+            "For a seller, marketplace, delivery, refund, misleading advertisement or consumer-service dispute, "
+            "first raise a written complaint with the company and keep its ticket/reference number. If unresolved, "
+            "contact the Government of India's National Consumer Helpline."
+        )
+        st.markdown("**Call 1915 or 1800 11 4000**")
+        st.caption("National Consumer Helpline call support: 8:00 AM–8:00 PM, daily except national holidays.")
+        st.markdown("**WhatsApp: 88000 01915**")
+        st.link_button("National Consumer Helpline — register or track a grievance", "https://www.consumerhelpline.gov.in/public/contact", use_container_width=True)
+
+    st.markdown("### 6. Bank, credit-card, NBFC or payment-service complaint")
+    with st.container(border=True):
+        st.write(
+            "First submit a written complaint to the bank or regulated financial institution and keep its "
+            "acknowledgement. If it does not reply within 30 days, or you are dissatisfied with its response, "
+            "you may be able to approach the RBI Ombudsman under the current 2026 scheme, subject to eligibility."
+        )
+        st.link_button("RBI Complaint Management System — file or track a complaint", "https://cms.rbi.org.in/", use_container_width=True)
+        st.markdown("**RBI Contact Centre: 14448**")
+        st.caption(
+            "The 24×7 IVRS gives information and complaint-status assistance. Contact-centre personnel are available "
+            "8:00 AM–10:00 PM, Monday–Saturday, except national holidays. 14448 does not itself register an Ombudsman complaint."
+        )
+        st.link_button("RBI — current Ombudsman scheme and complaint guidance", "https://m.rbi.org.in/commonman/english/scripts/FAQs.aspx?Id=3407", use_container_width=True)
+
+    st.markdown("### 7. Investment, stockbroker, mutual-fund or securities-market grievance")
+    with st.container(border=True):
+        st.write(
+            "First complain in writing to the listed company, stockbroker, investment adviser, mutual fund or "
+            "other SEBI-regulated intermediary involved. If the issue is not resolved, eligible investors can "
+            "lodge and track a complaint through SEBI's SCORES system."
+        )
+        st.link_button("SEBI SCORES — investor complaint portal", "https://scores.sebi.gov.in/", use_container_width=True)
+        st.markdown("**SEBI Investor Helpline: 1800 22 7575 or 1800 266 7575**")
+        st.caption("SCORES is for complaints within SEBI's jurisdiction, such as listed companies and SEBI-registered intermediaries. For money lost to an online scam, also report to 1930/cybercrime.gov.in.")
+
+    st.markdown("### 8. Insurance policy, claim, agent or intermediary grievance")
+    with st.container(border=True):
+        st.write(
+            "First write to the insurer's Grievance Redressal Officer and keep the dated acknowledgement and "
+            "policy/claim papers. IRDAI says the insurer should resolve the grievance within 15 days. If it is "
+            "unresolved after the prescribed period or you are unhappy with the response, escalate through Bima Bharosa."
+        )
+        st.markdown("**IRDAI helplines: 155255 or 1800 4254 732**")
+        st.markdown("**Email: complaints@irdai.gov.in**")
+        st.link_button("IRDAI Bima Bharosa — register and track an insurance grievance", "https://bimabharosa.irdai.gov.in/", use_container_width=True)
+        st.warning("Bima Bharosa says it does not charge policyholders to register or resolve a complaint. Do not pay anyone or scan a QR code promising a claim payout.")
+
+    st.markdown("### Before you submit a complaint")
+    with st.container(border=True):
+        st.markdown(
+            "- Save screenshots, emails, SMS messages, call details, website addresses and transaction receipts.\n"
+            "- Record the date/time, amount, UTR/reference number, bank/app name and complaint numbers.\n"
+            "- Do not delete evidence. Do not click the suspect link again or install an app requested by the caller.\n"
+            "- Never share an OTP, UPI PIN, card PIN, CVV, password or screen-sharing access with a caller or recovery agent.\n"
+            "- Use only the official portals linked on this page. Be alert to fake 'money recovery' agents who demand an advance fee."
+        )
+    st.info(
+        "This page is an information guide, not a police, bank, regulator or legal service. "
+        "GTR cannot freeze a transaction, recover money, register a complaint for you or guarantee an outcome. "
+        "Always verify the correct procedure on the official authority's website."
+    )
+    st.caption("Official contact routes checked on 30 December 2026. Availability, eligibility and procedures may change; use the linked authority's current instructions.")
 
 elif page == "Privacy & safe use":
     st.markdown('<div class="hero-title">Privacy & safe use</div>', unsafe_allow_html=True)
