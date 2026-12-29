@@ -1,5 +1,7 @@
 import streamlit as st
 import pandas as pd
+import ipaddress
+from urllib.parse import urlsplit, quote
 import json
 from datetime import datetime, timezone
 from dotenv import load_dotenv
@@ -15,7 +17,7 @@ from threat_alerts import (
     email_alerts_configured, send_threat_alert, should_send_threat_alert,
 )
 from risk_engine import assess_risk
-from ip_intelligence import fetch_ip_profile
+from ip_intelligence import fetch_ip_profile, fetch_ip_registration_country
 from historical_intel import get_historical_ip_references
 from relationship_graph import build_ip_relationship_graph, RANSOM_ISAC_URL
 from malware_tools import analyse_uploaded_file, lookup_malware_family, malwarebazaar_hash_lookup
@@ -32,6 +34,63 @@ from payment_gateway import (
 
 load_dotenv()
 st.set_page_config(page_title="GTR | Global Threat Radar", page_icon="🛰️", layout="wide")
+
+
+def lookup_message_link_locations(links):
+    """Resolve up to two message link hosts and check up to two public IPs per host.
+
+    This performs DNS and RDAP queries only. It does not open URLs or follow redirects.
+    For URL shorteners, the result describes the shortener service infrastructure,
+    not the hidden destination.
+    """
+    output = []
+    for raw_link in list(links or [])[:2]:
+        value = str(raw_link or "").strip()
+        parsed = urlsplit(value if "://" in value else "//" + value)
+        host = (parsed.hostname or "").strip().lower()
+        item = {
+            "link": value,
+            "host": host or "Host could not be extracted",
+            "is_shortener": host in {
+                "bit.ly", "tinyurl.com", "t.co", "goo.gl", "cutt.ly",
+                "is.gd", "buff.ly", "rb.gy", "shorturl.at",
+            },
+            "ips": [],
+            "note": "",
+        }
+        if not host:
+            item["note"] = "GTR could not extract a hostname from this link."
+            output.append(item)
+            continue
+
+        candidates = []
+        try:
+            address = ipaddress.ip_address(host)
+            candidates = [address.compressed]
+        except ValueError:
+            dns_result = fetch_domain_context(value)
+            item["host"] = dns_result.get("domain") or host
+            records = dns_result.get("records") or {}
+            candidates = list(dict.fromkeys(
+                (records.get("A") or []) + (records.get("AAAA") or [])
+            ))
+            if not candidates:
+                item["note"] = "No public A or AAAA address was returned by the DNS lookup."
+
+        for ip_text in candidates[:2]:
+            try:
+                address = ipaddress.ip_address(str(ip_text).strip())
+            except ValueError:
+                continue
+            if not address.is_global:
+                continue
+            record = fetch_ip_registration_country(address.compressed)
+            if record.get("is_public"):
+                item["ips"].append(record)
+        if not item["ips"] and not item["note"]:
+            item["note"] = "No public IP registration country could be established."
+        output.append(item)
+    return output
 
 
 def render_subscription_portal(email, settings, subscription_info=None, locked=False, lookup_error=None):
@@ -232,6 +291,36 @@ st.markdown("""
 .gtr-card-foot { color:#aebfd2; font-size:11px; margin-top:7px; line-height:1.45; }
 .gtr-panel { background:linear-gradient(145deg,rgba(14,34,56,.96),rgba(10,25,42,.96)); border:1px solid #294965; border-radius:16px; padding:19px 21px; box-shadow:0 10px 26px rgba(0,0,0,.12); }
 .gtr-muted { color:var(--gtr-muted); }
+
+/* Report colour language: red is risk awareness; green is safe recommended action. */
+.gtr-warning-card {
+  border:1px solid rgba(248,113,113,.58);
+  border-left:4px solid #ef4444;
+  border-radius:12px;
+  background:linear-gradient(120deg,rgba(105,27,37,.34),rgba(67,23,34,.23));
+  padding:13px 15px;
+  margin:9px 0;
+  color:#fee2e2;
+}
+.gtr-warning-card strong { color:#fecaca; display:block; margin-bottom:5px; }
+.gtr-safe-card {
+  border:1px solid rgba(74,222,128,.45);
+  border-left:4px solid #22c55e;
+  border-radius:12px;
+  background:linear-gradient(120deg,rgba(15,92,57,.30),rgba(12,65,49,.22));
+  padding:13px 15px;
+  margin:9px 0;
+  color:#dcfce7;
+}
+.gtr-safe-card strong { color:#86efac; display:block; margin-bottom:5px; }
+.gtr-origin-note {
+  border:1px solid rgba(251,191,36,.45);
+  border-left:4px solid #f59e0b;
+  border-radius:12px;
+  background:rgba(92,64,17,.23);
+  padding:12px 15px;
+  color:#fef3c7;
+}
 
 /* Primary actions: luminous cyan-to-blue, secondary actions: quiet outlined panels. */
 div.stButton>button, div.stFormSubmitButton>button, [data-testid="stLinkButton"] a {
@@ -698,6 +787,22 @@ def show_ip_profile(profile):
         with country_right:
             st.markdown(f"**{country_name}**")
             st.caption("Country shown in the internet registry record")
+
+        profile_ip = str(profile.get("ip") or "").strip()
+        try:
+            public_profile_ip = ipaddress.ip_address(profile_ip).is_global
+        except ValueError:
+            public_profile_ip = False
+        if public_profile_ip:
+            ip_links = st.columns(3)
+            with ip_links[0]:
+                st.link_button("IP registry record", f"https://rdap.org/ip/{profile_ip}")
+            with ip_links[1]:
+                st.link_button("Estimated IP location", f"https://ipinfo.io/{profile_ip}")
+            if country_name and country_name != "Not supplied":
+                map_url = "https://www.google.com/maps/search/?api=1&query=" + quote(country_name)
+                with ip_links[2]:
+                    st.link_button("View country map", map_url)
 
         # Country is shown above with its flag; keep the remaining allocation fields in the table.
         other_fields = {
@@ -1498,6 +1603,7 @@ elif page == "Check a message":
     if message_submit:
         try:
             st.session_state.message_review = analyse_message(message_value)
+            st.session_state.message_link_country_lookup = None
         except ValueError as exc:
             st.warning(str(exc))
     review = st.session_state.message_review
@@ -1560,11 +1666,78 @@ elif page == "Check a message":
         st.markdown("#### Why GTR raised a warning")
         if review["signals"]:
             for item in review["signals"]:
-                with st.container(border=True):
-                    st.markdown("**" + item["signal"] + "**")
-                    st.write(item["explanation"])
+                st.markdown(
+                    '<div class="gtr-warning-card"><strong>WARNING SIGN · '
+                    + html_text(item["signal"])
+                    + '</strong><div>' + html_text(item["explanation"]) + '</div></div>',
+                    unsafe_allow_html=True,
+                )
         else:
-            st.write("The quick check did not find any of the common warning patterns it looks for.")
+            st.success("No common warning patterns were identified by this message check.")
+
+        if review["links"]:
+            st.markdown("#### Link / IP country and network lookup")
+            st.caption(
+                "Optional, user-initiated lookup. GTR checks the link host's public DNS addresses "
+                "and their IP registration country. It does not open the link or follow redirects."
+            )
+            st.caption(
+                "For a shortened link, this shows the shortener service's network—not the hidden "
+                "destination. The IP registration country is not proof of the sender's or link creator's country."
+            )
+            if st.button(
+                "Check hosting IP and country",
+                type="primary",
+                use_container_width=True,
+                key="gtr_message_country_lookup",
+            ):
+                with st.spinner("Checking public DNS and IP registration records..."):
+                    try:
+                        st.session_state.message_link_country_lookup = {
+                            "links": list(review["links"]),
+                            "results": lookup_message_link_locations(review["links"]),
+                        }
+                    except Exception:
+                        st.session_state.message_link_country_lookup = {
+                            "links": list(review["links"]),
+                            "results": [],
+                            "error": "The public DNS or IP registration lookup is temporarily unavailable.",
+                        }
+
+            country_lookup = st.session_state.get("message_link_country_lookup") or {}
+            if country_lookup.get("links") == list(review["links"]):
+                if country_lookup.get("error"):
+                    st.warning(country_lookup["error"])
+                for link_result in country_lookup.get("results", []):
+                    with st.container(border=True):
+                        st.markdown("**Host:** " + html_text(link_result["host"]))
+                        if link_result.get("is_shortener"):
+                            st.warning(
+                                "This is a URL shortener host. Its IP country is not the final destination's country."
+                            )
+                        if link_result.get("ips"):
+                            for ip_record in link_result["ips"]:
+                                country_value = ip_record.get("country") or "Country not supplied by registry"
+                                ip_value = ip_record.get("ip", "")
+                                st.markdown(
+                                    "**IP address:** " + html_text(ip_value)
+                                    + "  ·  **Registry country:** " + html_text(country_value)
+                                )
+                                if ip_record.get("network_name"):
+                                    st.caption("Network: " + html_text(ip_record["network_name"]))
+                                link_cols = st.columns(3)
+                                if ip_record.get("rdap_url"):
+                                    with link_cols[0]:
+                                        st.link_button("IP registry record", ip_record["rdap_url"])
+                                if ip_record.get("ipinfo_url"):
+                                    with link_cols[1]:
+                                        st.link_button("Estimated IP location", ip_record["ipinfo_url"])
+                                if ip_record.get("country_map_url"):
+                                    with link_cols[2]:
+                                        st.link_button("View country map", ip_record["country_map_url"])
+                                st.caption(ip_record.get("note", "Country is based on IP registration metadata."))
+                        else:
+                            st.info(link_result.get("note") or "No public IP country record was returned.")
 
         st.markdown("#### Origin and authenticity")
         st.warning(report.get("origin_status", "Sender authenticity could not be established."))
@@ -1576,9 +1749,13 @@ elif page == "Check a message":
                 st.write("• " + item)
             st.caption(review.get("method", "Pattern analysis only."))
 
-        with st.expander("Recommended next steps", expanded=True):
-            for index, tip in enumerate(review["next_steps"], start=1):
-                st.write(f"{index}. {tip}")
+        st.markdown("#### Recommended safe actions")
+        for index, tip in enumerate(review["next_steps"], start=1):
+            st.markdown(
+                '<div class="gtr-safe-card"><strong>RECOMMENDED ACTION '
+                + str(index) + '</strong><div>' + html_text(tip) + '</div></div>',
+                unsafe_allow_html=True,
+            )
 
         st.caption("GTR's message report is a pattern-based assessment of the text supplied. It is not a forensic sender trace, a verified broker statement or a guarantee that a message is fraudulent.")
 
