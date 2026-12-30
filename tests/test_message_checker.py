@@ -68,7 +68,7 @@ class MessageCheckerTests(unittest.TestCase):
         self.assertEqual(result["authenticity"]["status"], "NOT AUTHENTICATED")
         self.assertFalse(result["authenticity"]["sender_details_supplied"])
         self.assertIn("not authenticated", result["summary"].lower())
-        self.assertIn("does not prove", result["report"]["detection_limitations"].lower())
+        self.assertIn("prove that a message without content warnings is safe", result["report"]["detection_limitations"].lower())
 
     def test_claimed_company_name_does_not_authenticate_sender(self):
         result = analyse_message(
@@ -85,7 +85,7 @@ class MessageCheckerTests(unittest.TestCase):
         )
         self.assertEqual(result["authenticity"]["status"], "NOT AUTHENTICATED")
         self.assertTrue(result["authenticity"]["sender_details_supplied"])
-        self.assertIn("not independently verified", result["authenticity"]["basis"])
+        self.assertIn("not independently checked", result["authenticity"]["basis"])
         self.assertEqual(result["authenticity"]["source_type"], "SMS")
 
     def test_message_length_limit(self):
