@@ -3441,8 +3441,8 @@ elif page == "Check a link":
 
 elif page == "Check a message":
     st.markdown('<div class="hero-title">Check a suspicious message</div>', unsafe_allow_html=True)
-    st.write("Paste the SMS, WhatsApp message or email text. GTR will look for common warning signs such as pressure, payment requests and requests for private details.")
-    st.info("Your pasted message is reviewed by GTR's simple pattern checker. It is not sent to GTR's threat-information providers. Do not paste passwords, OTPs, bank details or other highly sensitive information.")
+    st.write("Paste an SMS, WhatsApp message, email or social-media message. GTR checks for common scam patterns involving bank and UPI payments, account renewals and refunds, KYC, courier fees, jobs and tasks, loans, investments, government impersonation, QR codes, remote access and threats.")
+    st.info("GTR reviews the pasted text locally using an expanded set of explainable warning patterns. The message is not sent to GTR's threat-information providers. This check cannot identify every scam or prove a message is safe. Do not paste passwords, OTPs, bank details or other highly sensitive information.")
     with st.form("consumer_message_form"):
         message_value = st.text_area("Paste the message here", height=180, placeholder="Paste the message you received...")
         message_submit = st.form_submit_button("Review this message", type="primary", use_container_width=True)
