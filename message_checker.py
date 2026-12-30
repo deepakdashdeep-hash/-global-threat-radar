@@ -80,9 +80,15 @@ def _hostname(url):
         return ""
     return match.group(1).split("@")[-1].split(":")[0].strip(".").lower()
 
-def analyse_message(message):
-    """Return plain-language warning signs without making a definitive verdict."""
+def analyse_message(message, sender_details="", source_type="Not specified"):
+    """Review content risk separately from sender authenticity.
+
+    Pasted text and user-supplied sender labels are not authenticated evidence.
+    Only an independent trusted-channel verification can establish origin.
+    """
     text = str(message or "").strip()
+    sender_details = str(sender_details or "").strip()
+    source_type = str(source_type or "Not specified").strip() or "Not specified"
     if len(text) > 12000:
         raise ValueError("Please paste a shorter message (maximum 12,000 characters).")
 
@@ -168,8 +174,12 @@ def analyse_message(message):
         level = "Check before acting"
         summary = "We found a warning sign worth checking. This alone does not prove the message is a scam."
     else:
-        level = "No common warning signs spotted"
-        summary = "This quick check did not find the warning signs it looks for. That does not prove the message is genuine or safe."
+        level = "Unverified — sender not authenticated"
+        summary = (
+            "No known scam pattern was matched in the wording, but GTR has not authenticated "
+            "who sent this message. Treat it as unverified. Do not follow links, pay, or share "
+            "information until you confirm the request through an official channel you open yourself."
+        )
 
     # Build a customer-facing intelligence summary from the pasted text only.
     # Do not claim to have authenticated the sender or expanded any shortened URL.
@@ -258,15 +268,40 @@ def analyse_message(message):
         "link_type": link_type,
         "link_summary": link_summary,
         "origin_status": (
-            "Not verified. The pasted body does not include enough trusted sender metadata "
-            "to establish who actually sent this message."
+            "NOT AUTHENTICATED. A pasted message body cannot prove who sent it. "
+            + (
+                "Sender details were supplied as text, but GTR has not independently verified them."
+                if sender_details else
+                "No original sender ID, phone number, email header or account metadata was supplied."
+            )
         ),
+        "sender_details_supplied": bool(sender_details),
+        "source_type_reported_by_user": source_type,
         "verification_gaps": [
-            "The original sender ID / SMS header is not present in the pasted message body.",
-            "The broker or organisation name is only text inside the message; it does not authenticate the sender.",
-            "The shortened URL destination has not been expanded or checked in this report.",
-            "GTR cannot confirm whether the stated credit or balance exists in the recipient's real account.",
+            (
+                "Sender details were not supplied. Paste the sender ID, number or email address shown in the original app if you want GTR to inspect those clues."
+                if not sender_details else
+                "Sender details were supplied, but copied or typed sender details can be spoofed and have not been authenticated."
+            ),
+            "A brand name, logo-like wording, account number, signature or professional language inside a message is not proof of who sent it.",
+            "The actual SMS sender route, email authentication headers, WhatsApp account ownership and original delivery metadata are not available in pasted text.",
+            "Any website or email domain has not been independently matched against the organisation's official domain in this text-only review.",
+            "The shortened or ordinary link destination has not been opened, expanded or checked in this report.",
         ],
+        "authenticity_assessment": {
+            "status": "NOT AUTHENTICATED",
+            "source_type": source_type,
+            "sender_details_supplied": bool(sender_details),
+            "basis": (
+                "Sender details were included, but their ownership and authenticity were not independently checked."
+                if sender_details else
+                "No original sender details were included with the pasted message."
+            ),
+            "important_note": (
+                "This is not a finding that the message is fraudulent. It means GTR has no verified evidence "
+                "to establish the sender's identity. A message must not be treated as genuine on wording alone."
+            ),
+        },
         "assessment_basis": [
             "Financial credit and ledger / withdrawal language appear together." if credited_amount and ledger_withdrawal else "Financial terminology was reviewed for context.",
             "A shortened link appears in the pasted message." if suspicious_shorteners else "No known URL shortener was identified.",
@@ -277,8 +312,8 @@ def analyse_message(message):
             else [additional["category"]]
         ),
         "detection_limitations": (
-            "Pattern-based awareness check only. It cannot identify every scam, authenticate the sender, "
-            "or prove that a message without warnings is safe."
+            "Pattern-based awareness check only. It cannot identify every scam, authenticate the sender from pasted text, "
+            "or prove that a message without content warnings is safe."
         ),
     }
 
@@ -294,16 +329,17 @@ def analyse_message(message):
         next_steps = get_additional_next_steps(text)
     else:
         next_steps = [
-            "Do not share an OTP, UPI PIN, card PIN, CVV or password.",
-            "Do not open unexpected shortened links before independently verifying the sender.",
-            "Contact the named organisation through its official app, website or a phone number you already trust.",
-            "If you already shared banking details or made a payment, contact your bank immediately.",
+            "Treat the sender as unverified. A name, logo, account reference or signature in the message is not proof.",
+            "Do not click a link, pay money or share an OTP, PIN, password, CVV or identity document.",
+            "Open the organisation's official app yourself or contact it using details from its official website or your account documents.",
+            "If the message claims an account event or payment, check it inside the authenticated official app rather than through the message.",
         ]
 
     return {
         "level": level,
         "summary": summary,
         "signals": signals,
+        "authenticity": report["authenticity_assessment"],
         "links": urls,
         "message_length": len(text),
         "method": "On-server pattern analysis of the pasted text. The message body is not sent to GTR threat-intelligence providers.",
