@@ -3444,11 +3444,20 @@ elif page == "Check a message":
     st.write("Paste an SMS, WhatsApp message, email or social-media message. GTR checks for common scam patterns involving bank and UPI payments, account renewals and refunds, KYC, courier fees, jobs and tasks, loans, investments, government impersonation, QR codes, remote access and threats.")
     st.info("GTR reviews the pasted text locally using an expanded set of explainable warning patterns. The message is not sent to GTR's threat-information providers. This check cannot identify every scam or prove a message is safe. Do not paste passwords, OTPs, bank details or other highly sensitive information.")
     with st.form("consumer_message_form"):
+        source_type = st.selectbox(
+            "Where did you receive it?",
+            ("SMS", "WhatsApp", "Email", "Social media", "Other / not sure"),
+        )
+        sender_details = st.text_input(
+            "Sender details shown in the original app (optional)",
+            placeholder="SMS sender ID, phone number, or email address",
+            help="This helps GTR review visible clues. It does not prove who sent the message.",
+        )
         message_value = st.text_area("Paste the message here", height=180, placeholder="Paste the message you received...")
         message_submit = st.form_submit_button("Review this message", type="primary", use_container_width=True)
     if message_submit:
         try:
-            st.session_state.message_review = analyse_message(message_value)
+            st.session_state.message_review = analyse_message(message_value, sender_details, source_type)
             st.session_state.message_link_country_lookup = None
         except ValueError as exc:
             st.warning(str(exc))
@@ -3460,10 +3469,19 @@ elif page == "Check a message":
         st.markdown("### Message Intelligence Report")
         if review["level"] == "High caution":
             st.error("HIGH CAUTION  ·  " + review["summary"])
-        elif review["level"] in ("Caution advised", "Check before acting"):
+        elif review["level"] in ("Caution advised", "Check before acting", "Unverified — sender not authenticated"):
             st.warning(review["level"].upper() + "  ·  " + review["summary"])
         else:
             st.info(review["level"].upper() + "  ·  " + review["summary"])
+
+        authenticity = review.get("authenticity", {})
+        st.warning(
+            "SENDER NOT AUTHENTICATED  ·  "
+            + authenticity.get(
+                "important_note",
+                "The pasted message does not prove who sent it. Verify independently before acting.",
+            )
+        )
 
         st.markdown("#### Message profile")
         p1, p2 = st.columns(2)
@@ -3477,10 +3495,11 @@ elif page == "Check a message":
         st.markdown("**What the message appears to be asking**")
         st.write(report.get("apparent_intent", "Purpose not determined."))
 
-        metric_cols = st.columns(3)
-        metric_cols[0].metric("Warning signs", len(review["signals"]))
-        metric_cols[1].metric("Links found", len(review["links"]))
-        metric_cols[2].metric("Message length", f"{review['message_length']} chars")
+        metric_cols = st.columns(4)
+        metric_cols[0].metric("Threat indicators", len(review["signals"]))
+        metric_cols[1].metric("Authenticity", "Not verified")
+        metric_cols[2].metric("Links found", len(review["links"]))
+        metric_cols[3].metric("Message length", f"{review['message_length']} chars")
 
         if report.get("financial_values"):
             st.markdown("#### Financial figures extracted")
@@ -3519,7 +3538,10 @@ elif page == "Check a message":
                     unsafe_allow_html=True,
                 )
         else:
-            st.success("No common warning patterns were identified by this message check.")
+            st.warning(
+                "No known scam wording was detected. This does NOT mean the message is genuine: "
+                "the sender is not authenticated and new scams may use unfamiliar wording."
+            )
 
         if review["links"]:
             st.markdown("#### Link / IP country and network lookup")
@@ -3587,6 +3609,11 @@ elif page == "Check a message":
 
         st.markdown("#### Origin and authenticity")
         st.warning(report.get("origin_status", "Sender authenticity could not be established."))
+        st.caption(
+            "A sender name, phone number, email address, organisation name or signature supplied in text "
+            "is only a clue. GTR does not mark a message as authentic unless the sender is checked through "
+            "an independent trusted source."
+        )
         with st.expander("What GTR cannot verify from pasted text"):
             for item in report.get("verification_gaps", []):
                 st.write("• " + item)
