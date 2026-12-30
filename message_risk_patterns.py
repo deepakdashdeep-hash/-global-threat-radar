@@ -292,7 +292,9 @@ def detect_additional_message_risks(message, urls=None):
         )
 
     high_risk = bool(
-        re.search(r"(?i)\b(digital arrest|virtual arrest|sextortion|blackmail)\b", text)
+        re.search(r"(?i)\b(digital arrest|virtual arrest|sextortion|blackmail|"
+                      r"leak(?:ing)? your (?:private )?(?:photos|pictures|videos|images)|"
+                      r"publish your private|pay or we will expose)\b", text)
         or (has_url and renewal_or_transaction and money and claim_or_action)
         or upi_collect
         or payment_to_receive
