@@ -25,7 +25,7 @@ RULES = (
         "Extortion or sextortion threat",
         re.compile(
             r"(?i)\b(sextortion|blackmail|extort(?:ion)?|leak(?:ing)? your "
-            r"(?:photos|pictures|videos|private images)|publish your private|"
+            r"(?:private )?(?:photos|pictures|videos|images)|publish your private|"
             r"send money or i will|pay or we will expose|share your intimate)\b"
         ),
         "The message threatens exposure, blackmail or publication of private material. Do not pay or send more material; preserve evidence and seek help through trusted channels.",
