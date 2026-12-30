@@ -72,5 +72,84 @@ class MessageCheckerTests(unittest.TestCase):
             analyse_message("x" * 12001)
 
 
+    def test_detects_account_renewal_charge_with_bare_claim_link(self):
+        message = (
+            "Dear A/C9860760987 your account has been renewed successfully "
+            "Rs3257 Claim ln.run/s2D4R#xj0i8Z. Thank you for choosing City Online Services"
+        )
+        result = analyse_message(message)
+        names = {x["signal"] for x in result["signals"]}
+        self.assertEqual(result["level"], "High caution")
+        self.assertIn("Unexpected charge or renewal with a claim/refund link", names)
+        self.assertIn("Financial or account action directed through a link", names)
+        self.assertTrue(any(url.startswith("ln.run/") for url in result["links"]))
+        self.assertIn("Account / payment / renewal message", result["report"]["message_type"])
+        self.assertEqual(result["report"]["financial_values"][0]["display"], "₹3,257.00")
+        self.assertIn("Do not click", " ".join(result["next_steps"]))
+
+    def test_detects_digital_arrest_impersonation(self):
+        result = analyse_message(
+            "This is a digital arrest notice from police. Do not disconnect the video call. "
+            "Transfer money to settle the case immediately."
+        )
+        names = {x["signal"] for x in result["signals"]}
+        self.assertEqual(result["level"], "High caution")
+        self.assertIn("Digital-arrest or law-enforcement impersonation", names)
+
+    def test_detects_job_task_deposit_scam_pattern(self):
+        result = analyse_message(
+            "Work from home task job: earn daily commission. Pay a registration fee "
+            "and recharge your task wallet to unlock withdrawal."
+        )
+        names = {x["signal"] for x in result["signals"]}
+        self.assertEqual(result["level"], "High caution")
+        self.assertIn("Job or task offer with an upfront-payment pattern", names)
+
+    def test_detects_upi_collect_or_qr_receiving_money_trap(self):
+        result = analyse_message(
+            "Scan the QR to receive your refund and approve the UPI collect request."
+        )
+        names = {x["signal"] for x in result["signals"]}
+        self.assertEqual(result["level"], "High caution")
+        self.assertIn("UPI collect request or QR-based payment instruction", names)
+
+    def test_detects_courier_customs_fee_pattern(self):
+        result = analyse_message(
+            "Your parcel is held at customs. Pay the clearance duty to arrange redelivery: "
+            "https://delivery-example.test/track"
+        )
+        names = {x["signal"] for x in result["signals"]}
+        self.assertIn("Courier, parcel or customs-fee request", names)
+        self.assertTrue(result["links"])
+
+    def test_detects_extortion_threat(self):
+        result = analyse_message(
+            "Pay now or I will leak your private photos and publish your videos."
+        )
+        names = {x["signal"] for x in result["signals"]}
+        self.assertEqual(result["level"], "High caution")
+        self.assertIn("Extortion or sextortion threat", names)
+
+    def test_detects_loan_advance_fee_pattern(self):
+        result = analyse_message(
+            "Your instant loan is approved. Pay the processing fee before the amount is released."
+        )
+        names = {x["signal"] for x in result["signals"]}
+        self.assertIn("Loan offer with an advance-fee pattern", names)
+
+    def test_detects_utility_disconnection_payment_pressure(self):
+        result = analyse_message(
+            "Electricity supply will be disconnected today because your bill is overdue. Pay immediately."
+        )
+        names = {x["signal"] for x in result["signals"]}
+        self.assertIn("Utility disconnection or penalty threat", names)
+
+    def test_ordinary_renewal_notice_without_link_or_action_is_not_high_caution(self):
+        result = analyse_message(
+            "Your account has been renewed successfully for Rs 3257. Thank you."
+        )
+        self.assertNotEqual(result["level"], "High caution")
+
+
 if __name__ == "__main__":
     unittest.main()
