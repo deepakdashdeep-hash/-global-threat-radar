@@ -342,7 +342,7 @@ def analyse_message(message, sender_details="", source_type="Not specified"):
         "authenticity": report["authenticity_assessment"],
         "links": urls,
         "message_length": len(text),
-        "method": "On-server pattern analysis of the pasted text. The message body is not sent to GTR threat-intelligence providers.",
+        "method": "On-server pattern analysis of the pasted message and optional sender details. Neither is sent to GTR threat-intelligence providers.",
         "report": report,
         "next_steps": next_steps,
     }
