@@ -5,14 +5,20 @@ Message text is not forwarded to reputation providers by this module.
 """
 import re
 
+from message_risk_patterns import detect_additional_message_risks, get_additional_next_steps
+
 # Recognise ordinary URLs and common shortened links even when a sender omits
 # the scheme (for example, "bit.ly/abc123").
 URL_PATTERN = re.compile(
     r"""(?ix)
-    \b(?:https?://|www\.)[^\s<>\\"']{4,500}
+    \b(?:https?://|www\.)[^\s<>\"']{4,500}
     |
-    \b(?:bit\.ly|tinyurl\.com|t\.co|goo\.gl|cutt\.ly|is\.gd|buff\.ly|rb\.gy|shorturl\.at)
-    (?:/[^\s<>\\"']{1,300})?
+    (?<![@\w])
+    (?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+
+    (?:[a-z]{2,63}|xn--[a-z0-9-]{2,59})
+    (?:/[^\s<>\"']{1,300})?
+    (?:\?[^\s<>\"']{1,200})?
+    (?:\#[^\s<>\"']{1,200})?
     """
 )
 SHORTENER_DOMAINS = {
@@ -88,6 +94,14 @@ def analyse_message(message):
         if pattern.search(text):
             signals.append({"signal": title, "explanation": explanation})
 
+    # Add broader context-based patterns (renewals, courier fees, job/task
+    # deposits, digital arrest, UPI collect traps, extortion and more).
+    additional = detect_additional_message_risks(text, urls)
+    for item in additional["signals"]:
+        if item["signal"] not in {existing["signal"] for existing in signals}:
+            signals.append(item)
+    high_risk_override = additional["high_risk"]
+
     credited_amount = bool(CREDITED_AMOUNT_PATTERN.search(text))
     ledger_withdrawal = bool(LEDGER_WITHDRAWAL_PATTERN.search(text))
     if credited_amount and ledger_withdrawal:
@@ -134,6 +148,13 @@ def analyse_message(message):
     if "Sensitive information request" in signal_names:
         level = "High caution"
         summary = "This message asks for sensitive information. Treat it as unsafe until you have verified it independently."
+    elif high_risk_override:
+        level = "High caution"
+        lead_signal = additional["signals"][0]["signal"] if additional["signals"] else "a high-risk pattern"
+        summary = (
+            f"This message contains a high-risk warning pattern: {lead_signal}. "
+            "Do not use its links, approve payments or share information. Verify through the official app or a contact you find independently."
+        )
     elif financial_link_lure:
         level = "High caution"
         summary = (
@@ -197,6 +218,8 @@ def analyse_message(message):
     ))
     if has_broker_terms:
         message_type = "Brokerage / trading-account ledger or margin notification (inferred)"
+    elif additional["category"] != "General message (category inferred)":
+        message_type = additional["category"] + " (inferred from wording)"
     elif re.search(r"(?i)\b(bank|account|credited|balance|withdraw)\b", text):
         message_type = "Financial account notification (inferred)"
     else:
@@ -248,7 +271,15 @@ def analyse_message(message):
             "Financial credit and ledger / withdrawal language appear together." if credited_amount and ledger_withdrawal else "Financial terminology was reviewed for context.",
             "A shortened link appears in the pasted message." if suspicious_shorteners else "No known URL shortener was identified.",
             "A SPAM warning label appears in the pasted text." if CARRIER_SPAM_LABEL_PATTERN.search(text) else "No carrier SPAM label was detected in the pasted text.",
-        ],
+        ] + [f"Additional warning pattern: {item['signal']}." for item in additional["signals"]],
+        "risk_categories": (
+            [] if additional["category"] == "General message (category inferred)"
+            else [additional["category"]]
+        ),
+        "detection_limitations": (
+            "Pattern-based awareness check only. It cannot identify every scam, authenticate the sender, "
+            "or prove that a message without warnings is safe."
+        ),
     }
 
     if financial_link_lure:
@@ -259,6 +290,8 @@ def analyse_message(message):
             "Contact the broker using contact details from its official website or your account documents—not the SMS.",
             "If you entered credentials or shared an OTP, contact the broker and your bank immediately, change affected passwords and report the incident.",
         ]
+    elif high_risk_override:
+        next_steps = get_additional_next_steps(text)
     else:
         next_steps = [
             "Do not share an OTP, UPI PIN, card PIN, CVV or password.",
