@@ -3440,8 +3440,8 @@ elif page == "Check a link":
     show_investigation_result(simple_view=True)
 
 elif page == "Check a message":
-    st.markdown('<div class="hero-title">Check a suspicious message</div>', unsafe_allow_html=True)
-    st.write("Paste an SMS, WhatsApp message, email or social-media message. GTR checks for common scam patterns involving bank and UPI payments, account renewals and refunds, KYC, courier fees, jobs and tasks, loans, investments, government impersonation, QR codes, remote access and threats.")
+    st.markdown('<div class="hero-title">Check any message</div>', unsafe_allow_html=True)
+    st.write("Paste any SMS, WhatsApp message, email or social-media message. GTR checks for scam patterns AND separately reports whether the sender's identity can be authenticated. A normal-looking message is not automatically genuine.")
     st.info("GTR reviews the pasted text locally using an expanded set of explainable warning patterns. The message is not sent to GTR's threat-information providers. This check cannot identify every scam or prove a message is safe. Do not paste passwords, OTPs, bank details or other highly sensitive information.")
     with st.form("consumer_message_form"):
         source_type = st.selectbox(
