@@ -62,10 +62,31 @@ class MessageCheckerTests(unittest.TestCase):
         self.assertIn("not verified", report["named_entities"][0]["status"])
         self.assertIn("sender ID", report["verification_gaps"][0])
 
-    def test_does_not_claim_clean_message_is_safe(self):
+    def test_clean_message_is_still_unverified_when_sender_metadata_is_missing(self):
         result = analyse_message("Your appointment is confirmed for Tuesday.")
-        self.assertEqual(result["level"], "No common warning signs spotted")
-        self.assertIn("does not prove", result["summary"])
+        self.assertEqual(result["level"], "Unverified — sender not authenticated")
+        self.assertEqual(result["authenticity"]["status"], "NOT AUTHENTICATED")
+        self.assertFalse(result["authenticity"]["sender_details_supplied"])
+        self.assertIn("not authenticated", result["summary"].lower())
+        self.assertIn("does not prove", result["report"]["detection_limitations"].lower())
+
+    def test_claimed_company_name_does_not_authenticate_sender(self):
+        result = analyse_message(
+            "Dear customer, your account has been updated. Thank you for choosing City Online Services."
+        )
+        self.assertEqual(result["authenticity"]["status"], "NOT AUTHENTICATED")
+        self.assertIn("NOT AUTHENTICATED", result["report"]["origin_status"])
+
+    def test_sender_details_supplied_as_text_are_not_treated_as_verified(self):
+        result = analyse_message(
+            "Your appointment is confirmed for Tuesday.",
+            sender_details="CITYONLINE",
+            source_type="SMS",
+        )
+        self.assertEqual(result["authenticity"]["status"], "NOT AUTHENTICATED")
+        self.assertTrue(result["authenticity"]["sender_details_supplied"])
+        self.assertIn("not independently verified", result["authenticity"]["basis"])
+        self.assertEqual(result["authenticity"]["source_type"], "SMS")
 
     def test_message_length_limit(self):
         with self.assertRaises(ValueError):
