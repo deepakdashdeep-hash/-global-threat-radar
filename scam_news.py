@@ -34,6 +34,18 @@ FEEDS = (
         "url": "https://www.ftc.gov/feeds/press-release-consumer-protection.xml",
         "domains": ("ftc.gov",),
     },
+    {
+        "name": "National Crime Agency — United Kingdom",
+        "region": "United Kingdom",
+        "url": "https://www.nationalcrimeagency.gov.uk/news?format=feed&type=rss",
+        "domains": ("nationalcrimeagency.gov.uk",),
+    },
+    {
+        "name": "Royal Canadian Mounted Police — Canada",
+        "region": "Canada",
+        "url": "https://rcmp.ca/en/feed-flux/news-nouvelles",
+        "domains": ("rcmp.ca",),
+    },
 )
 
 # INTERPOL does not expose a public RSS feed at its newsroom URL; these
@@ -268,6 +280,17 @@ FRAUD_STATISTICS = (
         "method": "Reports collected by the FTC and data contributors; a separate reporting system from FBI IC3.",
         "priority": 4,
     },
+    {
+        "region": "SINGAPORE",
+        "value": "S$913.1m",
+        "label": "Reported scam losses",
+        "period": "Calendar year 2025",
+        "detail": "Singapore recorded 37,308 scam cases and about S$913.1 million in losses in 2025. Both measures declined from 2024, but impersonation scams remained an important concern.",
+        "source": "GovTech Singapore — Scam prevention / 2025 figures",
+        "url": "https://www.tech.gov.sg/products-and-services/for-citizens/scam-prevention/",
+        "method": "Singapore-specific police-reported scam cases and losses; not directly comparable with FBI complaint totals or India's cumulative reporting-system complaints.",
+        "priority": 5,
+    },
 )
 
 # FBI IC3's 2025 table lists countries of complainants, not countries of offenders.
@@ -282,6 +305,16 @@ IC3_FOREIGN_COMPLAINANTS_2025 = (
     {"country": "France", "complaints": 2326},
     {"country": "Colombia", "complaints": 2222},
     {"country": "Australia", "complaints": 2069},
+    {"country": "Mexico", "complaints": 1654},
+    {"country": "South Africa", "complaints": 1532},
+    {"country": "Pakistan", "complaints": 1514},
+    {"country": "Nigeria", "complaints": 1219},
+    {"country": "Greece", "complaints": 1205},
+    {"country": "Iran", "complaints": 1101},
+    {"country": "China", "complaints": 1030},
+    {"country": "Spain", "complaints": 993},
+    {"country": "Turkey", "complaints": 944},
+    {"country": "Italy", "complaints": 918},
 )
 
 # Reported transaction destinations in FBI IC3 complaints. These are not
@@ -298,6 +331,28 @@ IC3_INTERNATIONAL_WIRE_DESTINATIONS_2025 = (
     {"country_or_territory": "United Kingdom", "reported_transactions": 767},
     {"country_or_territory": "United Arab Emirates", "reported_transactions": 550},
 )
+
+# Latest published Sumsub Global Fraud Index (2025 edition; 112 countries).
+# It assesses country-level fraud resilience, not offender nationality.
+FRAUD_RESILIENCE_INDEX_2025 = {
+    "year": 2025,
+    "coverage": 112,
+    "source": "Sumsub — Global Fraud Index 2025",
+    "url": "https://sumsub.com/global-fraud-index-2025/",
+    "method": (
+        "A weighted country-level index using Fraud Activity (50%), Resource Accessibility (20%), "
+        "Government Intervention (20%) and Economic Health (10%). It is a fraud-resilience comparison, "
+        "not a count of scammers, victims or incidents."
+    ),
+    "most_protected": (
+        "Luxembourg", "Denmark", "Finland", "Norway", "Netherlands",
+        "Switzerland", "New Zealand", "Sweden", "Austria", "Singapore",
+        "Slovenia", "Israel", "Malta", "Lithuania", "Australia",
+    ),
+    "least_safeguarded_group": (
+        "Tanzania", "India", "Nigeria", "Indonesia", "Pakistan",
+    ),
+}
 
 # UNODC/INTERPOL reporting identifies criminal scam-centre activity in these
 # places. They are operational-hub references, not a league table of citizens.
@@ -413,6 +468,24 @@ def country_complaint_statistics():
     return [dict(item) for item in IC3_FOREIGN_COMPLAINANTS_2025]
 
 
+def wire_destination_statistics():
+    """Return FBI IC3 countries/territories listed as destinations in reported fraudulent wire transactions."""
+    return [dict(item) for item in IC3_INTERNATIONAL_WIRE_DESTINATIONS_2025]
+
+
+def fraud_resilience_rankings():
+    """Return Sumsub's 2025 country-level fraud-resilience groupings and methodology."""
+    return {
+        "year": FRAUD_RESILIENCE_INDEX_2025["year"],
+        "coverage": FRAUD_RESILIENCE_INDEX_2025["coverage"],
+        "source": FRAUD_RESILIENCE_INDEX_2025["source"],
+        "url": FRAUD_RESILIENCE_INDEX_2025["url"],
+        "method": FRAUD_RESILIENCE_INDEX_2025["method"],
+        "most_protected": list(FRAUD_RESILIENCE_INDEX_2025["most_protected"]),
+        "least_safeguarded_group": list(FRAUD_RESILIENCE_INDEX_2025["least_safeguarded_group"]),
+    }
+
+
 def scam_centre_hubs():
     """Return named operational locations with source context, not country rankings."""
     return [dict(item) for item in SCAM_CENTRE_HUBS]
@@ -428,6 +501,7 @@ def safety_alerts():
 
 CERT_IN_ADVISORIES_URL = "https://www.cert-in.org.in/s2cMainServlet?pageid=PUBADVLIST02&year=2026"
 CERT_IN_CURRENT_URL = "https://www.cert-in.org.in/s2cMainServlet?pageid=PUBWEL03"
+SINGAPORE_POLICE_MEDIA_HUB_URL = "https://www.police.gov.sg/Media-Hub"
 
 
 class _AnchorParser(HTMLParser):
@@ -494,6 +568,81 @@ def parse_certin_advisories(html_content):
             "is_official_source": True,
         })
     return items[:15]
+
+
+def parse_singapore_police_news(html_content):
+    """Extract scam/fraud headlines from the official Singapore Police Force Media Hub."""
+    parser = _AnchorParser()
+    parser.feed(
+        html_content.decode("utf-8", errors="replace")
+        if isinstance(html_content, bytes) else str(html_content or "")
+    )
+    items = []
+    seen = set()
+    for title_value, href in parser.items:
+        title = _clean_text(title_value, 240)
+        url = urljoin(SINGAPORE_POLICE_MEDIA_HUB_URL, unescape(str(href or "").strip()))
+        if not title or not _is_allowed_url(url, ("police.gov.sg",)):
+            continue
+        path = urlsplit(url).path
+        if "/media-hub/news/" not in path.lower():
+            continue
+        if not any(keyword in title.lower() for keyword in SCAM_KEYWORDS):
+            continue
+        if url in seen:
+            continue
+        seen.add(url)
+        match = re.search(r"/news/(\d{4})/(\d{2})/(\d{8})_", path, flags=re.IGNORECASE)
+        parsed_date = None
+        if match:
+            try:
+                parsed_date = datetime.strptime(match.group(3), "%Y%m%d").replace(tzinfo=timezone.utc)
+            except ValueError:
+                parsed_date = None
+        items.append({
+            "title": title,
+            "summary": "Official Singapore Police Force update. Open the source for the full details and public guidance.",
+            "url": url,
+            "source": "Singapore Police Force",
+            "region": "Singapore",
+            "published_at": parsed_date.isoformat() if parsed_date else "",
+            "sort_date": parsed_date.timestamp() if parsed_date else 0,
+            "date_label": parsed_date.strftime("%d %b %Y") if parsed_date else "Date on source page",
+            "topic": _topic_for(title),
+            "is_official_source": True,
+        })
+    return items[:20]
+
+
+def fetch_singapore_police_news():
+    """Fetch scam/fraud news from the fixed official Singapore Police Force Media Hub."""
+    status = {
+        "name": "Singapore Police Force — Media Hub",
+        "region": "Singapore",
+        "url": SINGAPORE_POLICE_MEDIA_HUB_URL,
+        "status": "Unavailable",
+        "count": 0,
+    }
+    try:
+        response = requests.get(
+            SINGAPORE_POLICE_MEDIA_HUB_URL,
+            headers={"User-Agent": USER_AGENT, "Accept": "text/html"},
+            timeout=REQUEST_TIMEOUT,
+        )
+        response.raise_for_status()
+        final_url = getattr(response, "url", SINGAPORE_POLICE_MEDIA_HUB_URL)
+        if not _is_allowed_url(final_url, ("police.gov.sg",)):
+            raise ValueError("Singapore Police Force redirected outside its official domain.")
+        content = response.content
+        if not content or len(content) > MAX_FEED_BYTES:
+            raise ValueError("Singapore Police Force page was empty or larger than the safety limit.")
+        items = parse_singapore_police_news(content)
+        status["count"] = len(items)
+        status["status"] = "Available" if items else "No matching scam headlines"
+        return items, status
+    except (requests.RequestException, ValueError, TypeError):
+        status["status"] = "Temporarily unavailable"
+        return [], status
 
 
 def fetch_certin_advisories():
@@ -679,6 +828,12 @@ def fetch_scam_news():
     certin_items, certin_status = fetch_certin_advisories()
     articles.extend(certin_items)
     source_status.append(certin_status)
+
+    # Singapore Police Force publishes current scam-enforcement and public-warning
+    # headlines on its official Media Hub rather than a public RSS feed.
+    singapore_items, singapore_status = fetch_singapore_police_news()
+    articles.extend(singapore_items)
+    source_status.append(singapore_status)
 
     # Include hand-curated official alerts from INTERPOL and other agencies
     # whose newsroom pages do not provide a machine-readable public RSS feed.
