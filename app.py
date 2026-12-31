@@ -5106,26 +5106,101 @@ from_email = "GTR Alerts <alerts@your-verified-domain.com>" """.strip(),
 
 elif page == "Report fraud & get help":
     show_brand_lockup(size=70)
-    st.markdown('<div class="hero-title">Report fraud & get help</div>', unsafe_allow_html=True)
-    st.write(
-        "Not sure where to complain? Choose the situation below. These are official Indian reporting "
-        "channels and regulator grievance routes. GTR does not file or forward complaints on your behalf."
+    st.markdown(
+        textwrap.dedent("""\
+        <style>
+        .gtr-help-hero{position:relative;isolation:isolate;display:grid;grid-template-columns:minmax(0,1fr) 145px;
+          gap:18px;align-items:center;overflow:hidden;margin:8px 0 15px;padding:24px 27px;
+          border:1px solid #174B70;border-left:6px solid #F29A2E;border-radius:21px;
+          background:radial-gradient(circle at 92% 22%,rgba(0,188,234,.26),transparent 28%),
+          radial-gradient(circle at 4% 110%,rgba(244,145,37,.24),transparent 25%),
+          linear-gradient(112deg,#061D39 0%,#0B3158 58%,#073C56 100%);
+          box-shadow:0 13px 30px rgba(10,39,65,.18);}
+        .gtr-help-hero:after{content:"";position:absolute;z-index:-1;right:170px;bottom:-72px;width:300px;height:105px;
+          border-top:3px solid rgba(43,214,147,.72);border-radius:50%;transform:rotate(-7deg);
+          box-shadow:0 -9px 0 -6px rgba(255,174,45,.85);}
+        .gtr-help-kicker{color:#FFD178;font-size:10px;font-weight:950;letter-spacing:2px;margin-bottom:8px;}
+        .gtr-help-title{color:#FFFFFF;font-size:clamp(28px,3vw,42px);font-weight:950;line-height:1.1;letter-spacing:-.8px;}
+        .gtr-help-title span{color:#FFD05B;}
+        .gtr-help-subtitle{margin-top:8px;color:#E4F0F8;font-size:14px;line-height:1.5;font-weight:550;max-width:950px;}
+        .gtr-help-tags{display:flex;flex-wrap:wrap;gap:8px;margin-top:13px;}
+        .gtr-help-tags span{padding:6px 10px;border:1px solid rgba(230,244,252,.27);border-radius:999px;
+          background:rgba(255,255,255,.09);color:#F6FAFD;font-size:10px;font-weight:850;}
+        .gtr-help-hero-art{display:flex;align-items:center;justify-content:center;font-size:82px;filter:drop-shadow(0 8px 16px rgba(0,0,0,.30));}
+        .gtr-help-urgent{position:relative;display:flex;align-items:center;gap:16px;margin:10px 0;padding:16px 19px;
+          border-radius:16px;border:1px solid transparent;box-shadow:0 6px 16px rgba(17,47,69,.075);}
+        .gtr-help-urgent.financial{background:linear-gradient(105deg,#FFF0DB,#FFF9EF);border-color:#EEC78F;border-left:6px solid #E36C25;}
+        .gtr-help-urgent.emergency{background:linear-gradient(105deg,#E8F5ED,#F5FBF6);border-color:#B9D9C4;border-left:6px solid #27834E;}
+        .gtr-help-urgent-icon{flex:0 0 48px;width:48px;height:48px;display:flex;align-items:center;justify-content:center;
+          border-radius:15px;background:rgba(255,255,255,.72);border:1px solid rgba(255,255,255,.92);font-size:27px;}
+        .gtr-help-urgent-copy{min-width:0;flex:1;color:#354D5C;font-size:13px;line-height:1.5;}
+        .gtr-help-urgent-copy strong{display:block;color:#183B58;font-size:16px;font-weight:950;margin-bottom:4px;}
+        .gtr-help-urgent.financial .gtr-help-urgent-copy b{color:#B63B1D;}
+        .gtr-help-urgent.emergency .gtr-help-urgent-copy b{color:#17683F;}
+        .gtr-help-section-title{display:flex;align-items:center;gap:12px;margin:22px 0 10px;padding:11px 16px;
+          border-radius:14px;background:linear-gradient(105deg,#071F3C 0%,#124E78 72%,#0C5360 100%);
+          border:1px solid #2A688A;box-shadow:0 7px 17px rgba(18,49,76,.13);}
+        .gtr-help-section-number{flex:0 0 35px;width:35px;height:35px;display:flex;align-items:center;justify-content:center;
+          border-radius:50%;background:linear-gradient(145deg,#FFD85D,#F49A22);color:#153650;font-size:18px;font-weight:1000;
+          box-shadow:0 3px 8px rgba(0,0,0,.16);}
+        .gtr-help-section-heading{color:#FFFFFF;font-size:16px;font-weight:900;line-height:1.3;}
+        div[data-testid="stVerticalBlockBorderWrapper"]:has(.gtr-help-card-marker){
+          position:relative;margin:0 0 13px;padding:17px 18px 15px!important;border:1px solid #D6E3EA!important;
+          border-left:5px solid #347EAA!important;border-radius:16px!important;
+          background:linear-gradient(145deg,#FFFFFF 0%,#F6F9FB 100%)!important;
+          box-shadow:0 8px 20px rgba(20,51,74,.075)!important;}
+        div[data-testid="stVerticalBlockBorderWrapper"]:has(.gtr-help-card-marker) [data-testid="stMarkdownContainer"] p{
+          color:#3A5262!important;font-size:14px!important;line-height:1.55!important;}
+        div[data-testid="stVerticalBlockBorderWrapper"]:has(.gtr-help-card-marker) [data-testid="stMarkdownContainer"] strong{
+          color:#173F5C!important;font-weight:850!important;}
+        div[data-testid="stVerticalBlockBorderWrapper"]:has(.gtr-help-card-marker) [data-testid="stLinkButton"] a{
+          min-height:43px!important;border-radius:999px!important;background:linear-gradient(105deg,#F6B63D,#FFD56F)!important;
+          border:1px solid #F0C15A!important;color:#17364E!important;font-size:13px!important;font-weight:900!important;
+          box-shadow:0 5px 13px rgba(155,107,29,.14)!important;}
+        div[data-testid="stVerticalBlockBorderWrapper"]:has(.gtr-help-card-marker) [data-testid="stLinkButton"] a:hover{
+          filter:brightness(1.04);transform:translateY(-1px);}
+        div[data-testid="stVerticalBlockBorderWrapper"]:has(.gtr-help-card-marker) hr{border-color:#DDE7EC!important;margin:14px 0!important;}
+        .gtr-help-final-note{margin-top:16px;padding:16px 18px;border:1px solid #D5E1E8;border-left:5px solid #E89A2E;
+          border-radius:15px;background:linear-gradient(105deg,#FFF7E9,#F3F8FB);color:#405969;font-size:13px;line-height:1.55;}
+        .gtr-help-final-note strong{color:#1C4968;}
+        @media(max-width:800px){.gtr-help-hero{grid-template-columns:1fr;padding:19px;}.gtr-help-hero-art{display:none;}
+          .gtr-help-title{font-size:29px;}.gtr-help-urgent{align-items:flex-start;gap:11px;padding:13px;}
+          .gtr-help-urgent-icon{width:40px;height:40px;flex-basis:40px;font-size:22px;}
+          .gtr-help-section-heading{font-size:14px;}
+          div[data-testid="stVerticalBlockBorderWrapper"]:has(.gtr-help-card-marker){padding:13px!important;}}
+        </style>
+        <section class="gtr-help-hero">
+          <div>
+            <div class="gtr-help-kicker">GTR / INDIA FRAUD REPORTING & SUPPORT</div>
+            <div class="gtr-help-title">Report fraud & <span>get help.</span></div>
+            <div class="gtr-help-subtitle">Find the right official channel for cyber fraud, suspicious messages, identity theft, banking disputes and consumer complaints. GTR guides you — it does not file complaints on your behalf.</div>
+            <div class="gtr-help-tags"><span>🇮🇳 OFFICIAL INDIAN CHANNELS</span><span>🧭 STEP-BY-STEP GUIDANCE</span><span>🛡️ PRACTICAL NEXT STEPS</span></div>
+          </div>
+          <div class="gtr-help-hero-art" aria-hidden="true">🚨🛡️</div>
+        </section>
+        """),
+        unsafe_allow_html=True,
     )
     st.markdown(
         '<div class="gtr-warning-card"><strong>Money has just been taken from your bank, card, wallet or UPI account?</strong>'
         '<div><b>Call 1930 immediately</b> and contact your bank/payment app using its official app or website. '
         'Fast reporting may help the authorities and financial institutions take action before funds move further. '
-        'Do not wait to finish reading this page.</div></div>',
+        'Do not wait to finish reading this page.</div></div></div>',
         unsafe_allow_html=True,
     )
     st.markdown(
         '<div class="gtr-safe-card"><strong>Immediate physical danger or a threat happening now?</strong>'
-        '<div>Call <b>112</b> for emergency assistance. For online financial fraud, also report through 1930.</div></div>',
+        '<div>Call <b>112</b> for emergency assistance. For online financial fraud, also report through 1930.</div></div></div>',
         unsafe_allow_html=True,
     )
 
-    st.markdown("### 1. Money stolen, UPI fraud, card fraud or online banking fraud")
+    st.markdown(
+        '<div class="gtr-help-section-title"><span class="gtr-help-section-number">1</span>'
+        + '<span class="gtr-help-section-heading">Money stolen, UPI fraud, card fraud or online banking fraud</span></div>',
+        unsafe_allow_html=True,
+    )
     with st.container(border=True):
+        st.markdown('<div class="gtr-help-card-marker"></div>', unsafe_allow_html=True)
         st.markdown("**Call 1930 — National Cyber Financial Fraud Helpline**")
         st.write(
             "Call as soon as you notice an unauthorised transfer, fake investment payment, QR-code scam, "
@@ -5161,8 +5236,13 @@ elif page == "Report fraud & get help":
         st.caption("BHIM app users: BHIM lists 1800 120 1740 for BHIM-specific queries and complaints. Other UPI-app users should contact their own app and bank.")
         st.link_button("BHIM official help and FAQs", "https://www.bhimupi.org.in/faq-s.html", use_container_width=True)
 
-    st.markdown("### 2. Hacking, identity theft, impersonation, cyberstalking or online harassment")
+    st.markdown(
+        '<div class="gtr-help-section-title"><span class="gtr-help-section-number">2</span>'
+        + '<span class="gtr-help-section-heading">Hacking, identity theft, impersonation, cyberstalking or online harassment</span></div>',
+        unsafe_allow_html=True,
+    )
     with st.container(border=True):
+        st.markdown('<div class="gtr-help-card-marker"></div>', unsafe_allow_html=True)
         st.write(
             "Use the National Cyber Crime Reporting Portal for non-financial cybercrime such as account hacking, "
             "identity misuse, impersonation, social-media abuse, cyberstalking, threats, extortion and other online offences. "
@@ -5177,8 +5257,13 @@ elif page == "Report fraud & get help":
         st.link_button("Report a suspicious phone number, email, handle or website", "https://cybercrime.gov.in/Webform/cyber_suspect.aspx", use_container_width=True)
         st.caption("The portal has dedicated routes for women/children-related cybercrime. For an immediate threat to personal safety, call 112 or go to the nearest police station.")
 
-    st.markdown("### 3. Suspicious calls, SMS messages or WhatsApp messages")
+    st.markdown(
+        '<div class="gtr-help-section-title"><span class="gtr-help-section-number">3</span>'
+        + '<span class="gtr-help-section-heading">Suspicious calls, SMS messages or WhatsApp messages</span></div>',
+        unsafe_allow_html=True,
+    )
     with st.container(border=True):
+        st.markdown('<div class="gtr-help-card-marker"></div>', unsafe_allow_html=True)
         st.markdown("**DoT Chakshu — report a suspected fraudulent communication**")
         st.write(
             "Use Chakshu on the Sanchar Saathi portal to report a suspicious call, SMS or WhatsApp message "
@@ -5197,8 +5282,13 @@ elif page == "Report fraud & get help":
         )
         st.link_button("TRAI — how to complain or report spam", "https://trai.gov.in/complain-or-report-against-ucc", use_container_width=True)
 
-    st.markdown("### 4. Lost phone, suspicious SIM or mobile connections in your name")
+    st.markdown(
+        '<div class="gtr-help-section-title"><span class="gtr-help-section-number">4</span>'
+        + '<span class="gtr-help-section-heading">Lost phone, suspicious SIM or mobile connections in your name</span></div>',
+        unsafe_allow_html=True,
+    )
     with st.container(border=True):
+        st.markdown('<div class="gtr-help-card-marker"></div>', unsafe_allow_html=True)
         st.markdown("**Block a lost or stolen mobile handset**")
         st.write(
             "Use the Department of Telecommunications' CEIR service through Sanchar Saathi to request blocking "
@@ -5211,8 +5301,13 @@ elif page == "Report fraud & get help":
         st.write("Use TAFCOP to review mobile connections associated with your identity and report connections you did not take.")
         st.link_button("TAFCOP — know your mobile connections", "https://tafcop.sancharsaathi.gov.in/", use_container_width=True)
 
-    st.markdown("### 5. Online shopping, e-commerce, delivery or consumer-service complaints")
+    st.markdown(
+        '<div class="gtr-help-section-title"><span class="gtr-help-section-number">5</span>'
+        + '<span class="gtr-help-section-heading">Online shopping, e-commerce, delivery or consumer-service complaints</span></div>',
+        unsafe_allow_html=True,
+    )
     with st.container(border=True):
+        st.markdown('<div class="gtr-help-card-marker"></div>', unsafe_allow_html=True)
         st.write(
             "For a seller, marketplace, delivery, refund, misleading advertisement or consumer-service dispute, "
             "first raise a written complaint with the company and keep its ticket/reference number. If unresolved, "
@@ -5223,8 +5318,13 @@ elif page == "Report fraud & get help":
         st.markdown("**WhatsApp: 88000 01915**")
         st.link_button("National Consumer Helpline — register or track a grievance", "https://www.consumerhelpline.gov.in/public/contact", use_container_width=True)
 
-    st.markdown("### 6. Bank, credit-card, NBFC or payment-service complaint")
+    st.markdown(
+        '<div class="gtr-help-section-title"><span class="gtr-help-section-number">6</span>'
+        + '<span class="gtr-help-section-heading">Bank, credit-card, NBFC or payment-service complaint</span></div>',
+        unsafe_allow_html=True,
+    )
     with st.container(border=True):
+        st.markdown('<div class="gtr-help-card-marker"></div>', unsafe_allow_html=True)
         st.write(
             "First submit a written complaint to the bank or regulated financial institution and keep its "
             "acknowledgement. If it does not reply within 30 days, or you are dissatisfied with its response, "
@@ -5238,8 +5338,13 @@ elif page == "Report fraud & get help":
         )
         st.link_button("RBI — current Ombudsman scheme and complaint guidance", "https://m.rbi.org.in/commonman/english/scripts/FAQs.aspx?Id=3407", use_container_width=True)
 
-    st.markdown("### 7. Investment, stockbroker, mutual-fund or securities-market grievance")
+    st.markdown(
+        '<div class="gtr-help-section-title"><span class="gtr-help-section-number">7</span>'
+        + '<span class="gtr-help-section-heading">Investment, stockbroker, mutual-fund or securities-market grievance</span></div>',
+        unsafe_allow_html=True,
+    )
     with st.container(border=True):
+        st.markdown('<div class="gtr-help-card-marker"></div>', unsafe_allow_html=True)
         st.write(
             "First complain in writing to the listed company, stockbroker, investment adviser, mutual fund or "
             "other SEBI-regulated intermediary involved. If the issue is not resolved, eligible investors can "
@@ -5249,8 +5354,13 @@ elif page == "Report fraud & get help":
         st.markdown("**SEBI Investor Helpline: 1800 22 7575 or 1800 266 7575**")
         st.caption("SCORES is for complaints within SEBI's jurisdiction, such as listed companies and SEBI-registered intermediaries. For money lost to an online scam, also report to 1930/cybercrime.gov.in.")
 
-    st.markdown("### 8. Insurance policy, claim, agent or intermediary grievance")
+    st.markdown(
+        '<div class="gtr-help-section-title"><span class="gtr-help-section-number">8</span>'
+        + '<span class="gtr-help-section-heading">Insurance policy, claim, agent or intermediary grievance</span></div>',
+        unsafe_allow_html=True,
+    )
     with st.container(border=True):
+        st.markdown('<div class="gtr-help-card-marker"></div>', unsafe_allow_html=True)
         st.write(
             "First write to the insurer's Grievance Redressal Officer and keep the dated acknowledgement and "
             "policy/claim papers. IRDAI says the insurer should resolve the grievance within 15 days. If it is "
@@ -5263,6 +5373,7 @@ elif page == "Report fraud & get help":
 
     st.markdown("### Before you submit a complaint")
     with st.container(border=True):
+        st.markdown('<div class="gtr-help-card-marker"></div>', unsafe_allow_html=True)
         st.markdown(
             "- Save screenshots, emails, SMS messages, call details, website addresses and transaction receipts.\n"
             "- Record the date/time, amount, UTR/reference number, bank/app name and complaint numbers.\n"
@@ -5270,10 +5381,11 @@ elif page == "Report fraud & get help":
             "- Never share an OTP, UPI PIN, card PIN, CVV, password or screen-sharing access with a caller or recovery agent.\n"
             "- Use only the official portals linked on this page. Be alert to fake 'money recovery' agents who demand an advance fee."
         )
-    st.info(
-        "This page is an information guide, not a police, bank, regulator or legal service. "
-        "GTR cannot freeze a transaction, recover money, register a complaint for you or guarantee an outcome. "
-        "Always verify the correct procedure on the official authority's website."
+    st.markdown(
+        '<div class="gtr-help-final-note"><strong>Important:</strong> This page is an information guide, not a police, bank, regulator or legal service. '
+        'GTR cannot freeze a transaction, recover money, register a complaint for you or guarantee an outcome. '
+        'Always verify the correct procedure on the official authority\'s website.</div>',
+        unsafe_allow_html=True,
     )
     st.caption("Official contact routes checked on 30 December 2026. Availability, eligibility and procedures may change; use the linked authority's current instructions.")
 
