@@ -5421,15 +5421,115 @@ elif page == "Investigate IOC":
     show_investigation_result()
 
 elif page == "Investigation history":
-    st.markdown("<div class=\"section-copy\">Your checks from this browser session.</div>", unsafe_allow_html=True)
-    st.markdown('<div class="hero-title">Your recent investigations</div>', unsafe_allow_html=True)
-    st.caption("This history is held in the current browser session. It is not a permanent case database.")
-    if st.session_state.history:
-        df = pd.DataFrame(st.session_state.history)
-        st.dataframe(df, use_container_width=True, hide_index=True)
-        st.download_button("Download your history (CSV)", df.to_csv(index=False).encode(), "gtr-history.csv", "text/csv")
+    render_gtr_page_hero(
+        "GTR / INVESTIGATION HISTORY",
+        "Your recent",
+        "investigations.",
+        "Review the checks performed in this browser session, see any dark-web signal keys, and export a simple activity record.",
+        "📋🔎",
+        ("Session-only history", "Dark-web signal keys", "Exportable record"),
+    )
+    st.markdown(
+        '<div class="gtr-history-note"><strong>Privacy:</strong> This history is held only in the current browser session. It is not a permanent case database. Message review text is not saved; only its assessment and dark-web signal keys are retained.</div>',
+        unsafe_allow_html=True,
+    )
+    st.markdown(
+        '<style>'
+        '.gtr-history-note{margin:8px 0 14px;padding:12px 15px;border:1px solid #C9DCEB;border-left:5px solid #2A83B6;'
+        'border-radius:12px;background:linear-gradient(100deg,#EDF6FC,#FFFFFF);color:#3B596E;font-size:12px;line-height:1.5;}'
+        '.gtr-history-card{padding:15px 17px;border:1px solid #D4E2EA;border-top:4px solid #EFA333;border-radius:15px;'
+        'background:linear-gradient(145deg,#FFFFFF,#F5F9FC);box-shadow:0 8px 20px rgba(20,51,74,.07);margin:10px 0 14px;}'
+        '.gtr-history-card strong{display:block;color:#173F5C;font-size:14px;font-weight:950;margin-bottom:4px;}'
+        '.gtr-history-card span{color:#4B6273;font-size:12px;line-height:1.45;}'
+        '.gtr-history-table-title{color:#173D5A;font-size:17px;font-weight:950;margin:18px 0 8px;}'
+        'div[data-testid="stDataFrame"]{border:1px solid #D4E2EA;border-radius:13px;overflow:hidden;}'
+        'div[data-testid="stDownloadButton"] button{min-height:44px;border-radius:999px!important;'
+        'border:1px solid #F0C15C!important;background:linear-gradient(105deg,#F4AD2F,#FFD56A)!important;'
+        'color:#163550!important;font-weight:900!important;}'
+        '</style>',
+        unsafe_allow_html=True,
+    )
+    history_rows = []
+    dark_web_rows = []
+    for original in st.session_state.history:
+        item = dict(original)
+        item_type = str(item.get("type") or "").lower()
+        if item.get("dark_web_keys"):
+            dark_status = str(item.get("dark_web_status") or "POTENTIAL DARK-WEB INDICATORS")
+            dark_keys = str(item.get("dark_web_keys") or "")
+        elif item_type in ("url", "domain", "file", "hash", "message"):
+            dark = assess_dark_web_indicators(str(item.get("indicator") or ""))
+            dark_status = dark["status"]
+            dark_keys = ", ".join(dark["signal_keys"])
+        else:
+            dark_status = "Not assessed from this indicator type"
+            dark_keys = ""
+        item["dark_web_status"] = dark_status
+        item["dark_web_keys"] = dark_keys
+        history_rows.append(item)
+        if dark_keys:
+            dark_web_rows.append(item)
+
+    if dark_web_rows:
+        st.markdown(
+            '<div class="gtr-history-card"><strong>🚨 Dark Web Signals recorded in this session</strong>'
+            '<span>' + str(len(dark_web_rows)) + ' record(s) contain one or more possible indicators. Review the keys below; these are text/indicator clues, not proof of a dark-web listing.</span></div>',
+            unsafe_allow_html=True,
+        )
+        dark_df = pd.DataFrame([
+            {
+                "Indicator": item.get("indicator", ""),
+                "Type": item.get("type", ""),
+                "Dark-web status": item.get("dark_web_status", ""),
+                "Signal keys": item.get("dark_web_keys", ""),
+                "Time (UTC)": item.get("time", ""),
+            }
+            for item in dark_web_rows
+        ])
+        st.dataframe(dark_df, use_container_width=True, hide_index=True)
     else:
-        st.info("No investigations in this session yet. Start with an IP, domain, URL or hash.")
+        st.markdown(
+            '<div class="gtr-history-card"><strong>🔎 No dark-web signal keys recorded in this session</strong>'
+            '<span>GTR checks for observable clues such as .onion addresses, stolen credentials offered for sale, database dumps, ransomware leak-site claims, access-broker adverts and infostealer logs. No live dark-web feed is connected.</span></div>',
+            unsafe_allow_html=True,
+        )
+
+    with st.expander("What situations can trigger a Dark Web alert?"):
+        render_dark_web_watch_guide()
+
+    if history_rows:
+        df = pd.DataFrame(history_rows)
+        preferred = ["time", "indicator", "type", "assessment", "score", "dark_web_status", "dark_web_keys"]
+        columns = [name for name in preferred if name in df.columns]
+        df = df[columns]
+        st.markdown('<div class="gtr-history-table-title">Your investigation activity</div>', unsafe_allow_html=True)
+        st.dataframe(df, use_container_width=True, hide_index=True)
+        st.download_button(
+            "⬇️  Download investigation history (CSV)",
+            df.to_csv(index=False).encode("utf-8"),
+            "gtr-history.csv",
+            "text/csv",
+            use_container_width=True,
+        )
+    else:
+        st.markdown(
+            '<div class="gtr-history-card"><strong>No investigations in this session yet</strong>'
+            '<span>Start by checking a link, message or file. Your activity will appear here while this browser session remains active.</span></div>',
+            unsafe_allow_html=True,
+        )
+        action_cols = st.columns(3)
+        with action_cols[0]:
+            if st.button("🔗  Check a link", use_container_width=True, key="history_start_link"):
+                navigate_to("Check a link")
+                st.rerun()
+        with action_cols[1]:
+            if st.button("💬  Check a message", use_container_width=True, key="history_start_message"):
+                navigate_to("Check a message")
+                st.rerun()
+        with action_cols[2]:
+            if st.button("📁  Check a file", use_container_width=True, key="history_start_file"):
+                navigate_to("Check a file")
+                st.rerun()
 
 elif page == "Session watchlist":
     st.markdown('<div class="hero-title">Your session watchlist</div>', unsafe_allow_html=True)
