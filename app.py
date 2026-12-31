@@ -4368,9 +4368,72 @@ elif page == "Check a link":
         .gtr-link-form-heading{font-size:17px;font-weight:950;color:#183B58;margin:0 0 5px;}
         .gtr-link-form-sub{font-size:12px;line-height:1.45;color:#4C6272;margin-bottom:11px;}
         .gtr-link-form-anchor{height:0;overflow:hidden;}
-        .gtr-link-result-kicker{margin:18px 0 8px;color:#B66518;font-size:11px;font-weight:950;letter-spacing:1.5px;}
-        @media(max-width:850px){.gtr-link-hero{grid-template-columns:1fr 100px;padding:18px;}.gtr-link-hero-art{font-size:65px;}.gtr-link-skills{grid-template-columns:1fr;}.gtr-link-skill{min-height:80px;}}
-        @media(max-width:560px){.gtr-link-hero{grid-template-columns:1fr;}.gtr-link-hero-art{display:none;}.gtr-link-title{font-size:27px;}}
+        .gtr-link-result-kicker{margin:18px 0 8px;color:#B66518;font-size:12px;font-weight:950;letter-spacing:1.5px;}
+        /* Strong, consistent typography and explicit contrast for all three skill cards. */
+        .gtr-link-hero{grid-template-columns:minmax(0,1fr) 190px;min-height:218px;padding:25px 30px;}
+        .gtr-link-title{font-size:clamp(31px,3.1vw,44px);line-height:1.13;letter-spacing:-.9px;}
+        .gtr-link-subtitle{font-size:16px;line-height:1.55;max-width:820px;}
+        .gtr-link-hero-art{min-width:0;min-height:145px;border-left:1px solid rgba(164,219,241,.22);
+          background:radial-gradient(circle,rgba(29,190,235,.18),transparent 68%);}
+        .gtr-link-hero-art svg{display:block;width:100%;max-width:165px;height:auto;filter:drop-shadow(0 7px 14px rgba(0,0,0,.28));}
+        .gtr-link-skills{width:100%;max-width:100%;box-sizing:border-box;grid-template-columns:repeat(3,minmax(0,1fr));gap:13px;}
+        .gtr-link-skill{box-sizing:border-box;min-width:0;min-height:126px;padding:17px 16px;gap:13px;align-items:center;}
+        .gtr-link-skill-icon{flex-basis:49px;width:49px;height:49px;font-size:26px;flex-shrink:0;}
+        .gtr-link-skill-copy{min-width:0;flex:1;}
+        .gtr-link-skill-copy strong{font-family:inherit;display:block;font-size:18px;font-weight:950;line-height:1.22;margin:0 0 7px;letter-spacing:-.2px;}
+        .gtr-link-skill-copy span{font-family:inherit;display:block;font-size:13px;font-weight:650;line-height:1.45;opacity:1;}
+        .gtr-link-skill.navy .gtr-link-skill-copy strong,
+        .gtr-link-skill.navy .gtr-link-skill-copy span{color:#FFFFFF!important;}
+        .gtr-link-skill.saffron .gtr-link-skill-copy strong{color:#563516!important;}
+        .gtr-link-skill.saffron .gtr-link-skill-copy span{color:#62472C!important;}
+        .gtr-link-skill.green .gtr-link-skill-copy strong{color:#174C34!important;}
+        .gtr-link-skill.green .gtr-link-skill-copy span{color:#315E46!important;}
+        div[data-testid="stVerticalBlockBorderWrapper"]:has(.gtr-link-form-anchor){
+          box-sizing:border-box;width:100%;max-width:100%;margin-top:2px;padding:20px 21px 16px!important;
+          border:1px solid #D2E1E9!important;border-top:4px solid #EFA334!important;border-radius:18px!important;
+          background:linear-gradient(145deg,#FFFFFF 0%,#F5F9FC 100%)!important;
+          box-shadow:0 9px 23px rgba(18,48,75,.09)!important;overflow:hidden!important;}
+        .gtr-link-form-heading{font-size:21px;font-weight:950;color:#173D5A;margin:0 0 6px;line-height:1.2;}
+        .gtr-link-form-sub{font-size:14px;line-height:1.5;color:#4A6273;margin-bottom:13px;}
+        div[data-testid="stVerticalBlockBorderWrapper"]:has(.gtr-link-form-anchor) [data-testid="stTextInput"] label,
+        div[data-testid="stVerticalBlockBorderWrapper"]:has(.gtr-link-form-anchor) [data-testid="stCheckbox"] label{
+          color:#24445C!important;font-size:14px!important;font-weight:750!important;line-height:1.45!important;}
+        div[data-testid="stVerticalBlockBorderWrapper"]:has(.gtr-link-form-anchor) [data-testid="stTextInput"] input{
+          min-height:50px!important;background:#FFFFFF!important;border:1.5px solid #AFC5D4!important;
+          border-radius:12px!important;color:#173D5A!important;font-size:16px!important;}
+        div[data-testid="stVerticalBlockBorderWrapper"]:has(.gtr-link-form-anchor) [data-testid="stCheckbox"]{
+          margin:10px 0 13px!important;padding:11px 13px!important;border:1px solid #EBCB91!important;
+          border-radius:12px!important;background:linear-gradient(100deg,#FFF5E4,#FFFAF2)!important;}
+        div[data-testid="stVerticalBlockBorderWrapper"]:has(.gtr-link-form-anchor) [data-testid="stCheckbox"] label,
+        div[data-testid="stVerticalBlockBorderWrapper"]:has(.gtr-link-form-anchor) [data-testid="stCheckbox"] label p{
+          color:#385166!important;font-size:13px!important;line-height:1.45!important;white-space:normal!important;}
+        div[data-testid="stVerticalBlockBorderWrapper"]:has(.gtr-link-form-anchor) [data-testid="stButton"] button[kind="primary"]{
+          min-height:52px!important;border:1px solid #F1C15C!important;border-radius:999px!important;
+          background:linear-gradient(105deg,#F4AD2F 0%,#FFD56A 52%,#F5A62B 100%)!important;
+          color:#163550!important;font-size:16px!important;font-weight:950!important;
+          box-shadow:0 7px 17px rgba(163,109,25,.18)!important;}
+        div[data-testid="stVerticalBlockBorderWrapper"]:has(.gtr-link-form-anchor) [data-testid="stButton"] button[kind="primary"]:hover{
+          transform:translateY(-1px);filter:brightness(1.04);}
+        div[data-testid="stVerticalBlockBorderWrapper"]:has(.gtr-link-form-anchor) [data-testid="stCaptionContainer"]{
+          color:#596F80!important;font-size:11px!important;line-height:1.45!important;}
+        @media(max-width:1050px){
+          .gtr-link-skills{grid-template-columns:repeat(2,minmax(0,1fr));}
+          .gtr-link-skill.green{grid-column:1/-1;min-height:100px;}
+        }
+        @media(max-width:850px){
+          .gtr-link-hero{grid-template-columns:1fr 100px;padding:18px;min-height:185px;}
+          .gtr-link-hero-art{min-height:100px;}
+          .gtr-link-skills{grid-template-columns:1fr;}
+          .gtr-link-skill,.gtr-link-skill.green{grid-column:auto;min-height:88px;}
+          .gtr-link-skill-copy strong{font-size:17px;}
+          .gtr-link-skill-copy span{font-size:13px;}
+        }
+        @media(max-width:560px){
+          .gtr-link-hero{grid-template-columns:1fr;padding:18px;min-height:0;}
+          .gtr-link-hero-art{display:none;}
+          .gtr-link-title{font-size:27px;}
+          div[data-testid="stVerticalBlockBorderWrapper"]:has(.gtr-link-form-anchor){padding:15px!important;}
+        }
         </style>
         <section class="gtr-link-hero">
           <div>
@@ -4378,7 +4441,21 @@ elif page == "Check a link":
             <div class="gtr-link-title">Pause. <span>Check the link.</span> Then decide.</div>
             <div class="gtr-link-subtitle">Inspect unfamiliar websites before you open them. GTR checks available threat reports and domain clues, then explains what the evidence means.</div>
           </div>
-          <div class="gtr-link-hero-art" aria-hidden="true">🔗🛡️</div>
+          <div class="gtr-link-hero-art" aria-hidden="true">
+            <svg viewBox="0 0 180 170" xmlns="http://www.w3.org/2000/svg">
+              <defs>
+                <linearGradient id="gtr-link-shield" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#2FD9F0"/><stop offset=".5" stop-color="#176EA6"/><stop offset="1" stop-color="#0B3154"/></linearGradient>
+                <linearGradient id="gtr-link-chain" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#FFD76B"/><stop offset="1" stop-color="#F39A24"/></linearGradient>
+              </defs>
+              <circle cx="88" cy="82" r="76" fill="none" stroke="#25D2F1" stroke-opacity=".22" stroke-width="2"/>
+              <circle cx="88" cy="82" r="63" fill="none" stroke="#25D2F1" stroke-opacity=".18" stroke-dasharray="4 7" stroke-width="2"/>
+              <path d="M88 15 143 35v47c0 35-20 56-55 73C53 138 33 117 33 82V35z" fill="#061A32" stroke="url(#gtr-link-shield)" stroke-width="6" stroke-linejoin="round"/>
+              <path d="M88 26 132 42v39c0 28-16 46-44 61-28-15-44-33-44-61V42z" fill="#0B3458" stroke="#A6E8F7" stroke-opacity=".48" stroke-width="1.5"/>
+              <path d="m70 76 13-13a17 17 0 0 1 24 24l-11 11M106 87 93 100a17 17 0 0 1-24-24l11-11" fill="none" stroke="url(#gtr-link-chain)" stroke-width="9" stroke-linecap="round"/>
+              <path d="m82 91 13-13" stroke="#FFE6A0" stroke-width="8" stroke-linecap="round"/>
+              <path d="m76 119 9 9 18-21" fill="none" stroke="#68E7A0" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </div>
         </section>
         <section class="gtr-link-skills" aria-label="What GTR checks">
           <article class="gtr-link-skill navy"><div class="gtr-link-skill-icon">🛡️</div><div class="gtr-link-skill-copy"><strong>Known threat reports</strong><span>Check for phishing, malware and suspicious-domain reports from available sources.</span></div></article>
