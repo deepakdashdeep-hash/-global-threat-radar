@@ -3301,21 +3301,21 @@ if page == "Home":
 
 
 def scam_safety_ticker_html():
-    """Render urgent anti-scam rules in a moving strip, with reduced-motion support."""
+    """Render friendly everyday safety tips in a calm moving strip."""
     alerts = safety_alerts()
     group = "".join(
-        '<span class="gtr-safety-ticker-item"><strong>STOP</strong>'
+        '<span class="gtr-safety-ticker-item"><strong>QUICK TIP</strong>'
         + html_text(alert) + "</span>"
         for alert in alerts
     )
     return (
         '<style>'
-        '.gtr-safety-shell{overflow:hidden;width:100%;border:1px solid rgba(223,103,82,.55);'
-        'border-radius:12px;background:linear-gradient(100deg,#4a2026,#612b30);}'
+        '.gtr-safety-shell{overflow:hidden;width:100%;border:1px solid rgba(65,151,133,.45);'
+        'border-radius:12px;background:linear-gradient(100deg,#123b45,#174e50);}'
         '.gtr-safety-track{display:flex;width:max-content;animation:gtrSafetyMove 68s linear infinite;}'
         '.gtr-safety-group{display:flex;align-items:center;gap:28px;padding:10px 16px;white-space:nowrap;}'
-        '.gtr-safety-ticker-item{display:inline-flex;align-items:center;gap:9px;color:#fff4ed;font-size:12px;}'
-        '.gtr-safety-ticker-item strong{background:#ffd0b0;color:#4b1e1d;border-radius:30px;'
+        '.gtr-safety-ticker-item{display:inline-flex;align-items:center;gap:9px;color:#ecfbf7;font-size:12px;}'
+        '.gtr-safety-ticker-item strong{background:#c7f0df;color:#12453f;border-radius:30px;'
         'padding:4px 8px;font-size:9px;letter-spacing:1px;}'
         '.gtr-safety-shell:hover .gtr-safety-track{animation-play-state:paused;}'
         '@keyframes gtrSafetyMove{0%{transform:translateX(0)}100%{transform:translateX(-50%)}}'
@@ -3336,13 +3336,13 @@ def render_home_scam_news_ticker():
     with ticker_left:
         st.markdown(
             '<div style="font-size:11px;font-weight:900;letter-spacing:1.8px;color:#E9A24E;margin:6px 0 8px;">'
-            '● LIVE SCAM WATCH · OFFICIAL ALERTS</div>',
+            '● LATEST SAFETY UPDATES · OFFICIAL SOURCES</div>',
             unsafe_allow_html=True,
         )
         st.markdown(scam_news_ticker_html(news_snapshot), unsafe_allow_html=True)
         st.markdown(
             '<div style="font-size:10px;font-weight:900;letter-spacing:1.5px;color:#F08A78;margin:12px 0 7px;">'
-            '● IMPORTANT · PAUSE BEFORE YOU PAY</div>',
+            '● EVERYDAY DIGITAL SAFETY · SMALL HABITS HELP</div>',
             unsafe_allow_html=True,
         )
         st.markdown(scam_safety_ticker_html(), unsafe_allow_html=True)
@@ -3495,11 +3495,23 @@ if page == "Home":
 
     st.markdown(
         """<div class="gtr-home-hero">
-        <div><div class="gtr-home-headline">Stay Safe Online.
-        <span class="saffron">Spot Scams.</span> <span class="green">Stop Fraud.</span></div>
-        <div class="gtr-home-subtitle">Check suspicious links, messages and files, get clear risk results and know what to do next.</div></div>
-        <div class="gtr-home-trust"><span>🛡️ Trusted</span><span class="dot-saffron">●</span>
-        <span>Simple</span><span class="dot-green">●</span><span>India-focused</span></div>
+        <div><div class="gtr-home-headline">Your Everyday
+        <span class="saffron">Digital Safety</span> Companion.</div>
+        <div class="gtr-home-subtitle">Simple ways to check messages, links and files before you take action. No technical knowledge needed.</div></div>
+        <div class="gtr-home-trust"><span>Friendly</span><span class="dot-saffron">●</span>
+        <span>Simple</span><span class="dot-green">●</span><span>For Everyone</span></div>
+        </div>""",
+        unsafe_allow_html=True,
+    )
+
+    st.markdown(
+        """<div style="display:flex;gap:14px;align-items:flex-start;margin:14px 0 16px;padding:16px 18px;
+        background:linear-gradient(105deg,rgba(25,101,104,.18),rgba(43,95,130,.14));
+        border:1px solid rgba(85,178,165,.35);border-radius:15px;">
+        <div style='font-size:25px;line-height:1;'>🌿</div>
+        <div><div style='font-size:15px;font-weight:850;color:#eaf8f5;margin-bottom:4px;'>Welcome to GTR — a little confidence goes a long way.</div>
+        <div style='font-size:13px;line-height:1.55;color:#c4dce3;'>Use simple checks to understand an unusual message, link or file before acting.
+        Explore practical tips, stay informed and make your own decisions with confidence. No jargon, no judgement — GTR is here to help, not to worry you.</div></div>
         </div>""",
         unsafe_allow_html=True,
     )
@@ -3569,9 +3581,10 @@ if page == "Home":
 elif page == "Scam News & Global Fraud":
     st.markdown('<div class="hero-kicker">GTR / SCAM WATCH</div><div class="hero-title">Scam News & Global Fraud Tracker</div>', unsafe_allow_html=True)
     st.write(
-        "Important fraud warnings from official organisations, alongside the latest published figures. "
-        "Use the source links to read the original notice or report."
+        "A friendly place to learn about online safety. We bring together official updates and practical "
+        "examples so you can recognise unusual requests, check information and feel more confident online."
     )
+    st.caption("These updates are here to inform and empower — not to create fear. You are in control of what you read and what action you take.")
 
     refresh_col, refreshed_col = st.columns([1.2, 4], vertical_alignment="center")
     with refresh_col:
@@ -3581,11 +3594,11 @@ elif page == "Scam News & Global Fraud":
     with refreshed_col:
         st.caption("The live official-source feed refreshes every 5 minutes while this page is open. Headlines are cached for up to 5 minutes.")
 
-    st.markdown("### Stop before you click, call or pay")
-    st.error(
-        "Never share an OTP, UPI PIN, card PIN or CVV. Never scan a QR code or approve a collect request to receive money. "
-        "Do not call or tap a number supplied in an unexpected message; find the official number independently. "
-        "Do not install APKs or remote-access apps at a caller's request."
+    st.markdown("### Everyday tips that help you stay in control")
+    st.info(
+        "You do not need to be a technology expert to stay safer online. A few simple habits help: "
+        "keep private codes to yourself, check unusual requests through an official app, and take a moment "
+        "before paying or sharing information."
     )
     st.markdown(scam_safety_ticker_html(), unsafe_allow_html=True)
 
