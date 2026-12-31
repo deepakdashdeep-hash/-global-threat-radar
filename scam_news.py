@@ -7,6 +7,7 @@ never accepts arbitrary feed URLs from users.
 from datetime import datetime, timezone
 from email.utils import parsedate_to_datetime
 from html import unescape
+from html.parser import HTMLParser
 from urllib.parse import urljoin, urlsplit
 from xml.etree import ElementTree
 
@@ -425,6 +426,109 @@ def safety_alerts():
     return list(SAFETY_ALERTS)
 
 
+CERT_IN_ADVISORIES_URL = "https://www.cert-in.org.in/s2cMainServlet?pageid=PUBADVLIST02&year=2026"
+CERT_IN_CURRENT_URL = "https://www.cert-in.org.in/s2cMainServlet?pageid=PUBWEL03"
+
+
+class _AnchorParser(HTMLParser):
+    """Extract anchor text and href from a public official advisory listing."""
+    def __init__(self):
+        super().__init__(convert_charrefs=True)
+        self.items = []
+        self._href = None
+        self._text = []
+
+    def handle_starttag(self, tag, attrs):
+        if tag.lower() == "a":
+            attrs = dict(attrs)
+            self._href = attrs.get("href")
+            self._text = []
+
+    def handle_data(self, data):
+        if self._href is not None:
+            self._text.append(data)
+
+    def handle_endtag(self, tag):
+        if tag.lower() == "a" and self._href is not None:
+            title = _clean_text(" ".join(self._text), 300)
+            if title and self._href:
+                self.items.append((title, self._href))
+            self._href = None
+            self._text = []
+
+
+def parse_certin_advisories(html_content):
+    """Extract recent CERT-In advisory links; only official CERT-In hosts survive."""
+    parser = _AnchorParser()
+    parser.feed(html_content.decode("utf-8", errors="replace")
+                if isinstance(html_content, bytes) else str(html_content or ""))
+    items = []
+    seen = set()
+    relevant = (
+        "vulnerabilit", "ransomware", "ai-driven", "ai agents", "payment workflow",
+        "payment api", "threat actor", "exploitation", "malware", "phishing",
+        "critical", "actively exploited",
+    )
+    for title, href in parser.items:
+        url = urljoin(CERT_IN_ADVISORIES_URL, unescape(href.strip()))
+        if not _is_allowed_url(url, ("cert-in.org.in",)):
+            continue
+        if not any(word in title.lower() for word in relevant):
+            continue
+        if url in seen:
+            continue
+        seen.add(url)
+        items.append({
+            "title": title,
+            "summary": (
+                "New entry in CERT-In's official 2026 advisory listing. "
+                "Open the advisory to verify its issue date, severity, affected products and recommended mitigations."
+            ),
+            "url": url,
+            "source": "CERT-In — official advisory listing",
+            "region": "India / global technical relevance",
+            "published_at": "",
+            "sort_date": 0,
+            "date_label": "Publication date on source page",
+            "topic": "CERT-In security advisory",
+            "is_official_source": True,
+        })
+    return items[:15]
+
+
+def fetch_certin_advisories():
+    """Retrieve CERT-In's official advisory listing without accepting arbitrary URLs."""
+    try:
+        response = requests.get(
+            CERT_IN_ADVISORIES_URL,
+            headers={"User-Agent": USER_AGENT, "Accept": "text/html"},
+            timeout=REQUEST_TIMEOUT,
+        )
+        response.raise_for_status()
+        final_url = getattr(response, "url", CERT_IN_ADVISORIES_URL)
+        if not _is_allowed_url(final_url, ("cert-in.org.in",)):
+            raise ValueError("CERT-In redirected outside its official domain.")
+        content = response.content
+        if not content or len(content) > MAX_FEED_BYTES:
+            raise ValueError("CERT-In advisory listing was empty or too large.")
+        items = parse_certin_advisories(content)
+        return items, {
+            "name": "CERT-In — advisories",
+            "region": "India",
+            "url": CERT_IN_ADVISORIES_URL,
+            "status": "Available" if items else "No matching advisory entries",
+            "count": len(items),
+        }
+    except (requests.RequestException, ValueError, TypeError):
+        return [], {
+            "name": "CERT-In — advisories",
+            "region": "India",
+            "url": CERT_IN_ADVISORIES_URL,
+            "status": "Temporarily unavailable",
+            "count": 0,
+        }
+
+
 USER_AGENT = "GlobalThreatRadar/1.0 (+https://global-threat-radar-cui8.onrender.com)"
 MAX_FEED_BYTES = 1_500_000
 REQUEST_TIMEOUT = (3.05, 8)
@@ -570,6 +674,11 @@ def fetch_scam_news():
         except (requests.RequestException, ElementTree.ParseError, ValueError, TypeError):
             status["status"] = "Temporarily unavailable"
         source_status.append(status)
+
+    # Retrieve CERT-In's advisory listing on each cache refresh.
+    certin_items, certin_status = fetch_certin_advisories()
+    articles.extend(certin_items)
+    source_status.append(certin_status)
 
     # Include hand-curated official alerts from INTERPOL and other agencies
     # whose newsroom pages do not provide a machine-readable public RSS feed.
