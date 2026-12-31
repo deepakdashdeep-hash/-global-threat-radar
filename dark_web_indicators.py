@@ -52,9 +52,11 @@ RULES = (
         "title": "Leaked database or breach dump",
         "strength": "Strong",
         "pattern": re.compile(
-            r"(?i)\b(?:database|customer|employee|user|member|subscriber)\s+"
-            r"(?:dump|leak|breach|exfiltrat(?:ed|ion))\b"
-            r"|\b(?:breach\s+dump|database\s+dump|combo\s+list|leaked\s+database)\b"
+            r"(?i)\b(?:database|customer|employee|user|member|subscriber)[\s_-]+"
+            r"(?:db[\s_-]+)?(?:dump|leak|breach|exfiltrat(?:ed|ion))\b"
+            r"|\b(?:customer|employee|user|member|subscriber)[\s_-]+(?:data[\s_-]+)?"
+            r"(?:db|database)[\s_-]+(?:dump|leak|breach)\b"
+            r"|\b(?:breach[\s_-]+dump|database[\s_-]+dump|combo[\s_-]+list|leaked[\s_-]+database)\b"
         ),
         "explanation": (
             "The wording refers to a database dump or leaked dataset. Treat the claim as unverified until "
