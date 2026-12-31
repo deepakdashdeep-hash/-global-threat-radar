@@ -3564,13 +3564,75 @@ if page == "Home":
     )
 
     st.markdown(
-        """<div style="display:flex;gap:14px;align-items:flex-start;margin:14px 0 16px;padding:16px 18px;
-        background:linear-gradient(105deg,rgba(25,101,104,.18),rgba(43,95,130,.14));
-        border:1px solid rgba(85,178,165,.35);border-radius:15px;">
-        <div style='font-size:25px;line-height:1;'>🌿</div>
-        <div><div style='font-size:15px;font-weight:850;color:#eaf8f5;margin-bottom:4px;'>Welcome to GTR — a little confidence goes a long way.</div>
-        <div style='font-size:13px;line-height:1.55;color:#c4dce3;'>Use simple checks to understand an unusual message, link or file before acting.
-        Explore practical tips, stay informed and make your own decisions with confidence. No jargon, no judgement — GTR is here to help, not to worry you.</div></div>
+        """<style>
+        .gtr-home-welcome{
+            position:relative;isolation:isolate;display:flex;align-items:center;gap:20px;
+            overflow:hidden;min-height:122px;margin:14px 0 18px;padding:22px 25px;
+            border:1px solid rgba(255,255,255,.20);border-left:6px solid #F28B24;
+            border-radius:18px;
+            background:
+              radial-gradient(circle at 88% 15%,rgba(41,151,174,.32),transparent 30%),
+              radial-gradient(circle at 5% 110%,rgba(239,142,37,.20),transparent 32%),
+              linear-gradient(112deg,#09233D 0%,#103C58 58%,#0D4D51 100%);
+            box-shadow:0 12px 28px rgba(12,43,62,.20);
+        }
+        .gtr-home-welcome:after{
+            content:"";position:absolute;z-index:-1;right:-30px;bottom:-42px;
+            width:230px;height:125px;border:1px solid rgba(121,211,218,.17);
+            border-radius:50%;transform:rotate(-17deg);
+            box-shadow:0 0 0 17px rgba(121,211,218,.035),0 0 0 36px rgba(121,211,218,.025);
+        }
+        .gtr-home-welcome-icon{
+            flex:0 0 68px;width:68px;height:68px;display:flex;align-items:center;justify-content:center;
+            border-radius:19px;background:linear-gradient(145deg,#FFCB70,#F28B24);
+            box-shadow:0 7px 18px rgba(0,0,0,.20);font-size:38px;line-height:1;
+        }
+        .gtr-home-welcome-copy{min-width:0;flex:1;}
+        .gtr-home-welcome-kicker{
+            display:flex;align-items:center;gap:9px;margin-bottom:6px;
+            color:#FFD18A;font-size:11px;font-weight:950;letter-spacing:1.8px;
+        }
+        .gtr-home-welcome-kicker:before{
+            content:"";width:8px;height:8px;flex:0 0 8px;border-radius:50%;
+            background:#54D49A;box-shadow:0 0 0 4px rgba(84,212,154,.14);
+        }
+        .gtr-home-welcome-title{
+            color:#FFFFFF;font-size:27px;font-weight:950;line-height:1.18;
+            letter-spacing:-.45px;text-shadow:0 1px 2px rgba(0,0,0,.18);
+        }
+        .gtr-home-welcome-title .gtr-welcome-brand{color:#FFD166;}
+        .gtr-home-welcome-desc{
+            margin-top:7px;color:#E2F0F5;font-size:15px;font-weight:550;line-height:1.45;
+        }
+        .gtr-home-welcome-steps{
+            position:relative;z-index:1;flex:0 0 auto;display:flex;align-items:center;gap:9px;
+            padding:12px 16px;border:1px solid rgba(255,226,167,.7);border-radius:999px;
+            background:linear-gradient(105deg,#F6A52F,#FFD36E);
+            color:#102D46;font-size:12px;font-weight:950;letter-spacing:1px;
+            box-shadow:0 7px 16px rgba(0,0,0,.15);white-space:nowrap;
+        }
+        .gtr-home-welcome-steps b{color:#A44F0B;font-size:14px;}
+        @media(max-width:1000px){
+            .gtr-home-welcome{flex-wrap:wrap;gap:14px;padding:19px 20px;}
+            .gtr-home-welcome-steps{margin-left:82px;}
+        }
+        @media(max-width:600px){
+            .gtr-home-welcome{align-items:flex-start;padding:16px;gap:12px;}
+            .gtr-home-welcome-icon{flex-basis:52px;width:52px;height:52px;font-size:29px;border-radius:15px;}
+            .gtr-home-welcome-title{font-size:21px;}
+            .gtr-home-welcome-desc{font-size:13px;}
+            .gtr-home-welcome-kicker{font-size:9px;letter-spacing:1.1px;}
+            .gtr-home-welcome-steps{margin-left:64px;padding:9px 12px;font-size:10px;}
+        }
+        </style>
+        <div class="gtr-home-welcome" role="region" aria-label="Welcome to Global Threat Radar">
+          <div class="gtr-home-welcome-icon" aria-hidden="true">🛡️</div>
+          <div class="gtr-home-welcome-copy">
+            <div class="gtr-home-welcome-kicker">YOUR EVERYDAY DIGITAL SAFETY COMPANION</div>
+            <div class="gtr-home-welcome-title">Welcome to <span class="gtr-welcome-brand">GTR</span> — Think before you click.</div>
+            <div class="gtr-home-welcome-desc">Check messages. Verify links. Review files. Make confident decisions.</div>
+          </div>
+          <div class="gtr-home-welcome-steps"><span>THINK</span><b>•</b><span>CHECK</span><b>•</b><span>STAY SAFE</span></div>
         </div>""",
         unsafe_allow_html=True,
     )
