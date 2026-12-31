@@ -217,9 +217,15 @@ def assess_dark_web_indicators(text, source_findings=None):
 def assess_dark_web_record(result):
     """Apply cautious dark-web checks to public indicator text and provider fields."""
     result = result if isinstance(result, dict) else {}
+    indicator_text = str(result.get("indicator", "") or "")
+    filename_text = str(result.get("file_name", "") or "")
+    # File names often separate terms with hyphens, underscores or dots.
+    # Preserve the raw string too, so .onion links remain recognisable.
     parts = [
-        result.get("indicator", ""),
-        result.get("file_name", ""),
+        indicator_text,
+        re.sub(r"[-_]+", " ", indicator_text),
+        filename_text,
+        re.sub(r"[-_]+", " ", filename_text),
         result.get("type", ""),
     ]
     findings = result.get("findings") or []
