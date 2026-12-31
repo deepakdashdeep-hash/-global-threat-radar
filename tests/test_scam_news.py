@@ -14,6 +14,7 @@ from scam_news import (
     ai_scam_alerts,
     safety_alerts,
     parse_feed,
+    parse_certin_advisories,
 )
 
 
@@ -94,10 +95,27 @@ class ScamNewsTests(unittest.TestCase):
         get.side_effect = [good, bad, bad, bad]
 
         result = fetch_scam_news()
-        self.assertEqual(len(result["sources"]), len(FEEDS))
+        self.assertEqual(len(result["sources"]), len(FEEDS) + 1)
         self.assertGreaterEqual(len(result["articles"]), 1)
         self.assertEqual(result["sources"][0]["status"], "Available")
         self.assertEqual(result["sources"][1]["status"], "Temporarily unavailable")
+
+    def test_certin_advisory_listing_extracts_only_official_relevant_links(self):
+        html = b"""<html><body>
+          <a href="/s2cMainServlet?VLCODE=CIAD-2026-0062&amp;pageid=PUBVLNOTES02">
+            Abuse of Business Payment Workflows and Use of AI-Driven Agentic Offensive Frameworks across Sectors
+          </a>
+          <a href="https://evil.example/critical-ransomware">Critical Ransomware Advisory</a>
+          <a href="/s2cMainServlet?VLCODE=CIAD-2026-0067&amp;pageid=PUBVLNOTES02">
+            Multiple Vulnerabilities in Apple Products
+          </a>
+          <a href="/s2cMainServlet?pageid=ABOUT">About CERT-In</a>
+        </body></html>"""
+        items = parse_certin_advisories(html)
+        self.assertEqual(len(items), 2)
+        self.assertTrue(all("cert-in.org.in" in x["url"] for x in items))
+        self.assertIn("AI-Driven Agentic", items[0]["title"])
+        self.assertEqual(items[0]["source"], "CERT-In — official advisory listing")
 
     def test_statistics_are_separately_sourced_and_not_combined(self):
         stats = fraud_statistics()
