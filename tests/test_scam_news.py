@@ -85,7 +85,7 @@ class ScamNewsTests(unittest.TestCase):
         good.content = b"""<rss><channel><item>
           <title>Latest scam warning</title>
           <description>Authorities warn of a phishing fraud campaign.</description>
-          <link>https://www.interpol.int/story</link>
+          <link>https://pib.gov.in/story</link>
           <pubDate>Wed, 30 Dec 2026 10:00:00 GMT</pubDate>
         </item></channel></rss>"""
         good.raise_for_status.return_value = None
