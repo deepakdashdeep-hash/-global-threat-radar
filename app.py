@@ -3870,13 +3870,50 @@ if page == "My checks":
     st.caption("Simple guidance for everyday online safety.")
 
 if page == "More tools":
-    st.markdown("### More tools")
-    st.caption("These tools are for users who want more technical information.")
-    tool_choice = st.selectbox(
-        "Choose a tool",
-        ["Advanced investigation", "Saved indicators", "Information sources", "Report fraud & get help", "About GTR", "Privacy & safe use"],
-        key="more_tools_choice",
+    st.markdown(
+        textwrap.dedent("""\
+        <style>
+        .gtr-more-tools-hero{
+          position:relative;isolation:isolate;display:flex;align-items:center;gap:18px;
+          overflow:hidden;margin:0 0 12px;padding:19px 23px;
+          border:1px solid #174B70;border-left:6px solid #F29A2E;border-radius:18px;
+          background:radial-gradient(circle at 92% 20%,rgba(0,188,234,.23),transparent 26%),
+          linear-gradient(112deg,#061D39 0%,#0B3158 58%,#073C56 100%);
+          box-shadow:0 10px 25px rgba(10,39,65,.14);color:#FFFFFF;
+        }
+        .gtr-more-tools-icon{flex:0 0 55px;width:55px;height:55px;display:flex;align-items:center;justify-content:center;
+          border-radius:16px;background:linear-gradient(145deg,#FFD56A,#F29A2E);font-size:29px;
+          box-shadow:0 5px 13px rgba(0,0,0,.18);}
+        .gtr-more-tools-kicker{color:#FFD178;font-size:10px;font-weight:950;letter-spacing:1.8px;margin-bottom:4px;}
+        .gtr-more-tools-title{color:#FFFFFF;font-size:25px;font-weight:950;line-height:1.12;}
+        .gtr-more-tools-title span{color:#FFD05B;}
+        .gtr-more-tools-copy{margin-top:5px;color:#E4F0F8;font-size:13px;line-height:1.45;}
+        div[data-testid="stVerticalBlockBorderWrapper"]:has(.gtr-more-tools-marker){
+          margin:0 0 12px;padding:13px 16px!important;border:1px solid #D7E4EB!important;
+          border-top:3px solid #F0A333!important;border-radius:15px!important;
+          background:linear-gradient(145deg,#FFFFFF,#F4F8FB)!important;
+          box-shadow:0 7px 18px rgba(20,51,74,.07)!important;}
+        div[data-testid="stVerticalBlockBorderWrapper"]:has(.gtr-more-tools-marker) label{
+          color:#23465E!important;font-weight:850!important;font-size:13px!important;}
+        </style>
+        <section class="gtr-more-tools-hero">
+          <div class="gtr-more-tools-icon" aria-hidden="true">🧰</div>
+          <div><div class="gtr-more-tools-kicker">GTR / EXPLORE MORE</div>
+          <div class="gtr-more-tools-title">More <span>tools.</span> More ways to investigate.</div>
+          <div class="gtr-more-tools-copy">Choose an advanced GTR feature. Clear guidance, useful evidence and practical next steps.</div></div>
+        </section>
+        """),
+        unsafe_allow_html=True,
     )
+    with st.container(border=True):
+        st.markdown('<div class="gtr-more-tools-marker"></div>', unsafe_allow_html=True)
+        st.markdown("**Choose a GTR tool**")
+        tool_choice = st.selectbox(
+            "Select the tool you want to open",
+            ["Advanced investigation", "Saved indicators", "Information sources", "Report fraud & get help", "About GTR", "Privacy & safe use"],
+            key="more_tools_choice",
+            label_visibility="collapsed",
+        )
     page = {
         "Advanced investigation": "Investigate IOC",
         "Saved indicators": "Session watchlist",
@@ -4818,23 +4855,101 @@ elif page == "Overview":
     st.rerun()
 
 elif page == "Investigate IOC":
-    st.markdown('<div class="hero-kicker">INDICATOR CHECK</div><div class="hero-title">What would you like to check?</div>', unsafe_allow_html=True)
     st.markdown(
-        '<div class="section-copy">Check an internet address, paste a website link, look up a file hash, search a malware family, or calculate hashes from a file on your device.</div>',
-        unsafe_allow_html=True
+        textwrap.dedent("""\
+        <style>
+        .gtr-ioc-hero{position:relative;isolation:isolate;display:grid;grid-template-columns:minmax(0,1fr) 125px;
+          align-items:center;gap:15px;overflow:hidden;margin:0 0 14px;padding:21px 25px;
+          border:1px solid #174B70;border-left:6px solid #F29A2E;border-radius:19px;
+          background:radial-gradient(circle at 93% 18%,rgba(0,188,234,.24),transparent 27%),
+          radial-gradient(circle at 5% 110%,rgba(244,145,37,.22),transparent 25%),
+          linear-gradient(112deg,#061D39 0%,#0B3158 58%,#073C56 100%);
+          box-shadow:0 12px 27px rgba(10,39,65,.16);}
+        .gtr-ioc-kicker{color:#FFD178;font-size:10px;font-weight:950;letter-spacing:2px;margin-bottom:7px;}
+        .gtr-ioc-title{color:#FFFFFF;font-size:clamp(29px,3vw,41px);font-weight:950;line-height:1.1;letter-spacing:-.8px;}
+        .gtr-ioc-title span{color:#FFD05B;}
+        .gtr-ioc-subtitle{margin-top:7px;color:#E4F0F8;font-size:14px;line-height:1.5;font-weight:550;max-width:960px;}
+        .gtr-ioc-tags{display:flex;flex-wrap:wrap;gap:7px;margin-top:12px;}
+        .gtr-ioc-tags span{padding:5px 9px;border:1px solid rgba(230,244,252,.25);border-radius:999px;
+          background:rgba(255,255,255,.09);color:#F6FAFD;font-size:9px;font-weight:900;letter-spacing:.35px;}
+        .gtr-ioc-art{display:flex;align-items:center;justify-content:center;font-size:76px;filter:drop-shadow(0 8px 15px rgba(0,0,0,.3));}
+        .gtr-ioc-notice{display:flex;align-items:flex-start;gap:11px;margin:9px 0;padding:11px 14px;
+          border-radius:13px;font-size:12px;line-height:1.5;font-weight:600;}
+        .gtr-ioc-notice strong{font-weight:950;}
+        .gtr-ioc-notice.daily{background:linear-gradient(100deg,#FFF3D9,#FFFAED);border:1px solid #EFCB7C;border-left:5px solid #E9A52F;color:#60491C;}
+        .gtr-ioc-notice.daily strong{color:#7A4E0E;}
+        .gtr-ioc-notice.privacy{background:linear-gradient(100deg,#EAF3FC,#F7FBFF);border:1px solid #C5DDF2;border-left:5px solid #2D82BB;color:#35536A;}
+        .gtr-ioc-notice.privacy strong{color:#164F77;}
+        .gtr-ioc-notice-icon{font-size:19px;line-height:1.15;flex:0 0 auto;}
+        .gtr-ioc-tabs{margin-top:13px;}
+        .gtr-ioc-tabs [data-testid="stTabs"] [role="tablist"]{
+          display:flex;flex-wrap:wrap;gap:7px;border-bottom:2px solid #D8E4EB;padding:0 0 7px;}
+        .gtr-ioc-tabs [data-testid="stTabs"] button[role="tab"]{
+          border:1px solid #D5E2E9!important;border-radius:11px!important;
+          background:linear-gradient(145deg,#FFFFFF,#F1F6F9)!important;
+          padding:9px 13px!important;color:#274A63!important;font-size:12px!important;font-weight:850!important;
+          min-height:43px!important;}
+        .gtr-ioc-tabs [data-testid="stTabs"] button[role="tab"][aria-selected="true"]{
+          background:linear-gradient(110deg,#0B3154,#155B82)!important;border-color:#347FA7!important;
+          color:#FFFFFF!important;box-shadow:0 5px 12px rgba(15,57,87,.16)!important;}
+        .gtr-ioc-tabs [data-testid="stTabs"] button[role="tab"][aria-selected="true"] p{color:#FFFFFF!important;}
+        .gtr-ioc-tabs [data-testid="stTabs"] [data-baseweb="tab-highlight"]{background:#F2A32C!important;}
+        .gtr-ioc-tabs [data-testid="stTabs"] [data-baseweb="tab-border"]{background:#D8E4EB!important;}
+        .gtr-ioc-tabs [data-testid="stTabs"] [data-testid="stMarkdownContainer"] p{font-weight:750;}
+        .gtr-ioc-tabs [data-testid="stTabs"] [data-testid="stForm"]{
+          margin-top:10px;padding:15px 16px;border:1px solid #D5E2E9;border-top:3px solid #EFA333;
+          border-radius:14px;background:linear-gradient(145deg,#FFFFFF,#F6F9FB);
+          box-shadow:0 7px 17px rgba(20,51,74,.06);}
+        .gtr-ioc-tabs [data-testid="stTabs"] [data-testid="stTextInput"] label,
+        .gtr-ioc-tabs [data-testid="stTabs"] [data-testid="stFileUploader"] label{
+          color:#23465E!important;font-size:13px!important;font-weight:850!important;}
+        .gtr-ioc-tabs [data-testid="stTabs"] [data-testid="stTextInput"] input{
+          min-height:47px!important;border:1.5px solid #B8CBD8!important;border-radius:11px!important;
+          background:#FFFFFF!important;color:#173D5A!important;font-size:15px!important;}
+        .gtr-ioc-tabs [data-testid="stTabs"] [data-testid="stFormSubmitButton"] button,
+        .gtr-ioc-tabs [data-testid="stTabs"] [data-testid="stButton"] button[kind="primary"]{
+          min-height:45px!important;border-radius:999px!important;
+          border:1px solid #F0C15C!important;background:linear-gradient(105deg,#F4AD2F,#FFD56A)!important;
+          color:#163550!important;font-size:13px!important;font-weight:950!important;
+          box-shadow:0 5px 13px rgba(163,109,25,.13)!important;}
+        .gtr-ioc-tabs [data-testid="stTabs"] [data-testid="stCheckbox"] label,
+        .gtr-ioc-tabs [data-testid="stTabs"] [data-testid="stCheckbox"] label p{
+          color:#40596B!important;font-size:12px!important;line-height:1.45!important;white-space:normal!important;}
+        .gtr-ioc-tabs [data-testid="stTabs"] [data-testid="stMarkdownContainer"] p{
+          color:#39566A;font-size:13px;line-height:1.5;}
+        @media(max-width:900px){.gtr-ioc-hero{grid-template-columns:1fr 75px;padding:17px;}.gtr-ioc-art{font-size:55px;}}
+        @media(max-width:650px){.gtr-ioc-hero{grid-template-columns:1fr;}.gtr-ioc-art{display:none;}
+          .gtr-ioc-title{font-size:27px;}.gtr-ioc-tabs [data-testid="stTabs"] [role="tablist"]{gap:5px;}
+          .gtr-ioc-tabs [data-testid="stTabs"] button[role="tab"]{padding:7px 9px!important;font-size:11px!important;}}
+        </style>
+        <section class="gtr-ioc-hero">
+          <div>
+            <div class="gtr-ioc-kicker">GTR / ADVANCED INVESTIGATION</div>
+            <div class="gtr-ioc-title">What would you like to <span>check?</span></div>
+            <div class="gtr-ioc-subtitle">Explore an IP address, website, vulnerability, file hash or malware family. GTR brings the available evidence together and explains what to do next.</div>
+            <div class="gtr-ioc-tags"><span>🌐 IP & WEBSITE</span><span>🛡️ VULNERABILITIES</span><span>📁 FILE & HASH</span><span>🧬 MALWARE</span></div>
+          </div>
+          <div class="gtr-ioc-art" aria-hidden="true">🧰🛡️</div>
+        </section>
+        """),
+        unsafe_allow_html=True,
     )
     if owner_unlimited:
-        st.success("Owner access: unlimited investigations. No daily quota applies to your account.")
-    else:
-        st.info(
-            "Daily limit: one complete investigation per approved Google account per India calendar day. "
-            "Incomplete reports do not use the allowance. A complete GTR report may query several intelligence providers."
+        st.markdown(
+            '<div class="gtr-ioc-notice daily"><span class="gtr-ioc-notice-icon">♾️</span><div><strong>Owner access:</strong> Unlimited investigations. No daily quota applies to your account.</div></div>',
+            unsafe_allow_html=True,
         )
-    st.info(
-        "Privacy and safety: uploaded files are hashed in GTR's memory only. This feature does not execute files or send their contents to third parties. "
-        "The hashes and links you query may be sent to the relevant intelligence providers. Do not submit confidential files or private URLs."
+    else:
+        st.markdown(
+            '<div class="gtr-ioc-notice daily"><span class="gtr-ioc-notice-icon">📅</span><div><strong>Daily limit:</strong> One complete investigation per approved Google account per India calendar day. Incomplete reports do not use the allowance. A complete GTR report may query several intelligence providers.</div></div>',
+            unsafe_allow_html=True,
+        )
+    st.markdown(
+        '<div class="gtr-ioc-notice privacy"><span class="gtr-ioc-notice-icon">🔒</span><div><strong>Privacy & safety:</strong> Uploaded files are hashed in GTR\'s memory only. This feature does not execute files or send their contents to third parties. The hashes and links you query may be sent to the relevant intelligence providers. Do not submit confidential files or private URLs.</div></div>',
+        unsafe_allow_html=True,
     )
 
+    st.markdown('<div class="gtr-ioc-tabs"></div>', unsafe_allow_html=True)
     network_tab, cve_tab, hash_tab, upload_tab, family_tab, filename_tab = st.tabs([
         "🌐 IP / Website",
         "🛡️ CVE vulnerability",
