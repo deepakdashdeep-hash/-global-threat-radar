@@ -3566,73 +3566,147 @@ if page == "Home":
     st.markdown(
         """<style>
         .gtr-home-welcome{
-            position:relative;isolation:isolate;display:flex;align-items:center;gap:20px;
-            overflow:hidden;min-height:122px;margin:14px 0 18px;padding:22px 25px;
-            border:1px solid rgba(255,255,255,.20);border-left:6px solid #F28B24;
-            border-radius:18px;
+            position:relative;isolation:isolate;display:grid;
+            grid-template-columns:245px minmax(0,1fr) 220px;
+            align-items:center;gap:24px;overflow:hidden;
+            min-height:238px;margin:14px 0 18px;padding:23px 30px;
+            border:1px solid rgba(113,211,228,.32);border-radius:22px;
             background:
-              radial-gradient(circle at 88% 15%,rgba(41,151,174,.32),transparent 30%),
-              radial-gradient(circle at 5% 110%,rgba(239,142,37,.20),transparent 32%),
-              linear-gradient(112deg,#09233D 0%,#103C58 58%,#0D4D51 100%);
-            box-shadow:0 12px 28px rgba(12,43,62,.20);
+              radial-gradient(ellipse at 96% 40%,rgba(0,181,224,.30),transparent 28%),
+              radial-gradient(ellipse at 3% 92%,rgba(246,137,29,.30),transparent 26%),
+              linear-gradient(112deg,#061D39 0%,#082C53 53%,#063C59 100%);
+            box-shadow:0 14px 34px rgba(4,27,54,.26),inset 0 1px 0 rgba(255,255,255,.12);
+        }
+        .gtr-home-welcome:before{
+            content:"";position:absolute;z-index:-1;inset:0;pointer-events:none;
+            background:linear-gradient(90deg,rgba(255,255,255,.025),transparent 42%,rgba(44,220,237,.045));
         }
         .gtr-home-welcome:after{
-            content:"";position:absolute;z-index:-1;right:-30px;bottom:-42px;
-            width:230px;height:125px;border:1px solid rgba(121,211,218,.17);
-            border-radius:50%;transform:rotate(-17deg);
-            box-shadow:0 0 0 17px rgba(121,211,218,.035),0 0 0 36px rgba(121,211,218,.025);
+            content:"";position:absolute;z-index:-1;right:190px;bottom:-108px;width:460px;height:145px;
+            border-top:3px solid rgba(46,218,131,.70);border-radius:50%;transform:rotate(-7deg);
+            box-shadow:0 -9px 0 -6px rgba(255,174,45,.85),0 -17px 0 -14px rgba(255,255,255,.55);
+            pointer-events:none;
         }
-        .gtr-home-welcome-icon{
-            flex:0 0 68px;width:68px;height:68px;display:flex;align-items:center;justify-content:center;
-            border-radius:19px;background:linear-gradient(145deg,#FFCB70,#F28B24);
-            box-shadow:0 7px 18px rgba(0,0,0,.20);font-size:38px;line-height:1;
+        .gtr-home-welcome-mark{
+            min-height:185px;display:flex;align-items:center;justify-content:center;
+            border-right:1px solid rgba(158,220,241,.43);padding-right:22px;
         }
-        .gtr-home-welcome-copy{min-width:0;flex:1;}
+        .gtr-home-welcome-mark svg{display:block;width:190px;max-width:100%;height:auto;filter:drop-shadow(0 8px 15px rgba(0,0,0,.34));}
+        .gtr-home-welcome-copy{min-width:0;position:relative;z-index:1;}
         .gtr-home-welcome-kicker{
-            display:flex;align-items:center;gap:9px;margin-bottom:6px;
-            color:#FFD18A;font-size:11px;font-weight:950;letter-spacing:1.8px;
-        }
-        .gtr-home-welcome-kicker:before{
-            content:"";width:8px;height:8px;flex:0 0 8px;border-radius:50%;
-            background:#54D49A;box-shadow:0 0 0 4px rgba(84,212,154,.14);
+            margin-bottom:7px;color:#FFD45E;font-size:12px;font-weight:950;
+            letter-spacing:2px;line-height:1.3;
         }
         .gtr-home-welcome-title{
-            color:#FFFFFF;font-size:27px;font-weight:950;line-height:1.18;
-            letter-spacing:-.45px;text-shadow:0 1px 2px rgba(0,0,0,.18);
+            color:#FFFFFF;font-size:clamp(27px,2.2vw,39px);font-weight:950;
+            line-height:1.12;letter-spacing:-.9px;text-shadow:0 2px 8px rgba(0,0,0,.24);
         }
-        .gtr-home-welcome-title .gtr-welcome-brand{color:#FFD166;}
+        .gtr-home-welcome-title .gtr-welcome-brand{color:#FFD21F;}
+        .gtr-home-welcome-actions{
+            display:flex;align-items:center;flex-wrap:wrap;gap:12px;
+            margin-top:15px;color:#F7FBFF;font-size:15px;font-weight:850;
+        }
+        .gtr-home-welcome-action{display:inline-flex;align-items:center;gap:8px;white-space:nowrap;}
+        .gtr-home-welcome-action .action-icon{font-size:21px;line-height:1;}
+        .gtr-home-welcome-divider{width:1px;height:25px;background:rgba(219,239,251,.55);margin:0 2px;}
         .gtr-home-welcome-desc{
-            margin-top:7px;color:#E2F0F5;font-size:15px;font-weight:550;line-height:1.45;
+            margin-top:11px;color:#E5F2FB;font-size:16px;font-weight:650;
+            line-height:1.45;font-style:italic;
         }
         .gtr-home-welcome-steps{
-            position:relative;z-index:1;flex:0 0 auto;display:flex;align-items:center;gap:9px;
-            padding:12px 16px;border:1px solid rgba(255,226,167,.7);border-radius:999px;
-            background:linear-gradient(105deg,#F6A52F,#FFD36E);
-            color:#102D46;font-size:12px;font-weight:950;letter-spacing:1px;
-            box-shadow:0 7px 16px rgba(0,0,0,.15);white-space:nowrap;
+            display:inline-flex;align-items:center;justify-content:center;gap:15px;
+            margin-top:13px;padding:10px 23px;max-width:100%;
+            border:1px solid rgba(255,248,196,.9);border-radius:999px;
+            background:linear-gradient(105deg,#FFB000 0%,#FFDA31 48%,#FF9B18 100%);
+            color:#102D4C;font-size:clamp(14px,1.35vw,21px);font-weight:1000;
+            letter-spacing:.6px;line-height:1.2;white-space:nowrap;
+            box-shadow:0 6px 0 rgba(119,67,5,.22),0 10px 22px rgba(0,0,0,.18);
         }
-        .gtr-home-welcome-steps b{color:#A44F0B;font-size:14px;}
-        @media(max-width:1000px){
-            .gtr-home-welcome{flex-wrap:wrap;gap:14px;padding:19px 20px;}
-            .gtr-home-welcome-steps{margin-left:82px;}
+        .gtr-home-welcome-steps b{color:#A94C08;font-size:20px;}
+        .gtr-home-welcome-globe{
+            display:flex;align-items:center;justify-content:center;min-width:0;
+            opacity:.98;filter:drop-shadow(0 0 17px rgba(0,187,235,.28));
         }
-        @media(max-width:600px){
-            .gtr-home-welcome{align-items:flex-start;padding:16px;gap:12px;}
-            .gtr-home-welcome-icon{flex-basis:52px;width:52px;height:52px;font-size:29px;border-radius:15px;}
-            .gtr-home-welcome-title{font-size:21px;}
-            .gtr-home-welcome-desc{font-size:13px;}
-            .gtr-home-welcome-kicker{font-size:9px;letter-spacing:1.1px;}
-            .gtr-home-welcome-steps{margin-left:64px;padding:9px 12px;font-size:10px;}
+        .gtr-home-welcome-globe svg{width:100%;max-width:215px;height:auto;}
+        @media(max-width:1100px){
+            .gtr-home-welcome{grid-template-columns:155px minmax(0,1fr);gap:18px;padding:20px 22px;}
+            .gtr-home-welcome-mark{min-height:165px;padding-right:15px;}
+            .gtr-home-welcome-mark svg{width:140px;}
+            .gtr-home-welcome-globe{display:none;}
+        }
+        @media(max-width:650px){
+            .gtr-home-welcome{grid-template-columns:58px minmax(0,1fr);gap:13px;padding:17px 15px;min-height:0;}
+            .gtr-home-welcome-mark{min-height:0;border-right:0;padding:0;align-items:flex-start;}
+            .gtr-home-welcome-mark svg{width:58px;margin-top:4px;}
+            .gtr-home-welcome-kicker{font-size:9px;letter-spacing:1px;}
+            .gtr-home-welcome-title{font-size:21px;letter-spacing:-.4px;}
+            .gtr-home-welcome-actions{gap:8px;margin-top:11px;font-size:12px;}
+            .gtr-home-welcome-action{gap:5px;}
+            .gtr-home-welcome-action .action-icon{font-size:16px;}
+            .gtr-home-welcome-divider{height:18px;}
+            .gtr-home-welcome-desc{font-size:12px;margin-top:8px;}
+            .gtr-home-welcome-steps{grid-column:2;justify-self:start;gap:8px;margin-top:10px;padding:8px 12px;font-size:12px;}
+            .gtr-home-welcome-steps b{font-size:14px;}
+        }
+        @media(prefers-reduced-motion:reduce){
+            .gtr-home-welcome,.gtr-home-welcome:after{scroll-behavior:auto;}
         }
         </style>
         <div class="gtr-home-welcome" role="region" aria-label="Welcome to Global Threat Radar">
-          <div class="gtr-home-welcome-icon" aria-hidden="true">🛡️</div>
+          <div class="gtr-home-welcome-mark" aria-hidden="true">
+            <svg viewBox="0 0 220 230" xmlns="http://www.w3.org/2000/svg">
+              <defs>
+                <linearGradient id="gtr-shield-edge" x1="0" y1="0" x2="1" y2="1">
+                  <stop stop-color="#FFF0B8"/><stop offset=".48" stop-color="#F6A12A"/><stop offset="1" stop-color="#32D9B1"/>
+                </linearGradient>
+                <linearGradient id="gtr-shield-fill" x1="0" y1="0" x2="1" y2="1">
+                  <stop stop-color="#143C69"/><stop offset="1" stop-color="#06192F"/>
+                </linearGradient>
+              </defs>
+              <circle cx="110" cy="112" r="101" fill="none" stroke="#16BFEA" stroke-opacity=".22" stroke-width="2"/>
+              <circle cx="110" cy="112" r="88" fill="none" stroke="#16BFEA" stroke-opacity=".16" stroke-width="2" stroke-dasharray="4 8"/>
+              <path d="M110 13 188 43v68c0 51-31 82-78 105-47-23-78-54-78-105V43z" fill="#05172A" stroke="url(#gtr-shield-edge)" stroke-width="8" stroke-linejoin="round"/>
+              <path d="M110 25 176 50v60c0 42-24 69-66 90-42-21-66-48-66-90V50z" fill="url(#gtr-shield-fill)" stroke="#9EDDF1" stroke-opacity=".55" stroke-width="2"/>
+              <path d="M74 67q36-34 72 0M84 80q26-24 52 0M96 92q14-13 28 0" fill="none" stroke="#FFBD35" stroke-width="7" stroke-linecap="round"/>
+              <text x="110" y="137" font-family="Arial,sans-serif" font-size="48" font-weight="900" fill="#FFFFFF" text-anchor="middle">GTR</text>
+              <circle cx="110" cy="169" r="25" fill="#0A4F75" stroke="#55E9EC" stroke-width="3"/>
+              <path d="M87 168q23-14 46 0M91 177q19 10 38 0M110 145q-17 23 0 48M110 145q17 23 0 48" fill="none" stroke="#65D9E7" stroke-width="2" opacity=".95"/>
+              <path d="m100 189 7 7 15-18" fill="none" stroke="#6AF18A" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </div>
           <div class="gtr-home-welcome-copy">
             <div class="gtr-home-welcome-kicker">YOUR EVERYDAY DIGITAL SAFETY COMPANION</div>
             <div class="gtr-home-welcome-title">Welcome to <span class="gtr-welcome-brand">GTR</span> — Think before you click.</div>
-            <div class="gtr-home-welcome-desc">Check messages. Verify links. Review files. Make confident decisions.</div>
+            <div class="gtr-home-welcome-actions">
+              <span class="gtr-home-welcome-action"><span class="action-icon">▣</span>Check Messages</span>
+              <span class="gtr-home-welcome-divider"></span>
+              <span class="gtr-home-welcome-action"><span class="action-icon">↗</span>Verify Links</span>
+              <span class="gtr-home-welcome-divider"></span>
+              <span class="gtr-home-welcome-action"><span class="action-icon">▤</span>Review Files</span>
+            </div>
+            <div class="gtr-home-welcome-desc">Make confident and safer digital decisions, every day.</div>
+            <div class="gtr-home-welcome-steps"><span>THINK</span><b>•</b><span>CHECK</span><b>•</b><span>STAY SAFE</span></div>
           </div>
-          <div class="gtr-home-welcome-steps"><span>THINK</span><b>•</b><span>CHECK</span><b>•</b><span>STAY SAFE</span></div>
+          <div class="gtr-home-welcome-globe" aria-hidden="true">
+            <svg viewBox="0 0 240 220" xmlns="http://www.w3.org/2000/svg">
+              <defs>
+                <radialGradient id="gtr-globe-fill" cx="34%" cy="28%" r="72%">
+                  <stop stop-color="#1C9BCE" stop-opacity=".55"/><stop offset=".72" stop-color="#075078" stop-opacity=".28"/><stop offset="1" stop-color="#03213E" stop-opacity=".08"/>
+                </radialGradient>
+              </defs>
+              <circle cx="120" cy="110" r="91" fill="url(#gtr-globe-fill)" stroke="#1CC8F3" stroke-width="2.5"/>
+              <ellipse cx="120" cy="110" rx="43" ry="91" fill="none" stroke="#21C7EF" stroke-opacity=".68" stroke-width="1.6"/>
+              <ellipse cx="120" cy="110" rx="72" ry="91" fill="none" stroke="#21C7EF" stroke-opacity=".38" stroke-width="1.3"/>
+              <ellipse cx="120" cy="110" rx="90" ry="31" fill="none" stroke="#21C7EF" stroke-opacity=".55" stroke-width="1.5"/>
+              <ellipse cx="120" cy="110" rx="90" ry="62" fill="none" stroke="#21C7EF" stroke-opacity=".34" stroke-width="1.2"/>
+              <path d="M55 74 76 57l19 6 8 18-18 11-17-5zM119 45l17 12-3 18-16 8-7-17zM149 79l23-8 20 17-9 17-24-2-12-13zM75 126l23-11 17 12-6 22-25 8-14-14zM132 132l22-14 23 9-3 23-24 13-19-15z" fill="#27C7D8" fill-opacity=".32" stroke="#47DFF0" stroke-opacity=".55" stroke-width="1"/>
+              <g fill="#8BF7FF">
+                <circle cx="77" cy="88" r="3"/><circle cx="119" cy="66" r="3"/><circle cx="164" cy="91" r="3"/>
+                <circle cx="94" cy="146" r="3"/><circle cx="156" cy="151" r="3"/><circle cx="136" cy="109" r="3"/>
+              </g>
+              <path d="M27 185q93 30 186-6" fill="none" stroke="#16D7F0" stroke-width="4" stroke-linecap="round" opacity=".8"/>
+            </svg>
+          </div>
         </div>""",
         unsafe_allow_html=True,
     )
