@@ -4783,25 +4783,71 @@ elif page == "Check a link":
         show_investigation_result(simple_view=True)
 
 elif page == "Check a message":
-    st.markdown('<div class="hero-title">Check any message</div>', unsafe_allow_html=True)
-    st.write("Paste any SMS, WhatsApp message, email or social-media message. GTR checks for scam patterns AND separately reports whether the sender's identity can be authenticated. A normal-looking message is not automatically genuine.")
-    st.info("GTR reviews the pasted text locally using an expanded set of explainable warning patterns. The message is not sent to GTR's threat-information providers. This check cannot identify every scam or prove a message is safe. Do not paste passwords, OTPs, bank details or other highly sensitive information.")
-    with st.form("consumer_message_form"):
-        source_type = st.selectbox(
-            "Where did you receive it?",
-            ("SMS", "WhatsApp", "Email", "Social media", "Other / not sure"),
+    render_gtr_page_hero(
+        "GTR / MESSAGE INTELLIGENCE", "Check any", "message before you act.",
+        "Review SMS, WhatsApp, email and social-media messages for scam patterns, sender-authenticity gaps and possible dark-web exposure claims.",
+        "💬🛡️", ("Scam pattern checks", "Sender authenticity", "Dark-web signal clues"),
+    )
+    st.markdown(
+        textwrap.dedent("""\
+        <style>
+        .gtr-message-form-title{font-size:20px;font-weight:950;color:#173D5A;margin-bottom:5px;}
+        .gtr-message-form-copy{font-size:13px;line-height:1.5;color:#4A6273;margin-bottom:12px;}
+        div[data-testid="stVerticalBlockBorderWrapper"]:has(.gtr-message-form-marker){
+          box-sizing:border-box;width:100%;max-width:100%;margin:0 0 14px;padding:17px 19px!important;
+          border:1px solid #D2E1E9!important;border-top:4px solid #EFA334!important;border-radius:18px!important;
+          background:linear-gradient(145deg,#FFFFFF 0%,#F5F9FC 100%)!important;
+          box-shadow:0 9px 23px rgba(18,48,75,.09)!important;}
+        div[data-testid="stVerticalBlockBorderWrapper"]:has(.gtr-message-form-marker) [data-testid="stSelectbox"] label,
+        div[data-testid="stVerticalBlockBorderWrapper"]:has(.gtr-message-form-marker) [data-testid="stTextInput"] label,
+        div[data-testid="stVerticalBlockBorderWrapper"]:has(.gtr-message-form-marker) [data-testid="stTextArea"] label{
+          color:#23465E!important;font-size:13px!important;font-weight:850!important;}
+        div[data-testid="stVerticalBlockBorderWrapper"]:has(.gtr-message-form-marker) [data-testid="stTextInput"] input,
+        div[data-testid="stVerticalBlockBorderWrapper"]:has(.gtr-message-form-marker) [data-testid="stTextArea"] textarea{
+          border:1.5px solid #B8CBD8!important;border-radius:11px!important;background:#FFFFFF!important;color:#173D5A!important;font-size:14px!important;}
+        div[data-testid="stVerticalBlockBorderWrapper"]:has(.gtr-message-form-marker) [data-testid="stTextArea"] textarea{min-height:165px!important;}
+        div[data-testid="stVerticalBlockBorderWrapper"]:has(.gtr-message-form-marker) [data-testid="stFormSubmitButton"] button{
+          min-height:50px!important;border:1px solid #F1C15C!important;border-radius:999px!important;
+          background:linear-gradient(105deg,#F4AD2F,#FFD56A)!important;color:#163550!important;
+          font-size:15px!important;font-weight:950!important;box-shadow:0 7px 17px rgba(163,109,25,.16)!important;}
+        </style>
+        """),
+        unsafe_allow_html=True,
+    )
+    with st.container(border=True):
+        st.markdown(
+            '<div class="gtr-message-form-marker"></div>'
+            '<div class="gtr-message-form-title">Paste the message you received</div>'
+            '<div class="gtr-message-form-copy">GTR reviews the wording locally. Do not paste passwords, OTPs, UPI PINs, bank details or other highly sensitive information.</div>',
+            unsafe_allow_html=True,
         )
-        sender_details = st.text_input(
-            "Sender details shown in the original app (optional)",
-            placeholder="SMS sender ID, phone number, or email address",
-            help="This helps GTR review visible clues. It does not prove who sent the message.",
-        )
-        message_value = st.text_area("Paste the message here", height=180, placeholder="Paste the message you received...")
-        message_submit = st.form_submit_button("Review this message", type="primary", use_container_width=True)
+        with st.form("consumer_message_form"):
+            source_type = st.selectbox(
+                "Where did you receive it?",
+                ("SMS", "WhatsApp", "Email", "Social media", "Other / not sure"),
+            )
+            sender_details = st.text_input(
+                "Sender details shown in the original app (optional)",
+                placeholder="SMS sender ID, phone number, or email address",
+                help="This helps GTR review visible clues. It does not prove who sent the message.",
+            )
+            message_value = st.text_area("Paste the message here", height=180, placeholder="Paste the message you received...")
+            message_submit = st.form_submit_button("🛡️  Review this message", type="primary", use_container_width=True)
     if message_submit:
         try:
             st.session_state.message_review = analyse_message(message_value, sender_details, source_type)
+            dark_web = assess_dark_web_indicators(str(message_value or "") + " " + str(sender_details or ""))
+            st.session_state.message_review["dark_web"] = dark_web
             st.session_state.message_link_country_lookup = None
+            st.session_state.history.insert(0, {
+                "indicator": "Message review (content not stored)",
+                "type": "message",
+                "assessment": st.session_state.message_review.get("level", "Reviewed"),
+                "score": "—",
+                "dark_web_status": dark_web["status"],
+                "dark_web_keys": ", ".join(dark_web["signal_keys"]),
+                "time": datetime.now(timezone.utc).isoformat(),
+            })
         except ValueError as exc:
             st.warning(str(exc))
     review = st.session_state.message_review
@@ -4810,6 +4856,10 @@ elif page == "Check a message":
         st.divider()
         st.markdown('<div class="hero-kicker">GTR / MESSAGE INTELLIGENCE</div>', unsafe_allow_html=True)
         st.markdown("### Message Intelligence Report")
+        render_dark_web_alert(
+            review.get("dark_web") or assess_dark_web_indicators(""),
+            "Assessment is based on the pasted message and optional sender label only. The message text is not stored in investigation history.",
+        )
         if review["level"] == "High caution":
             st.error("HIGH CAUTION  ·  " + review["summary"])
         elif review["level"] in ("Caution advised", "Check before acting", "Unverified — sender not authenticated"):
@@ -4976,30 +5026,82 @@ elif page == "Check a message":
         st.caption("GTR's message report is a pattern-based assessment of the text supplied. It is not a forensic sender trace, a verified broker statement or a guarantee that a message is fraudulent.")
 
 elif page == "Check a file":
-    st.markdown('<div class="hero-title">Check a file or attachment</div>', unsafe_allow_html=True)
-    st.write("Choose a file you received. GTR calculates its digital identity and checks whether that exact file is already known to threat-information sources.")
-    st.info("GTR does not open or run the file. The file is hashed in memory; only its digital hashes are sent to the relevant checking services. Maximum size: 20 MB.")
-    uploaded = st.file_uploader("Choose a file", type=None, accept_multiple_files=False, key="consumer_file_upload")
-    file_consent = st.checkbox("I understand the file is temporarily processed by the GTR app server and only its hashes are sent to hash-check services.", key="consumer_file_consent")
-    if uploaded is not None:
-        st.write(f"**Selected file:** {uploaded.name} · {uploaded.size:,} bytes")
-        if uploaded.size > 20 * 1024 * 1024:
-            st.error("This file is larger than the 20 MB limit. Please choose a smaller file.")
-        elif st.button("Check this file", type="primary", disabled=not file_consent, use_container_width=True, key="consumer_file_check"):
-            with st.spinner("Checking the file's digital identity..."):
-                result, _profile, _quota_status = execute_limited_report(
-                    lambda: analyse_uploaded_file(uploaded.name, uploaded.getvalue())
-                )
-                if result is not None:
-                    score = assess_risk(result)
-                    st.session_state.last = (result, score)
-                    st.session_state.last_profile = None
-                    st.session_state.last_checked = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S")
-                    st.session_state.history.insert(0, {
-                        "indicator": uploaded.name, "type": "file",
-                        "assessment": score["label"], "score": score["score"],
-                        "time": datetime.now(timezone.utc).isoformat()
-                    })
+    render_gtr_page_hero(
+        "GTR / FILE INTELLIGENCE", "Check a file", "before you open it.",
+        "Calculate a file's digital fingerprints and compare them with available threat-information sources. GTR does not execute the file.",
+        "📁🛡️", ("SHA-256 & file hashes", "Known malware reports", "Dark-web signal clues"),
+    )
+    st.markdown(
+        textwrap.dedent("""\
+        <style>
+        .gtr-file-form-title{font-size:20px;font-weight:950;color:#173D5A;margin-bottom:5px;}
+        .gtr-file-form-copy{font-size:13px;line-height:1.5;color:#4A6273;margin-bottom:12px;}
+        div[data-testid="stVerticalBlockBorderWrapper"]:has(.gtr-file-form-marker){
+          box-sizing:border-box;width:100%;max-width:100%;margin:0 0 14px;padding:18px 20px!important;
+          border:1px solid #D2E1E9!important;border-top:4px solid #EFA334!important;border-radius:18px!important;
+          background:linear-gradient(145deg,#FFFFFF 0%,#F5F9FC 100%)!important;
+          box-shadow:0 9px 23px rgba(18,48,75,.09)!important;}
+        div[data-testid="stVerticalBlockBorderWrapper"]:has(.gtr-file-form-marker) [data-testid="stFileUploader"]{
+          padding:13px;border:1px dashed #8EADC3;border-radius:13px;background:#F8FBFD;}
+        div[data-testid="stVerticalBlockBorderWrapper"]:has(.gtr-file-form-marker) [data-testid="stFileUploader"] label{color:#23465E!important;font-weight:850!important;}
+        div[data-testid="stVerticalBlockBorderWrapper"]:has(.gtr-file-form-marker) [data-testid="stCheckbox"]{
+          margin:10px 0;padding:11px 13px;border:1px solid #EBCB91;border-radius:12px;background:linear-gradient(100deg,#FFF5E4,#FFFAF2);}
+        div[data-testid="stVerticalBlockBorderWrapper"]:has(.gtr-file-form-marker) [data-testid="stCheckbox"] label,
+        div[data-testid="stVerticalBlockBorderWrapper"]:has(.gtr-file-form-marker) [data-testid="stCheckbox"] label p{
+          color:#385166!important;font-size:13px!important;line-height:1.45!important;white-space:normal!important;}
+        div[data-testid="stVerticalBlockBorderWrapper"]:has(.gtr-file-form-marker) [data-testid="stButton"] button[kind="primary"]{
+          min-height:50px!important;border:1px solid #F1C15C!important;border-radius:999px!important;
+          background:linear-gradient(105deg,#F4AD2F,#FFD56A)!important;color:#163550!important;
+          font-size:15px!important;font-weight:950!important;box-shadow:0 7px 17px rgba(163,109,25,.16)!important;}
+        .gtr-file-selected{margin:11px 0;padding:12px 14px;border:1px solid #C9DCE8;border-left:5px solid #2582B4;
+          border-radius:12px;background:linear-gradient(100deg,#EDF6FC,#FFFFFF);color:#34556C;font-size:13px;line-height:1.5;}
+        @media(max-width:650px){div[data-testid="stVerticalBlockBorderWrapper"]:has(.gtr-file-form-marker){padding:14px!important;}}
+        </style>
+        """),
+        unsafe_allow_html=True,
+    )
+    with st.container(border=True):
+        st.markdown(
+            '<div class="gtr-file-form-marker"></div>'
+            '<div class="gtr-file-form-title">Choose a file to inspect</div>'
+            '<div class="gtr-file-form-copy">Maximum size: 20 MB. GTR calculates MD5, SHA-1 and SHA-256 in memory and checks the hashes only.</div>',
+            unsafe_allow_html=True,
+        )
+        uploaded = st.file_uploader("Choose a file", type=None, accept_multiple_files=False, key="consumer_file_upload")
+        file_consent = st.checkbox(
+            "I understand the file is temporarily processed by the GTR app server and only its hashes are sent to hash-check services.",
+            key="consumer_file_consent",
+        )
+        if uploaded is not None:
+            st.markdown(
+                '<div class="gtr-file-selected"><strong>Selected file:</strong> '
+                + html_text(uploaded.name) + ' · ' + f'{uploaded.size:,}' + ' bytes</div>',
+                unsafe_allow_html=True,
+            )
+            if uploaded.size > 20 * 1024 * 1024:
+                st.error("This file is larger than the 20 MB limit. Please choose a smaller file.")
+            elif st.button("🛡️  Check this file", type="primary", disabled=not file_consent, use_container_width=True, key="consumer_file_check"):
+                with st.spinner("Checking the file's digital identity..."):
+                    result, _profile, _quota_status = execute_limited_report(
+                        lambda: analyse_uploaded_file(uploaded.name, uploaded.getvalue())
+                    )
+                    if result is not None:
+                        score = assess_risk(result)
+                        st.session_state.last = (result, score)
+                        st.session_state.last_profile = None
+                        st.session_state.last_checked = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S")
+                        dark_web = assess_dark_web_record(result)
+                        st.session_state.history.insert(0, {
+                            "indicator": uploaded.name, "type": "file",
+                            "assessment": score["label"], "score": score["score"],
+                            "dark_web_status": dark_web["status"],
+                            "dark_web_keys": ", ".join(dark_web["signal_keys"]),
+                            "time": datetime.now(timezone.utc).isoformat()
+                        })
+    st.markdown(
+        '<div class="gtr-file-form-copy">🔒 <strong>Privacy:</strong> GTR does not open or run the file. Only its digital hashes are sent to the relevant checking services.</div>',
+        unsafe_allow_html=True,
+    )
     show_investigation_result(simple_view=True)
 
 elif page == "Overview":
