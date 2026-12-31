@@ -10,6 +10,9 @@ from scam_news import (
     fetch_scam_news,
     fraud_statistics,
     country_complaint_statistics,
+    wire_destination_statistics,
+    fraud_resilience_rankings,
+    parse_singapore_police_news,
     scam_centre_hubs,
     ai_scam_alerts,
     safety_alerts,
@@ -92,10 +95,10 @@ class ScamNewsTests(unittest.TestCase):
         good.raise_for_status.return_value = None
         bad = Mock()
         bad.raise_for_status.side_effect = requests.Timeout("timeout")
-        get.side_effect = [good, bad, bad, bad]
+        get.side_effect = [good] + [bad] * (len(FEEDS) + 1)
 
         result = fetch_scam_news()
-        self.assertEqual(len(result["sources"]), len(FEEDS) + 1)
+        self.assertEqual(len(result["sources"]), len(FEEDS) + 2)
         self.assertGreaterEqual(len(result["articles"]), 1)
         self.assertEqual(result["sources"][0]["status"], "Available")
         self.assertEqual(result["sources"][1]["status"], "Temporarily unavailable")
@@ -119,8 +122,9 @@ class ScamNewsTests(unittest.TestCase):
 
     def test_statistics_are_separately_sourced_and_not_combined(self):
         stats = fraud_statistics()
-        self.assertEqual(len(stats), 4)
+        self.assertEqual(len(stats), 5)
         self.assertEqual(stats[0]["value"], "US$442bn")
+        self.assertTrue(any(item["region"] == "SINGAPORE" and item["value"] == "S$913.1m" for item in stats))
         self.assertIn("not a count", stats[0]["method"])
         self.assertTrue(all(item["url"].startswith("https://") for item in stats))
         self.assertTrue(all(item.get("period") and item.get("source") for item in stats))
@@ -129,7 +133,36 @@ class ScamNewsTests(unittest.TestCase):
         rows = country_complaint_statistics()
         self.assertEqual(rows[0], {"country": "Canada", "complaints": 7479})
         self.assertEqual(rows[1], {"country": "India", "complaints": 5879})
-        self.assertEqual(len(rows), 10)
+        self.assertEqual(len(rows), 20)
+        self.assertEqual(rows[-1], {"country": "Italy", "complaints": 918})
+
+    def test_wire_destination_ranking_and_resilience_index_are_source_attributed(self):
+        destinations = wire_destination_statistics()
+        self.assertEqual(destinations[0], {"country_or_territory": "Hong Kong", "reported_transactions": 1858})
+        self.assertEqual(len(destinations), 10)
+        index = fraud_resilience_rankings()
+        self.assertEqual(index["coverage"], 112)
+        self.assertEqual(index["most_protected"][0], "Luxembourg")
+        self.assertIn("India", index["least_safeguarded_group"])
+        self.assertIn("not a count", index["method"].lower())
+
+    def test_singapore_police_news_parser_keeps_only_official_fraud_headlines(self):
+        html = b"""<html><body>
+          <a href="/media-hub/news/2026/12/20261231_police_investigate_151_scammers_and_money_mules">
+            Police investigate 151 Scammers And Money Mules In Islandwide Enforcement Operation
+          </a>
+          <a href="https://fake.example/media-hub/news/2026/12/20261231_scam-alert">
+            Scam alert from an untrusted website
+          </a>
+          <a href="/media-hub/news/2026/12/20261230_police_update_on_cybersecurity_incident">
+            Police Update On Cybersecurity Incident Involving Two Police eServices
+          </a>
+        </body></html>"""
+        items = parse_singapore_police_news(html)
+        self.assertEqual(len(items), 1)
+        self.assertEqual(items[0]["region"], "Singapore")
+        self.assertEqual(items[0]["date_label"], "31 Dec 2026")
+        self.assertTrue(items[0]["url"].startswith("https://www.police.gov.sg/"))
 
     def test_scam_centre_hubs_have_sources_and_are_not_a_people_ranking(self):
         rows = scam_centre_hubs()
