@@ -9,6 +9,7 @@ from pathlib import Path
 from dotenv import load_dotenv
 from threat_engine import investigate, get_secret, classify
 from message_checker import analyse_message
+from dark_web_indicators import assess_dark_web_indicators, assess_dark_web_record
 from gtr_enhancements import fetch_domain_context, urlscan_configured, submit_unlisted_scan, lookup_cve, is_cve, is_amtso_phishing_test_page, is_google_safe_browsing_test_page
 import gtr_enhancements as gtr_enhancements_module
 from usage_limiter import (
@@ -2763,6 +2764,154 @@ def metric(label, value, foot):
         unsafe_allow_html=True
     )
 
+def render_gtr_page_hero(kicker, title, highlight, subtitle, icon, tags=()):
+    """Render a shared GTR hero banner with the homepage navy/saffron/green system."""
+    tags_html = "".join(
+        '<span>' + html_text(tag) + '</span>' for tag in (tags or [])
+    )
+    st.markdown(
+        textwrap.dedent("""\
+        <style>
+        .gtr-shared-hero{position:relative;isolation:isolate;display:grid;
+          grid-template-columns:minmax(0,1fr) 115px;align-items:center;gap:16px;
+          overflow:hidden;margin:0 0 15px;padding:21px 25px;
+          border:1px solid #174B70;border-left:6px solid #F29A2E;border-radius:20px;
+          background:radial-gradient(circle at 93% 18%,rgba(0,188,234,.25),transparent 28%),
+          radial-gradient(circle at 5% 110%,rgba(244,145,37,.22),transparent 25%),
+          linear-gradient(112deg,#061D39 0%,#0B3158 58%,#073C56 100%);
+          box-shadow:0 12px 27px rgba(10,39,65,.16);}
+        .gtr-shared-kicker{color:#FFD178;font-size:10px;font-weight:950;letter-spacing:2px;margin-bottom:7px;}
+        .gtr-shared-title{color:#FFFFFF;font-size:clamp(29px,3vw,42px);font-weight:950;
+          line-height:1.1;letter-spacing:-.85px;}
+        .gtr-shared-title span{color:#FFD05B;}
+        .gtr-shared-subtitle{margin-top:7px;color:#E4F0F8;font-size:14px;line-height:1.5;font-weight:550;max-width:980px;}
+        .gtr-shared-tags{display:flex;flex-wrap:wrap;gap:7px;margin-top:12px;}
+        .gtr-shared-tags span{padding:5px 9px;border:1px solid rgba(230,244,252,.25);
+          border-radius:999px;background:rgba(255,255,255,.09);color:#F6FAFD;font-size:9px;font-weight:900;}
+        .gtr-shared-icon{display:flex;align-items:center;justify-content:center;min-width:0;
+          font-size:72px;filter:drop-shadow(0 8px 15px rgba(0,0,0,.3));}
+        @media(max-width:780px){.gtr-shared-hero{grid-template-columns:1fr;padding:18px;}
+          .gtr-shared-icon{display:none;}.gtr-shared-title{font-size:28px;}}
+        </style>
+        """)
+        + '<section class="gtr-shared-hero"><div>'
+        + '<div class="gtr-shared-kicker">' + html_text(kicker) + '</div>'
+        + '<div class="gtr-shared-title">' + html_text(title) + ' <span>' + html_text(highlight) + '</span></div>'
+        + '<div class="gtr-shared-subtitle">' + html_text(subtitle) + '</div>'
+        + ('<div class="gtr-shared-tags">' + tags_html + '</div>' if tags_html else '')
+        + '</div><div class="gtr-shared-icon" aria-hidden="true">' + html_text(icon) + '</div></section>',
+        unsafe_allow_html=True,
+    )
+
+
+def render_dark_web_alert(assessment, context=""):
+    """Show cautious, explicit dark-web indicators without claiming a live dark-web scan."""
+    assessment = assessment if isinstance(assessment, dict) else {}
+    signals = assessment.get("signals") or []
+    mention_only = bool(assessment.get("mention_only"))
+    status = str(assessment.get("status") or "NO DARK-WEB INDICATOR FOUND IN SUPPLIED TEXT")
+    if signals:
+        variant = "alert"
+        heading = "DARK WEB SIGNAL ALERT"
+        summary = "Potential dark-web indicators were found in the submitted text or public indicator fields. This is not proof that the data or service is present on the dark web."
+    elif mention_only:
+        variant = "mention"
+        heading = "DARK WEB MENTION — NOT CONFIRMED"
+        summary = "The text mentions the dark web, but no strong indicator pattern was found. A mention alone is not evidence of a breach or dark-web listing."
+    else:
+        variant = "clear"
+        heading = "NO DARK WEB SIGNAL FOUND IN THE SUBMITTED TEXT"
+        summary = "GTR did not find the indicator patterns listed below. This is not a dark-web search and does not prove that information has never been exposed."
+    key_html = "".join(
+        '<span class="gtr-darkweb-key">' + html_text(item.get("key", "")) + '</span>'
+        for item in signals
+    )
+    detail_html = "".join(
+        '<div class="gtr-darkweb-signal"><strong>' + html_text(item.get("title", "Indicator"))
+        + '</strong><span>' + html_text(item.get("explanation", ""))
+        + '</span><small>KEY: ' + html_text(item.get("key", "")) + ' · ' + html_text(item.get("strength", "Indicator")) + '</small></div>'
+        for item in signals
+    )
+    context_html = (
+        '<div class="gtr-darkweb-context">' + html_text(context) + '</div>'
+        if context else ""
+    )
+    st.markdown(
+        textwrap.dedent("""\
+        <style>
+        .gtr-darkweb-panel{margin:13px 0 16px;padding:16px 18px;border:1px solid transparent;
+          border-radius:16px;box-shadow:0 7px 19px rgba(18,48,75,.08);}
+        .gtr-darkweb-panel.alert{background:linear-gradient(110deg,#FFF0ED,#FFF8F5);
+          border-color:#E9AAA1;border-left:6px solid #C9342C;}
+        .gtr-darkweb-panel.mention{background:linear-gradient(110deg,#FFF6E4,#FFFCF4);
+          border-color:#EBD29A;border-left:6px solid #D28B21;}
+        .gtr-darkweb-panel.clear{background:linear-gradient(110deg,#EDF5FB,#F9FBFD);
+          border-color:#C9DCE9;border-left:6px solid #397EA8;}
+        .gtr-darkweb-heading{display:flex;align-items:center;gap:10px;color:#183B58;
+          font-size:15px;font-weight:950;line-height:1.3;}
+        .gtr-darkweb-panel.alert .gtr-darkweb-heading{color:#9F2724;}
+        .gtr-darkweb-copy{margin-top:6px;color:#3C5364;font-size:12px;line-height:1.5;font-weight:600;}
+        .gtr-darkweb-source{margin-top:9px;padding:8px 10px;border-radius:9px;
+          background:rgba(255,255,255,.72);color:#5B6570;font-size:10px;line-height:1.45;}
+        .gtr-darkweb-keys{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px;}
+        .gtr-darkweb-key{padding:5px 8px;border-radius:7px;background:#6B2528;color:#FFFFFF;
+          font:800 9px/1.25 ui-monospace,Consolas,monospace;overflow-wrap:anywhere;}
+        .gtr-darkweb-signals{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:11px;}
+        .gtr-darkweb-signal{padding:10px 11px;border:1px solid rgba(158,72,68,.18);
+          border-radius:11px;background:rgba(255,255,255,.78);}
+        .gtr-darkweb-signal strong{display:block;color:#7E2925;font-size:12px;font-weight:950;}
+        .gtr-darkweb-signal span{display:block;margin-top:4px;color:#4F5660;font-size:11px;line-height:1.45;}
+        .gtr-darkweb-signal small{display:block;margin-top:6px;color:#8B504A;font:800 9px/1.3 ui-monospace,Consolas,monospace;}
+        .gtr-darkweb-context{margin-top:8px;color:#607484;font-size:10px;font-weight:700;}
+        @media(max-width:700px){.gtr-darkweb-signals{grid-template-columns:1fr;}.gtr-darkweb-panel{padding:13px;}}
+        </style>
+        """)
+        + '<section class="gtr-darkweb-panel ' + variant + '">'
+        + '<div class="gtr-darkweb-heading">' + ('🚨' if signals else ('⚠️' if mention_only else '🔎'))
+        + html_text(heading) + '</div>'
+        + '<div class="gtr-darkweb-copy">' + html_text(summary) + '</div>'
+        + ('<div class="gtr-darkweb-keys">' + key_html + '</div>' if key_html else '')
+        + ('<div class="gtr-darkweb-signals">' + detail_html + '</div>' if detail_html else '')
+        + '<div class="gtr-darkweb-source"><strong>Source status:</strong> '
+        + html_text(assessment.get("verification", "Text pattern analysis only."))
+        + '</div>' + context_html + '</section>',
+        unsafe_allow_html=True,
+    )
+
+
+def render_dark_web_watch_guide():
+    """Explain which observable situations create dark-web signal keys."""
+    items = [
+        ("DARK_WEB_ONION_LINK", ".onion hidden-service address"),
+        ("DARK_WEB_STOLEN_CREDENTIALS", "Usernames, passwords or login details advertised for sale"),
+        ("DARK_WEB_DATABASE_DUMP", "Leaked customer, employee or member database / combo list"),
+        ("DARK_WEB_RANSOMWARE_LEAK", "Ransomware leak-site, exfiltration or extortion claim"),
+        ("DARK_WEB_INITIAL_ACCESS_BROKER", "RDP, VPN, SSH or company access offered for sale"),
+        ("DARK_WEB_INFOSTEALER_LOGS", "Browser cookies, session tokens or infostealer logs"),
+        ("DARK_WEB_PII_EXPOSURE", "Aadhaar, PAN, bank/card or other personal data offered as a leak"),
+        ("DARK_WEB_MARKETPLACE_SALE", "Darknet / onion marketplace connected to stolen data or services"),
+    ]
+    rows = "".join(
+        '<div class="gtr-darkweb-guide-row"><code>' + html_text(key)
+        + '</code><span>' + html_text(description) + '</span></div>'
+        for key, description in items
+    )
+    st.markdown(
+        '<style>.gtr-darkweb-guide{margin:12px 0;padding:14px 16px;border:1px solid #D5E2EA;'
+        'border-top:4px solid #E9A12E;border-radius:14px;background:linear-gradient(145deg,#FFFFFF,#F5F9FC);}'
+        '.gtr-darkweb-guide-title{color:#173F5C;font-size:14px;font-weight:950;margin-bottom:8px;}'
+        '.gtr-darkweb-guide-row{display:grid;grid-template-columns:minmax(210px, .9fr) 1.5fr;gap:10px;'
+        'padding:7px 0;border-bottom:1px solid #E6EDF1;align-items:center;}'
+        '.gtr-darkweb-guide-row:last-child{border-bottom:0;}'
+        '.gtr-darkweb-guide-row code{color:#8F312D;font-size:10px;font-weight:850;overflow-wrap:anywhere;}'
+        '.gtr-darkweb-guide-row span{color:#465E70;font-size:11px;line-height:1.4;}'
+        '@media(max-width:700px){.gtr-darkweb-guide-row{grid-template-columns:1fr;gap:3px;}}</style>'
+        '<section class="gtr-darkweb-guide"><div class="gtr-darkweb-guide-title">Dark Web indicators GTR recognises</div>'
+        + rows + '</section>',
+        unsafe_allow_html=True,
+    )
+
+
 def provider_status():
     return {
         "ThreatFox": bool(get_secret("ABUSECH_AUTH_KEY")),
@@ -3379,10 +3528,13 @@ def show_website_behaviour_check(result):
     )
 
 
-def show_investigation_result(simple_view=False):
+def show_investigation_result(simple_view=False, include_dark_web=True):
     if not st.session_state.last:
         return
     result, score = st.session_state.last
+
+    if include_dark_web:
+        render_dark_web_alert(assess_dark_web_record(result))
 
     if simple_view:
         st.markdown("### Your result")
@@ -3446,7 +3598,7 @@ def show_investigation_result(simple_view=False):
         if result.get("type") == "url" and not controlled_test_page:
             show_website_behaviour_check(result)
         with st.expander("View technical details"):
-            show_investigation_result(simple_view=False)
+            show_investigation_result(simple_view=False, include_dark_web=False)
         return
     st.markdown('<div class="section-title">Your investigation</div>', unsafe_allow_html=True)
     findings_for_summary = result.get("findings", [])
