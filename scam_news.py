@@ -16,12 +16,6 @@ import requests
 
 FEEDS = (
     {
-        "name": "INTERPOL",
-        "region": "Global",
-        "url": "https://www.interpol.int/en/News-and-Events/News?format=RSS",
-        "domains": ("interpol.int",),
-    },
-    {
         "name": "Press Information Bureau — India",
         "region": "India",
         "url": "https://pib.gov.in/RssMain.aspx?ModId=6&Lang=1&Regid=3",
@@ -38,6 +32,63 @@ FEEDS = (
         "region": "United States",
         "url": "https://www.ftc.gov/feeds/press-release-consumer-protection.xml",
         "domains": ("ftc.gov",),
+    },
+)
+
+# INTERPOL does not expose a public RSS feed at its newsroom URL; these
+# selected high-value official alerts are therefore curated with exact source dates.
+FEATURED_OFFICIAL_ALERTS = (
+    {
+        "title": "INTERPOL warns about AI deepfake voice and video scams",
+        "summary": "INTERPOL warns that AI tools can imitate friends, colleagues and loved ones in emergency, investment, romance and impersonation scams. Its public advice is to pause and independently validate the request.",
+        "url": "https://www.interpol.int/News-and-Events/News/2026/INTERPOL-launches-public-awareness-campaign-highlighting-risk-of-AI-deepfake-scams",
+        "source": "INTERPOL — featured official alert",
+        "region": "Global",
+        "published_at": "2026-10-19T00:00:00+00:00",
+        "date_label": "19 Oct 2026",
+        "topic": "AI & deepfakes",
+        "sort_date": 1792368000,
+        "is_official_source": True,
+        "is_featured": True,
+    },
+    {
+        "title": "INTERPOL reports a global anti-fraud operation across 97 countries",
+        "summary": "Operation First Light 2026 involved 97 countries and territories, with 5,811 arrests and USD 293 million in illicit assets intercepted. The operation targeted social-engineering scams and associated money laundering.",
+        "url": "https://www.interpol.int/News-and-Events/News/2026/Over-5-800-arrests-USD-293-million-intercepted-in-global-fraud-bust",
+        "source": "INTERPOL — featured official alert",
+        "region": "Global",
+        "published_at": "2026-07-09T00:00:00+00:00",
+        "date_label": "09 Jul 2026",
+        "topic": "Global fraud operation",
+        "sort_date": 1783555200,
+        "is_official_source": True,
+        "is_featured": True,
+    },
+    {
+        "title": "FBI warns of scammers impersonating IC3 using AI-generated videos",
+        "summary": "The FBI warns that fraudsters are impersonating the Internet Crime Complaint Center, using AI-generated videos and spoofed websites to target victims and collect personal information.",
+        "url": "https://www.ic3.gov/PSA/2026/PSA260720",
+        "source": "FBI IC3 — featured official alert",
+        "region": "United States / Global relevance",
+        "published_at": "2026-07-20T00:00:00+00:00",
+        "date_label": "20 Jul 2026",
+        "topic": "AI impersonation",
+        "sort_date": 1784505600,
+        "is_official_source": True,
+        "is_featured": True,
+    },
+    {
+        "title": "FTC warns about AI-assisted grandparent emergency scams",
+        "summary": "The FTC warns that scammers may use digital tools to create fake videos or clone a loved one's voice, then demand urgent money while telling the victim to keep the request secret.",
+        "url": "https://consumer.ftc.gov/consumer-alerts/2026/11/grandpa-i-need-your-help-how-spot-and-avoid-grandkid-scams",
+        "source": "FTC — featured official alert",
+        "region": "United States / Global relevance",
+        "published_at": "2026-11-01T00:00:00+00:00",
+        "date_label": "Nov 2026",
+        "topic": "AI voice & video",
+        "sort_date": 1793491200,
+        "is_official_source": True,
+        "is_featured": True,
     },
 )
 
@@ -411,6 +462,11 @@ def fetch_scam_news():
         except (requests.RequestException, ElementTree.ParseError, ValueError, TypeError):
             status["status"] = "Temporarily unavailable"
         source_status.append(status)
+
+    # Include hand-curated official alerts from INTERPOL and other agencies
+    # whose newsroom pages do not provide a machine-readable public RSS feed.
+    for featured_item in FEATURED_OFFICIAL_ALERTS:
+        articles.append(dict(featured_item))
 
     unique = {}
     for item in articles:
