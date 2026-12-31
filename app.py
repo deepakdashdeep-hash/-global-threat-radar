@@ -3362,11 +3362,11 @@ def render_latest_scam_news_feed():
     news_snapshot = get_scam_news_snapshot()
     articles = news_snapshot.get("articles", [])
     if news_snapshot.get("all_sources_unavailable"):
-        st.error(
-            "Live feeds are temporarily unavailable. Curated official advisories remain available below; "
-            "try Refresh headlines again."
+        st.warning(
+            "The live feeds could not be refreshed just now. Previously curated official advisories "
+            "are still shown below; try Refresh headlines again later."
         )
-    elif not articles:
+    if not articles:
         st.info(
             "No matching scam or fraud headlines were returned by this refresh. "
             "This does not mean there are no active scams."
