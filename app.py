@@ -23,7 +23,10 @@ from historical_intel import get_historical_ip_references
 from relationship_graph import build_ip_relationship_graph, RANSOM_ISAC_URL
 from malware_tools import analyse_uploaded_file, lookup_malware_family, malwarebazaar_hash_lookup
 from security_utils import html_text
-from scam_news import fetch_scam_news, fraud_statistics
+from scam_news import (
+    fetch_scam_news, fraud_statistics, country_complaint_statistics,
+    scam_centre_hubs, ai_scam_alerts, safety_alerts,
+)
 from auth_utils import (
     google_auth_configured, verified_google_identity,
     access_control_configured, access_role_for_email, approved_email_list,
@@ -79,9 +82,9 @@ def scam_news_ticker_html(snapshot, max_items=8):
             topic = html_text(article.get("topic", "SCAM ALERT"))
             parts.append(
                 '<span class="gtr-ticker-item"><span class="gtr-ticker-tag">'
-                + topic + "</span><a href=\\"" + url
-                + '\\" target="_blank" rel="noopener noreferrer" title="Read official source">'
-                + title + "</a><span class=\\"gtr-ticker-meta\\">"
+                + topic + '</span><a href="' + url
+                + '" target="_blank" rel="noopener noreferrer" title="Read official source">'
+                + title + '</a><span class="gtr-ticker-meta">'
                 + source + " · " + region + " · " + date_label
                 + "</span></span>"
             )
@@ -3296,6 +3299,35 @@ page = st.session_state.get("page", "Home")
 if page == "Home":
     st.markdown('<style>section[data-testid="stSidebar"]{display:none!important;width:0!important;min-width:0!important;} .main .block-container{max-width:1660px!important;width:100%!important;padding-left:28px!important;padding-right:28px!important;}</style>', unsafe_allow_html=True)
 
+
+def scam_safety_ticker_html():
+    """Render urgent anti-scam rules in a moving strip, with reduced-motion support."""
+    alerts = safety_alerts()
+    group = "".join(
+        '<span class="gtr-safety-ticker-item"><strong>STOP</strong>'
+        + html_text(alert) + "</span>"
+        for alert in alerts
+    )
+    return (
+        '<style>'
+        '.gtr-safety-shell{overflow:hidden;width:100%;border:1px solid rgba(223,103,82,.55);'
+        'border-radius:12px;background:linear-gradient(100deg,#4a2026,#612b30);}'
+        '.gtr-safety-track{display:flex;width:max-content;animation:gtrSafetyMove 68s linear infinite;}'
+        '.gtr-safety-group{display:flex;align-items:center;gap:28px;padding:10px 16px;white-space:nowrap;}'
+        '.gtr-safety-ticker-item{display:inline-flex;align-items:center;gap:9px;color:#fff4ed;font-size:12px;}'
+        '.gtr-safety-ticker-item strong{background:#ffd0b0;color:#4b1e1d;border-radius:30px;'
+        'padding:4px 8px;font-size:9px;letter-spacing:1px;}'
+        '.gtr-safety-shell:hover .gtr-safety-track{animation-play-state:paused;}'
+        '@keyframes gtrSafetyMove{0%{transform:translateX(0)}100%{transform:translateX(-50%)}}'
+        '@media(prefers-reduced-motion:reduce){.gtr-safety-shell{overflow-x:auto}.gtr-safety-track{animation:none}}'
+        '</style>'
+        '<div class="gtr-safety-shell" aria-label="Important anti-scam safety instructions">'
+        '<div class="gtr-safety-track"><div class="gtr-safety-group">'
+        + group + '</div><div class="gtr-safety-group" aria-hidden="true">'
+        + group + '</div></div></div>'
+    )
+
+
 # Consumer-first navigation: everyday tasks first; specialist tools are grouped separately.
 with st.sidebar:
     show_brand_lockup(size=48, compact=True)
@@ -3410,6 +3442,12 @@ if page == "Home":
             unsafe_allow_html=True,
         )
         st.markdown(scam_news_ticker_html(news_snapshot), unsafe_allow_html=True)
+        st.markdown(
+            '<div style="font-size:10px;font-weight:900;letter-spacing:1.5px;color:#F08A78;margin:12px 0 7px;">'
+            '● IMPORTANT · PAUSE BEFORE YOU PAY</div>',
+            unsafe_allow_html=True,
+        )
+        st.markdown(scam_safety_ticker_html(), unsafe_allow_html=True)
     with ticker_action:
         st.button(
             "View scam news →",
@@ -3440,7 +3478,7 @@ if page == "Home":
                 )
                 st.button(button_label, type="secondary", use_container_width=False,
                           on_click=navigate_to, args=(target_page,),
-                          key="home_glossy_" + art_key)
+                          key="home_glossy_" + css_class)
 
     secondary_tiles = [
         ("help", "help", "Report Fraud & Get Help", "Official complaint portals, helplines and step-by-step guidance.", "Get Help →", "Report fraud & get help"),
@@ -3494,6 +3532,14 @@ elif page == "Scam News & Global Fraud":
     with refreshed_col:
         st.caption("Headlines are cached for 15 minutes. Refresh to request the public feeds again.")
 
+    st.markdown("### Stop before you click, call or pay")
+    st.error(
+        "Never share an OTP, UPI PIN, card PIN or CVV. Never scan a QR code or approve a collect request to receive money. "
+        "Do not call or tap a number supplied in an unexpected message; find the official number independently. "
+        "Do not install APKs or remote-access apps at a caller's request."
+    )
+    st.markdown(scam_safety_ticker_html(), unsafe_allow_html=True)
+
     st.markdown("### Global fraud snapshot")
     stats = fraud_statistics()
     stat_cols = st.columns(4, gap="small")
@@ -3514,6 +3560,91 @@ elif page == "Scam News & Global Fraud":
         "These figures cover different countries, reporting systems and definitions. "
         "They must not be added together or presented as one global case total. "
         "Fraud is also under-reported in many countries."
+    )
+
+    st.divider()
+    st.markdown("### Where scam-centre operations have been documented")
+    st.caption(
+        "This is an evidence-based location overview, not a ranking of citizens or nationalities. "
+        "Some people forced to work in scam compounds are trafficking victims themselves."
+    )
+    hubs = scam_centre_hubs()
+    hub_cols = st.columns(2, gap="small")
+    for index, hub in enumerate(hubs):
+        with hub_cols[index % 2]:
+            with st.container(border=True):
+                st.markdown("**" + html_text(hub["location"]) + "**")
+                st.caption(hub["assessment"])
+                st.write(hub["detail"])
+                st.link_button("Read source ↗", hub["url"], use_container_width=False)
+
+    st.markdown("### Country data: where complaints were reported")
+    st.write(
+        "The FBI IC3 2025 report lists foreign countries where complainants were located. "
+        "These figures describe people reporting to a US service — they do NOT identify where scammers live or operate."
+    )
+    complainants = country_complaint_statistics()
+    st.dataframe(
+        pd.DataFrame([
+            {"Rank": index + 1, "Country of complainant": row["country"], "IC3 complaints": row["complaints"]}
+            for index, row in enumerate(complainants)
+        ]),
+        use_container_width=True,
+        hide_index=True,
+    )
+    st.caption("Source: FBI Internet Crime Report 2025, International Complaint Countries.")
+    st.link_button(
+        "Read FBI 2025 Internet Crime Report ↗",
+        "https://www.ic3.gov/AnnualReport/Reports/2025_IC3Report.pdf",
+        use_container_width=False,
+    )
+    st.warning(
+        "There is no reliable worldwide league table of the nationality of individual scammers. "
+        "Scam operations are transnational; phone numbers, caller IDs, websites, payment accounts and server locations can all be misleading."
+    )
+
+    st.markdown("### Where reported fraudulent wire payments were sent")
+    st.caption(
+        "The FBI IC3 report also lists destinations appearing in international wire-transaction complaints. "
+        "A destination is not proof that a scammer is based there."
+    )
+    wire_destinations = [
+        ("Hong Kong", 1858), ("Mexico", 1782), ("Indonesia", 1685),
+        ("Vietnam", 1583), ("Philippines", 1538), ("China", 1301),
+        ("India", 918), ("Costa Rica", 831), ("United Kingdom", 767),
+        ("United Arab Emirates", 550),
+    ]
+    st.dataframe(
+        pd.DataFrame([
+            {"Rank": index + 1, "Reported destination": country, "Transactions": count}
+            for index, (country, count) in enumerate(wire_destinations)
+        ]),
+        use_container_width=True,
+        hide_index=True,
+    )
+    st.caption("Source: FBI Internet Crime Report 2025, Highest International Wire Transaction Destinations.")
+
+    st.divider()
+    st.markdown("### AI-powered scams: what to watch for")
+    st.write(
+        "AI can make fraudulent messages, voices, faces and videos more convincing. "
+        "Do not use spelling mistakes, a familiar voice or a live-looking video as proof of authenticity."
+    )
+    ai_alerts = ai_scam_alerts()
+    ai_cols = st.columns(2, gap="small")
+    for index, alert in enumerate(ai_alerts):
+        with ai_cols[index % 2]:
+            with st.container(border=True):
+                st.markdown("**" + html_text(alert["title"]) + "**")
+                st.caption(alert["example"])
+                st.warning(alert["warning"])
+                st.markdown("**What to do:** " + html_text(alert["action"]))
+                st.link_button("Official advice ↗", alert["url"], use_container_width=False)
+
+    st.markdown("#### Simple rule for AI voice or video calls")
+    st.error(
+        "Pause. End the call. Call the person back on a number already saved in your phone. "
+        "Ask a question or use a family code phrase that is not posted online. Never transfer money based only on a voice or video call."
     )
 
     st.divider()
