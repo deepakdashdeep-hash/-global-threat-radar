@@ -3,6 +3,7 @@ import pandas as pd
 import ipaddress
 from urllib.parse import urlsplit, quote
 import json
+import textwrap
 from datetime import datetime, timezone
 from pathlib import Path
 from dotenv import load_dotenv
@@ -3840,7 +3841,8 @@ if page == "Home":
     )
 
     st.markdown(
-        """<style>
+        textwrap.dedent("""\
+        <style>
         .gtr-home-welcome{
             position:relative;isolation:isolate;display:grid;
             grid-template-columns:245px minmax(0,1fr) 220px;
@@ -3983,7 +3985,7 @@ if page == "Home":
               <path d="M27 185q93 30 186-6" fill="none" stroke="#16D7F0" stroke-width="4" stroke-linecap="round" opacity=".8"/>
             </svg>
           </div>
-        </div>""",
+        </div>"""),
         unsafe_allow_html=True,
     )
 
