@@ -2867,10 +2867,28 @@ def execute_limited_report(operation, include_ip_profile=False):
 
 def jump_to_investigation():
     st.session_state["query"] = st.session_state.get("overview_query", "")
-    st.session_state["page"] = "Check a link"
+    navigate_to("Check a link")
 
 def navigate_to(page_name):
+    """Navigate within GTR while preserving a small in-app Back history."""
+    current_page = st.session_state.get("page", "Home")
+    page_name = str(page_name or "Home")
+    if page_name != current_page:
+        history = list(st.session_state.get("gtr_page_history", []))
+        if not history or history[-1] != current_page:
+            history.append(current_page)
+        st.session_state["gtr_page_history"] = history[-30:]
     st.session_state["page"] = page_name
+
+def navigate_back():
+    """Return to the previous GTR page, or Home when entered directly."""
+    history = list(st.session_state.get("gtr_page_history", []))
+    current_page = st.session_state.get("page", "Home")
+    while history and history[-1] == current_page:
+        history.pop()
+    target_page = history.pop() if history else "Home"
+    st.session_state["gtr_page_history"] = history
+    st.session_state["page"] = target_page
 
 def show_historical_references(ip_address):
     records = get_historical_ip_references(ip_address)
@@ -3848,6 +3866,7 @@ with st.sidebar:
 
 if page == "My checks":
     page = "Investigation history"
+    st.session_state["page"] = page
     st.caption("Simple guidance for everyday online safety.")
 
 if page == "More tools":
@@ -3866,6 +3885,69 @@ if page == "More tools":
         "About GTR": "About GTR",
         "Privacy & safe use": "Privacy & safe use",
     }[tool_choice]
+    navigate_to(page)
+
+# Keep the resolved page in the navigation state and expose the same controls everywhere.
+if page != st.session_state.get("page", "Home"):
+    st.session_state["page"] = page
+
+page_history = list(st.session_state.get("gtr_page_history", []))
+can_go_back = bool(page_history) or page != "Home"
+
+st.markdown(
+    textwrap.dedent("""\
+    <style>
+    .gtr-page-toolbar{margin:0 0 12px;padding:5px 0 9px;border-bottom:1px solid #DCE5EB;}
+    .gtr-page-toolbar-label{display:flex;align-items:center;min-height:40px;color:#577083;
+      font-size:10px;font-weight:950;letter-spacing:1.6px;text-transform:uppercase;}
+    /* Streamlit sometimes displays the Material Symbols ligature as its raw text name. */
+    button[data-testid="stSidebarCollapseButton"] [data-testid="stIconMaterial"],
+    button[data-testid="collapsedControl"] [data-testid="stIconMaterial"]{
+      display:inline-flex!important;align-items:center!important;justify-content:center!important;
+      font-size:0!important;line-height:1!important;width:26px!important;height:26px!important;
+      overflow:hidden!important;
+    }
+    button[data-testid="stSidebarCollapseButton"] [data-testid="stIconMaterial"]:after{
+      content:"‹";font-family:Arial,sans-serif;font-size:28px;font-weight:700;line-height:1;color:#173D5A;
+    }
+    button[data-testid="collapsedControl"] [data-testid="stIconMaterial"]:after{
+      content:"›";font-family:Arial,sans-serif;font-size:28px;font-weight:700;line-height:1;color:#173D5A;
+    }
+    button[data-testid="stSidebarCollapseButton"],button[data-testid="collapsedControl"]{
+      min-width:38px!important;min-height:38px!important;border-radius:10px!important;
+    }
+    @media(max-width:700px){.gtr-page-toolbar{padding-bottom:7px;}.gtr-page-toolbar-label{display:none;}}
+    </style>
+    """),
+    unsafe_allow_html=True,
+)
+with st.container():
+    back_col, keyboard_col, label_col = st.columns([1.05, 1.55, 6.4], gap="small")
+    with back_col:
+        st.button(
+            "←  Back",
+            key="gtr_global_back_button",
+            on_click=navigate_back,
+            disabled=not can_go_back,
+            use_container_width=True,
+        )
+    with keyboard_col:
+        if st.button(
+            "⌨  Keyboard help",
+            key="gtr_keyboard_help_toggle",
+            use_container_width=True,
+        ):
+            st.session_state["gtr_keyboard_help_open"] = not st.session_state.get("gtr_keyboard_help_open", False)
+    with label_col:
+        st.markdown(
+            '<div class="gtr-page-toolbar-label">GTR  /  ' + html_text(page) + '</div>',
+            unsafe_allow_html=True,
+        )
+
+if st.session_state.get("gtr_keyboard_help_open", False):
+    with st.container(border=True):
+        st.markdown("**Keyboard navigation**")
+        st.write("Use **Tab** to move between buttons, links and form fields. Use **Shift + Tab** to move backwards. Press **Enter** or **Space** to activate the focused button or checkbox. Standard browser shortcuts remain controlled by your browser.")
 
 if page == "Home":
     st.markdown(
@@ -4732,7 +4814,7 @@ elif page == "Check a file":
     show_investigation_result(simple_view=True)
 
 elif page == "Overview":
-    st.session_state["page"] = "Home"
+    navigate_to("Home")
     st.rerun()
 
 elif page == "Investigate IOC":
