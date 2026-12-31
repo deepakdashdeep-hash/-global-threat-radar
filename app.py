@@ -4253,19 +4253,84 @@ elif page == "Scam News & Global Fraud":
 
 
 elif page == "Check a link":
-    st.markdown('<div class="hero-title">Check a website or link</div>', unsafe_allow_html=True)
-    st.write("Paste the web address someone sent you. GTR will check it against available threat-information sources.")
-    link_value = st.text_input("Paste the website link", placeholder="https://example.com")
-    link_consent = st.checkbox(
-        "I understand this address may be sent to external security-information providers for checking."
+    st.markdown(
+        textwrap.dedent("""\
+        <style>
+        .gtr-link-hero{
+          position:relative;display:grid;grid-template-columns:minmax(0,1fr) 170px;gap:20px;
+          align-items:center;overflow:hidden;margin:0 0 16px;padding:23px 26px;
+          border:1px solid #164A70;border-left:6px solid #F29A2E;border-radius:20px;
+          background:
+            radial-gradient(circle at 92% 18%,rgba(0,190,235,.25),transparent 27%),
+            radial-gradient(circle at 4% 110%,rgba(244,145,37,.22),transparent 28%),
+            linear-gradient(112deg,#071D39 0%,#0B3158 58%,#073E59 100%);
+          box-shadow:0 12px 28px rgba(9,43,70,.18);color:#FFFFFF;
+        }
+        .gtr-link-kicker{font-size:10px;font-weight:950;letter-spacing:1.9px;color:#FFD178;margin-bottom:7px;}
+        .gtr-link-title{font-size:clamp(27px,3vw,40px);font-weight:950;line-height:1.08;letter-spacing:-.8px;color:#FFFFFF;}
+        .gtr-link-title span{color:#FFD05B;}
+        .gtr-link-subtitle{margin-top:8px;color:#E2F0F8;font-size:14px;line-height:1.5;font-weight:550;max-width:780px;}
+        .gtr-link-hero-art{display:flex;align-items:center;justify-content:center;font-size:92px;line-height:1;
+          filter:drop-shadow(0 8px 15px rgba(0,0,0,.3));}
+        .gtr-link-skills{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:0 0 16px;}
+        .gtr-link-skill{position:relative;overflow:hidden;display:flex;align-items:flex-start;gap:12px;
+          min-height:104px;padding:15px 16px;border-radius:16px;border:1px solid transparent;
+          box-shadow:0 6px 16px rgba(22,48,70,.08);}
+        .gtr-link-skill:after{content:"";position:absolute;right:-22px;bottom:-39px;width:115px;height:90px;
+          border-radius:50%;background:rgba(255,255,255,.15);}
+        .gtr-link-skill.navy{background:linear-gradient(135deg,#0D3154,#175C84);border-color:#2B6A91;color:#FFFFFF;}
+        .gtr-link-skill.saffron{background:linear-gradient(135deg,#FFF0DD,#FFDAA8);border-color:#EFC28C;color:#55351B;}
+        .gtr-link-skill.green{background:linear-gradient(135deg,#E8F4EC,#CBE8D5);border-color:#B8D9C2;color:#194C35;}
+        .gtr-link-skill-icon{flex:0 0 43px;width:43px;height:43px;display:flex;align-items:center;justify-content:center;
+          border-radius:13px;background:rgba(255,255,255,.18);border:1px solid rgba(255,255,255,.35);font-size:24px;}
+        .gtr-link-skill.saffron .gtr-link-skill-icon,.gtr-link-skill.green .gtr-link-skill-icon{
+          background:rgba(255,255,255,.68);border-color:rgba(255,255,255,.8);}
+        .gtr-link-skill-copy{position:relative;z-index:1;min-width:0;}
+        .gtr-link-skill-copy strong{display:block;font-size:15px;font-weight:950;line-height:1.2;margin-bottom:5px;}
+        .gtr-link-skill-copy span{display:block;font-size:11px;font-weight:650;line-height:1.4;opacity:.94;}
+        .gtr-link-form-heading{font-size:17px;font-weight:950;color:#183B58;margin:0 0 5px;}
+        .gtr-link-form-sub{font-size:12px;line-height:1.45;color:#4C6272;margin-bottom:11px;}
+        .gtr-link-form-anchor{height:0;overflow:hidden;}
+        .gtr-link-result-kicker{margin:18px 0 8px;color:#B66518;font-size:11px;font-weight:950;letter-spacing:1.5px;}
+        @media(max-width:850px){.gtr-link-hero{grid-template-columns:1fr 100px;padding:18px;}.gtr-link-hero-art{font-size:65px;}.gtr-link-skills{grid-template-columns:1fr;}.gtr-link-skill{min-height:80px;}}
+        @media(max-width:560px){.gtr-link-hero{grid-template-columns:1fr;}.gtr-link-hero-art{display:none;}.gtr-link-title{font-size:27px;}}
+        </style>
+        <section class="gtr-link-hero">
+          <div>
+            <div class="gtr-link-kicker">GTR / LINK INTELLIGENCE</div>
+            <div class="gtr-link-title">Pause. <span>Check the link.</span> Then decide.</div>
+            <div class="gtr-link-subtitle">Inspect unfamiliar websites before you open them. GTR checks available threat reports and domain clues, then explains what the evidence means.</div>
+          </div>
+          <div class="gtr-link-hero-art" aria-hidden="true">🔗🛡️</div>
+        </section>
+        <section class="gtr-link-skills" aria-label="What GTR checks">
+          <article class="gtr-link-skill navy"><div class="gtr-link-skill-icon">🛡️</div><div class="gtr-link-skill-copy"><strong>Known threat reports</strong><span>Check for phishing, malware and suspicious-domain reports from available sources.</span></div></article>
+          <article class="gtr-link-skill saffron"><div class="gtr-link-skill-icon">🌐</div><div class="gtr-link-skill-copy"><strong>Website & domain clues</strong><span>Review domain reputation and available public DNS or infrastructure context.</span></div></article>
+          <article class="gtr-link-skill green"><div class="gtr-link-skill-icon">🧭</div><div class="gtr-link-skill-copy"><strong>Clear next steps</strong><span>Understand the result, its limits and what to do before visiting the site.</span></div></article>
+        </section>
+        """),
+        unsafe_allow_html=True,
     )
-    link_submit = st.button(
-        "Check this link",
-        type="primary",
-        use_container_width=True,
-        disabled=not link_consent,
-    )
-    st.caption("Do not enter private links containing passwords, reset codes, session tokens or personal information. Website behaviour analysis is a separate optional scan.")
+    with st.container(border=True):
+        st.markdown(
+            '<div class="gtr-link-form-anchor"></div>'
+            '<div class="gtr-link-form-heading">Check a website address</div>'
+            '<div class="gtr-link-form-sub">Paste the web address someone sent you. GTR will check it against available threat-information sources.</div>',
+            unsafe_allow_html=True,
+        )
+        link_value = st.text_input("Paste the website link", placeholder="https://example.com", key="gtr_link_check_input")
+        link_consent = st.checkbox(
+            "I understand this address may be sent to external security-information providers for checking.",
+            key="gtr_link_check_consent",
+        )
+        link_submit = st.button(
+            "🛡️  Check this link",
+            type="primary",
+            use_container_width=True,
+            disabled=not link_consent,
+            key="gtr_link_check_submit",
+        )
+        st.caption("Privacy reminder: do not enter private links containing passwords, reset codes, session tokens or personal information. Website behaviour analysis is a separate optional scan.")
     if link_submit:
         value = link_value.strip()
         kind = classify(value)
@@ -4288,7 +4353,9 @@ elif page == "Check a link":
                         "assessment": score["label"], "score": score["score"],
                         "time": datetime.now(timezone.utc).isoformat()
                     })
-    show_investigation_result(simple_view=True)
+    if st.session_state.last:
+        st.markdown('<div class="gtr-link-result-kicker">GTR / LINK CHECK RESULT</div>', unsafe_allow_html=True)
+        show_investigation_result(simple_view=True)
 
 elif page == "Check a message":
     st.markdown('<div class="hero-title">Check any message</div>', unsafe_allow_html=True)
