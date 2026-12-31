@@ -3314,33 +3314,82 @@ if page == "Home":
     st.markdown('<style>section[data-testid="stSidebar"]{display:none!important;width:0!important;min-width:0!important;} .main .block-container{max-width:1660px!important;width:100%!important;padding-left:28px!important;padding-right:28px!important;}</style>', unsafe_allow_html=True)
 
 
+HOME_SAFETY_TIPS = (
+    {"icon": "🔐", "title": "Your OTP is yours alone", "detail": "Never share OTPs, UPI PINs or CVVs — not even with someone claiming to be your bank."},
+    {"icon": "📲", "title": "Open the app. Not the link.", "detail": "Check bank, courier and government alerts in the official app you open yourself."},
+    {"icon": "₹", "title": "A UPI PIN sends money", "detail": "You never enter your UPI PIN to receive a payment. Pause before approving a request."},
+    {"icon": "💼", "title": "A job should not cost you", "detail": "Never pay a joining fee, recharge a task wallet or pay to unlock your earnings."},
+    {"icon": "☎️", "title": "A familiar voice can be fake", "detail": "For an urgent money request, call the person back on their saved number."},
+    {"icon": "📦", "title": "Parcel problem? Check directly.", "detail": "Track deliveries through the courier's official app or website — not an SMS link."},
+    {"icon": "⬇️", "title": "Install apps from trusted stores", "detail": "Check the publisher and permissions. Avoid APKs sent by strangers."},
+)
+
+
 def scam_safety_ticker_html():
-    """Render friendly everyday safety tips in a calm moving strip."""
-    alerts = safety_alerts()
-    group = "".join(
-        '<span class="gtr-safety-ticker-item"><strong>QUICK TIP</strong>'
-        + html_text(alert) + "</span>"
-        for alert in alerts
+    """Render bold, readable quick-tip cards in a branded moving safety strip."""
+    cards = "".join(
+        '<article class="gtr-tip-card">'
+        '<span class="gtr-tip-icon" aria-hidden="true">' + tip["icon"] + '</span>'
+        '<span class="gtr-tip-copy"><strong>' + html_text(tip["title"]) + '</strong>'
+        '<span>' + html_text(tip["detail"]) + '</span></span></article>'
+        for tip in HOME_SAFETY_TIPS
     )
     return (
         '<style>'
-        '.gtr-safety-shell{overflow:hidden;width:100%;border:1px solid rgba(65,151,133,.45);'
-        'border-radius:12px;background:linear-gradient(100deg,#123b45,#174e50);}'
-        '.gtr-safety-track{display:flex;width:max-content;animation:gtrSafetyMove 68s linear infinite;}'
-        '.gtr-safety-group{display:flex;align-items:center;gap:28px;padding:10px 16px;white-space:nowrap;}'
-        '.gtr-safety-ticker-item{display:inline-flex;align-items:center;gap:9px;color:#ecfbf7;font-size:12px;}'
-        '.gtr-safety-ticker-item strong{background:#c7f0df;color:#12453f;border-radius:30px;'
-        'padding:4px 8px;font-size:9px;letter-spacing:1px;}'
-        '.gtr-safety-shell:hover .gtr-safety-track{animation-play-state:paused;}'
-        '@keyframes gtrSafetyMove{0%{transform:translateX(0)}100%{transform:translateX(-50%)}}'
-        '@media(prefers-reduced-motion:reduce){.gtr-safety-shell{overflow-x:auto}.gtr-safety-track{animation:none}}'
+        '.gtr-tip-shell{display:grid;grid-template-columns:218px minmax(0,1fr);'
+        'width:100%;min-height:108px;overflow:hidden;margin:0 0 4px;'
+        'border:2px solid #F2B735;border-radius:17px;'
+        'background:linear-gradient(110deg,#061E3A 0%,#0A3151 65%,#073C49 100%);'
+        'box-shadow:0 9px 22px rgba(5,29,48,.18);}'
+        '.gtr-tip-brand{display:flex;align-items:center;gap:12px;padding:13px 15px;'
+        'background:linear-gradient(135deg,#FFD968 0%,#FFB51E 58%,#F28A21 100%);'
+        'color:#102B47;border-right:3px solid #FFF0B5;}'
+        '.gtr-tip-brand-icon{font-size:36px;line-height:1;filter:drop-shadow(0 2px 1px rgba(0,0,0,.12));}'
+        '.gtr-tip-brand-title{font-size:23px;font-weight:1000;line-height:.98;letter-spacing:-.5px;}'
+        '.gtr-tip-brand-sub{display:inline-block;margin-top:7px;padding:4px 7px;'
+        'border-radius:20px;background:#102B47;color:#FFFFFF;font-size:9px;'
+        'font-weight:950;letter-spacing:1px;white-space:nowrap;}'
+        '.gtr-tip-viewport{min-width:0;overflow:hidden;display:flex;align-items:stretch;}'
+        '.gtr-tip-track{display:flex;width:max-content;animation:gtrTipsMove 58s linear infinite;will-change:transform;}'
+        '.gtr-tip-group{display:flex;align-items:stretch;flex:0 0 auto;white-space:normal;}'
+        '.gtr-tip-card{box-sizing:border-box;display:flex;align-items:center;gap:12px;'
+        'width:300px;min-height:104px;padding:13px 17px;border-right:1px solid rgba(202,232,244,.25);}'
+        '.gtr-tip-icon{flex:0 0 44px;width:44px;height:44px;display:flex;align-items:center;'
+        'justify-content:center;border:2px solid rgba(255,255,255,.86);border-radius:14px;'
+        'background:linear-gradient(145deg,#147DB3,#07517C);color:#FFFFFF;'
+        'font-size:24px;font-weight:950;box-shadow:0 4px 12px rgba(0,0,0,.20);}'
+        '.gtr-tip-copy{display:flex;flex-direction:column;gap:5px;min-width:0;}'
+        '.gtr-tip-copy strong{display:block;color:#FFD66D;font-size:15px;font-weight:950;line-height:1.15;}'
+        '.gtr-tip-copy span{display:block;color:#F0F7FB;font-size:12px;font-weight:600;line-height:1.35;}'
+        '.gtr-tip-shell:hover .gtr-tip-track,.gtr-tip-shell:focus-within .gtr-tip-track{animation-play-state:paused;}'
+        '@keyframes gtrTipsMove{0%{transform:translateX(0)}100%{transform:translateX(-50%)}}'
+        '@media(max-width:900px){'
+        '.gtr-tip-shell{grid-template-columns:160px minmax(0,1fr);min-height:98px;}'
+        '.gtr-tip-brand{padding:10px;gap:8px;}'
+        '.gtr-tip-brand-icon{font-size:28px;}'
+        '.gtr-tip-brand-title{font-size:19px;}'
+        '.gtr-tip-card{width:270px;min-height:94px;padding:10px 12px;}'
+        '.gtr-tip-copy strong{font-size:14px;}'
+        '.gtr-tip-copy span{font-size:11px;}'
+        '}'
+        '@media(max-width:560px){'
+        '.gtr-tip-shell{grid-template-columns:1fr;}'
+        '.gtr-tip-brand{min-height:53px;border-right:0;border-bottom:2px solid #FFF0B5;justify-content:center;}'
+        '.gtr-tip-brand-title{font-size:19px;line-height:1;}'
+        '.gtr-tip-brand-sub{margin-top:0;margin-left:7px;}'
+        '.gtr-tip-card{width:265px;min-height:88px;}'
+        '}'
+        '@media(prefers-reduced-motion:reduce){.gtr-tip-viewport{overflow-x:auto}.gtr-tip-track{animation:none}}'
         '</style>'
-        '<div class="gtr-safety-shell" aria-label="Important anti-scam safety instructions">'
-        '<div class="gtr-safety-track"><div class="gtr-safety-group">'
-        + group + '</div><div class="gtr-safety-group" aria-hidden="true">'
-        + group + '</div></div></div>'
+        '<section class="gtr-tip-shell" aria-label="Quick tips for safer digital living">'
+        '<div class="gtr-tip-brand"><span class="gtr-tip-brand-icon" aria-hidden="true">💡</span>'
+        '<span><span class="gtr-tip-brand-title">QUICK<br> TIPS</span>'
+        '<span class="gtr-tip-brand-sub">STAY SAFE ONLINE</span></span></div>'
+        '<div class="gtr-tip-viewport"><div class="gtr-tip-track">'
+        '<div class="gtr-tip-group">' + cards + '</div>'
+        '<div class="gtr-tip-group" aria-hidden="true">' + cards + '</div>'
+        '</div></div></section>'
     )
-
 
 @st.fragment(run_every="5m")
 def render_home_scam_news_ticker():
@@ -3355,8 +3404,8 @@ def render_home_scam_news_ticker():
         )
         st.markdown(scam_news_ticker_html(news_snapshot), unsafe_allow_html=True)
         st.markdown(
-            '<div style="font-size:10px;font-weight:900;letter-spacing:1.5px;color:#F08A78;margin:12px 0 7px;">'
-            '● EVERYDAY DIGITAL SAFETY · SMALL HABITS HELP</div>',
+            '<div style="font-size:14px;font-weight:950;letter-spacing:1.7px;color:#C76A13;margin:14px 0 9px;">'
+            '● QUICK TIPS FOR A SAFER DIGITAL LIFE</div>',
             unsafe_allow_html=True,
         )
         st.markdown(scam_safety_ticker_html(), unsafe_allow_html=True)
