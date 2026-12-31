@@ -56,7 +56,7 @@ if _flag_path.exists():
     INDIA_FLAG_SVG = _flag_path.read_text(encoding="utf-8")
 
 
-@st.cache_data(ttl=900, show_spinner=False)
+@st.cache_data(ttl=300, show_spinner=False)
 def get_scam_news_snapshot():
     """Cache official scam/fraud headlines for 15 minutes."""
     return fetch_scam_news()
@@ -3328,6 +3328,78 @@ def scam_safety_ticker_html():
     )
 
 
+@st.fragment(run_every="5m")
+def render_home_scam_news_ticker():
+    """Refresh the homepage scam headline ticker every five minutes for active sessions."""
+    news_snapshot = get_scam_news_snapshot()
+    ticker_left, ticker_action = st.columns([5, 1], gap="small", vertical_alignment="center")
+    with ticker_left:
+        st.markdown(
+            '<div style="font-size:11px;font-weight:900;letter-spacing:1.8px;color:#E9A24E;margin:6px 0 8px;">'
+            '● LIVE SCAM WATCH · OFFICIAL ALERTS</div>',
+            unsafe_allow_html=True,
+        )
+        st.markdown(scam_news_ticker_html(news_snapshot), unsafe_allow_html=True)
+        st.markdown(
+            '<div style="font-size:10px;font-weight:900;letter-spacing:1.5px;color:#F08A78;margin:12px 0 7px;">'
+            '● IMPORTANT · PAUSE BEFORE YOU PAY</div>',
+            unsafe_allow_html=True,
+        )
+        st.markdown(scam_safety_ticker_html(), unsafe_allow_html=True)
+    with ticker_action:
+        st.button(
+            "View scam news →",
+            on_click=navigate_to,
+            args=("Scam News & Global Fraud",),
+            use_container_width=True,
+            key="home_scam_news_button",
+        )
+
+
+@st.fragment(run_every="5m")
+def render_latest_scam_news_feed():
+    """Refresh official scam headlines every five minutes while this page is open."""
+    news_snapshot = get_scam_news_snapshot()
+    articles = news_snapshot.get("articles", [])
+    if news_snapshot.get("all_sources_unavailable"):
+        st.error(
+            "Live feeds are temporarily unavailable. Curated official advisories remain available below; "
+            "try Refresh headlines again."
+        )
+    elif not articles:
+        st.info(
+            "No matching scam or fraud headlines were returned by this refresh. "
+            "This does not mean there are no active scams."
+        )
+    else:
+        st.caption(
+            f"{len(articles)} relevant headlines retrieved · "
+            f"Last refresh: {news_snapshot.get('fetched_at', '')[:19].replace('T', ' ')} UTC"
+        )
+        with st.container(height=700, border=True):
+            for index, article in enumerate(articles):
+                with st.container(border=True):
+                    headline_col, topic_col = st.columns([4, 1], vertical_alignment="center")
+                    with headline_col:
+                        st.markdown("**" + html_text(article["title"]) + "**")
+                        st.caption(
+                            html_text(article["source"]) + " · "
+                            + html_text(article["region"]) + " · "
+                            + html_text(article["date_label"])
+                        )
+                    with topic_col:
+                        st.markdown(
+                            '<div style="text-align:right;font-size:10px;font-weight:850;letter-spacing:.7px;'
+                            'color:#F0B56C;">' + html_text(article["topic"]) + "</div>",
+                            unsafe_allow_html=True,
+                        )
+                    if article.get("summary"):
+                        st.write(article["summary"])
+                    st.link_button("Read official update ↗", article["url"], use_container_width=False)
+                if index < len(articles) - 1:
+                    st.markdown("<div style='height:4px'></div>", unsafe_allow_html=True)
+
+
 # Consumer-first navigation: everyday tasks first; specialist tools are grouped separately.
 with st.sidebar:
     show_brand_lockup(size=48, compact=True)
@@ -3432,30 +3504,7 @@ if page == "Home":
         unsafe_allow_html=True,
     )
 
-    # The scrolling strip is fed only by official-source RSS/Atom items.
-    news_snapshot = get_scam_news_snapshot()
-    ticker_left, ticker_action = st.columns([5, 1], gap="small", vertical_alignment="center")
-    with ticker_left:
-        st.markdown(
-            '<div style="font-size:11px;font-weight:900;letter-spacing:1.8px;color:#E9A24E;margin:6px 0 8px;">'
-            '● LIVE SCAM WATCH · OFFICIAL ALERTS</div>',
-            unsafe_allow_html=True,
-        )
-        st.markdown(scam_news_ticker_html(news_snapshot), unsafe_allow_html=True)
-        st.markdown(
-            '<div style="font-size:10px;font-weight:900;letter-spacing:1.5px;color:#F08A78;margin:12px 0 7px;">'
-            '● IMPORTANT · PAUSE BEFORE YOU PAY</div>',
-            unsafe_allow_html=True,
-        )
-        st.markdown(scam_safety_ticker_html(), unsafe_allow_html=True)
-    with ticker_action:
-        st.button(
-            "View scam news →",
-            on_click=navigate_to,
-            args=("Scam News & Global Fraud",),
-            use_container_width=True,
-            key="home_scam_news_button",
-        )
+    render_home_scam_news_ticker()
 
     primary_tiles = [
         ("link", "link", "Check a Link", "Find out whether a website has known warning signs or phishing reports.", "Check Link →", "Check a link"),
@@ -3530,7 +3579,7 @@ elif page == "Scam News & Global Fraud":
             get_scam_news_snapshot.clear()
             st.rerun()
     with refreshed_col:
-        st.caption("Headlines are cached for 15 minutes. Refresh to request the public feeds again.")
+        st.caption("The live official-source feed refreshes every 5 minutes while this page is open. Headlines are cached for up to 5 minutes.")
 
     st.markdown("### Stop before you click, call or pay")
     st.error(
@@ -3651,36 +3700,7 @@ elif page == "Scam News & Global Fraud":
     st.markdown("### Latest scam and fraud news")
     st.caption("Official-source headlines are filtered for scam, fraud, phishing, impersonation and related public warnings.")
 
-    news_snapshot = get_scam_news_snapshot()
-    articles = news_snapshot.get("articles", [])
-    if news_snapshot.get("all_sources_unavailable"):
-        st.error("The official news feeds could not be reached just now. The published statistics above remain available; try refreshing the headlines.")
-    elif not articles:
-        st.info("No matching scam or fraud headlines were returned by the official feeds at this refresh. This does not mean there are no active scams.")
-    else:
-        st.caption(f"{len(articles)} relevant headlines retrieved · Last feed refresh: {news_snapshot.get('fetched_at', '')[:19].replace('T', ' ')} UTC")
-        with st.container(height=700, border=True):
-            for index, article in enumerate(articles):
-                with st.container(border=True):
-                    headline_col, topic_col = st.columns([4, 1], vertical_alignment="center")
-                    with headline_col:
-                        st.markdown("**" + html_text(article["title"]) + "**")
-                        st.caption(
-                            html_text(article["source"]) + " · "
-                            + html_text(article["region"]) + " · "
-                            + html_text(article["date_label"])
-                        )
-                    with topic_col:
-                        st.markdown(
-                            '<div style="text-align:right;font-size:10px;font-weight:850;letter-spacing:.7px;'
-                            'color:#F0B56C;">' + html_text(article["topic"]) + "</div>",
-                            unsafe_allow_html=True,
-                        )
-                    if article.get("summary"):
-                        st.write(article["summary"])
-                    st.link_button("Read official update ↗", article["url"], use_container_width=False)
-                if index < len(articles) - 1:
-                    st.markdown("<div style='height:4px'></div>", unsafe_allow_html=True)
+    render_latest_scam_news_feed()
 
     st.divider()
     st.markdown("### Official feeds")
