@@ -4882,45 +4882,45 @@ elif page == "Investigate IOC":
         .gtr-ioc-notice.privacy strong{color:#164F77;}
         .gtr-ioc-notice-icon{font-size:19px;line-height:1.15;flex:0 0 auto;}
         .gtr-ioc-tabs{margin-top:13px;}
-        .gtr-ioc-tabs [data-testid="stTabs"] [role="tablist"]{
+        .main:has(.gtr-ioc-tabs) [data-testid="stTabs"] [role="tablist"]{
           display:flex;flex-wrap:wrap;gap:7px;border-bottom:2px solid #D8E4EB;padding:0 0 7px;}
-        .gtr-ioc-tabs [data-testid="stTabs"] button[role="tab"]{
+        .main:has(.gtr-ioc-tabs) [data-testid="stTabs"] button[role="tab"]{
           border:1px solid #D5E2E9!important;border-radius:11px!important;
           background:linear-gradient(145deg,#FFFFFF,#F1F6F9)!important;
           padding:9px 13px!important;color:#274A63!important;font-size:12px!important;font-weight:850!important;
           min-height:43px!important;}
-        .gtr-ioc-tabs [data-testid="stTabs"] button[role="tab"][aria-selected="true"]{
+        .main:has(.gtr-ioc-tabs) [data-testid="stTabs"] button[role="tab"][aria-selected="true"]{
           background:linear-gradient(110deg,#0B3154,#155B82)!important;border-color:#347FA7!important;
           color:#FFFFFF!important;box-shadow:0 5px 12px rgba(15,57,87,.16)!important;}
-        .gtr-ioc-tabs [data-testid="stTabs"] button[role="tab"][aria-selected="true"] p{color:#FFFFFF!important;}
-        .gtr-ioc-tabs [data-testid="stTabs"] [data-baseweb="tab-highlight"]{background:#F2A32C!important;}
-        .gtr-ioc-tabs [data-testid="stTabs"] [data-baseweb="tab-border"]{background:#D8E4EB!important;}
-        .gtr-ioc-tabs [data-testid="stTabs"] [data-testid="stMarkdownContainer"] p{font-weight:750;}
-        .gtr-ioc-tabs [data-testid="stTabs"] [data-testid="stForm"]{
+        .main:has(.gtr-ioc-tabs) [data-testid="stTabs"] button[role="tab"][aria-selected="true"] p{color:#FFFFFF!important;}
+        .main:has(.gtr-ioc-tabs) [data-testid="stTabs"] [data-baseweb="tab-highlight"]{background:#F2A32C!important;}
+        .main:has(.gtr-ioc-tabs) [data-testid="stTabs"] [data-baseweb="tab-border"]{background:#D8E4EB!important;}
+        .main:has(.gtr-ioc-tabs) [data-testid="stTabs"] [data-testid="stMarkdownContainer"] p{font-weight:750;}
+        .main:has(.gtr-ioc-tabs) [data-testid="stTabs"] [data-testid="stForm"]{
           margin-top:10px;padding:15px 16px;border:1px solid #D5E2E9;border-top:3px solid #EFA333;
           border-radius:14px;background:linear-gradient(145deg,#FFFFFF,#F6F9FB);
           box-shadow:0 7px 17px rgba(20,51,74,.06);}
-        .gtr-ioc-tabs [data-testid="stTabs"] [data-testid="stTextInput"] label,
-        .gtr-ioc-tabs [data-testid="stTabs"] [data-testid="stFileUploader"] label{
+        .main:has(.gtr-ioc-tabs) [data-testid="stTabs"] [data-testid="stTextInput"] label,
+        .main:has(.gtr-ioc-tabs) [data-testid="stTabs"] [data-testid="stFileUploader"] label{
           color:#23465E!important;font-size:13px!important;font-weight:850!important;}
-        .gtr-ioc-tabs [data-testid="stTabs"] [data-testid="stTextInput"] input{
+        .main:has(.gtr-ioc-tabs) [data-testid="stTabs"] [data-testid="stTextInput"] input{
           min-height:47px!important;border:1.5px solid #B8CBD8!important;border-radius:11px!important;
           background:#FFFFFF!important;color:#173D5A!important;font-size:15px!important;}
-        .gtr-ioc-tabs [data-testid="stTabs"] [data-testid="stFormSubmitButton"] button,
-        .gtr-ioc-tabs [data-testid="stTabs"] [data-testid="stButton"] button[kind="primary"]{
+        .main:has(.gtr-ioc-tabs) [data-testid="stTabs"] [data-testid="stFormSubmitButton"] button,
+        .main:has(.gtr-ioc-tabs) [data-testid="stTabs"] [data-testid="stButton"] button[kind="primary"]{
           min-height:45px!important;border-radius:999px!important;
           border:1px solid #F0C15C!important;background:linear-gradient(105deg,#F4AD2F,#FFD56A)!important;
           color:#163550!important;font-size:13px!important;font-weight:950!important;
           box-shadow:0 5px 13px rgba(163,109,25,.13)!important;}
-        .gtr-ioc-tabs [data-testid="stTabs"] [data-testid="stCheckbox"] label,
-        .gtr-ioc-tabs [data-testid="stTabs"] [data-testid="stCheckbox"] label p{
+        .main:has(.gtr-ioc-tabs) [data-testid="stTabs"] [data-testid="stCheckbox"] label,
+        .main:has(.gtr-ioc-tabs) [data-testid="stTabs"] [data-testid="stCheckbox"] label p{
           color:#40596B!important;font-size:12px!important;line-height:1.45!important;white-space:normal!important;}
-        .gtr-ioc-tabs [data-testid="stTabs"] [data-testid="stMarkdownContainer"] p{
+        .main:has(.gtr-ioc-tabs) [data-testid="stTabs"] [data-testid="stMarkdownContainer"] p{
           color:#39566A;font-size:13px;line-height:1.5;}
         @media(max-width:900px){.gtr-ioc-hero{grid-template-columns:1fr 75px;padding:17px;}.gtr-ioc-art{font-size:55px;}}
         @media(max-width:650px){.gtr-ioc-hero{grid-template-columns:1fr;}.gtr-ioc-art{display:none;}
-          .gtr-ioc-title{font-size:27px;}.gtr-ioc-tabs [data-testid="stTabs"] [role="tablist"]{gap:5px;}
-          .gtr-ioc-tabs [data-testid="stTabs"] button[role="tab"]{padding:7px 9px!important;font-size:11px!important;}}
+          .gtr-ioc-title{font-size:27px;}.main:has(.gtr-ioc-tabs) [data-testid="stTabs"] [role="tablist"]{gap:5px;}
+          .main:has(.gtr-ioc-tabs) [data-testid="stTabs"] button[role="tab"]{padding:7px 9px!important;font-size:11px!important;}}
         </style>
         <section class="gtr-ioc-hero">
           <div>
