@@ -69,7 +69,7 @@ FRAUD_STATISTICS = (
         "period": "2025 estimate",
         "detail": "INTERPOL's 2026 Global Financial Fraud Threat Assessment cites an estimated US$442 billion in global financial-fraud losses for 2025.",
         "source": "INTERPOL — Global Financial Fraud Threat Assessment 2026",
-        "url": "https://www.interpol.int/en/Crimes/Financial-crime/Financial-fraud",
+        "url": "https://www.interpol.int/News-and-Events/News/2026/INTERPOL-report-warns-of-increasingly-sophisticated-global-financial-fraud-threat",
         "method": "Global estimate, not a count of reported incidents.",
         "priority": 1,
     },
@@ -102,11 +102,167 @@ FRAUD_STATISTICS = (
         "period": "Calendar year 2025",
         "detail": "The US Federal Trade Commission reported about 3 million consumer fraud reports and approximately US$15.9 billion in reported losses in 2025.",
         "source": "Federal Trade Commission — 2025 Consumer Sentinel data",
-        "url": "https://www.ftc.gov/news-events/news/press-releases/2026/06/ftc-data-show-people-reported-losing-3-point-5-billion-imposter-scams-2025",
+        "url": "https://www.ftc.gov/news-events/news/press-releases/2026/03/ftc-testifies-joint-economic-committee-agencys-efforts-combat-fraud",
         "method": "Reports collected by the FTC and data contributors; a separate reporting system from FBI IC3.",
         "priority": 4,
     },
 )
+
+# FBI IC3's 2025 table lists countries of complainants, not countries of offenders.
+IC3_FOREIGN_COMPLAINANTS_2025 = (
+    {"country": "Canada", "complaints": 7479},
+    {"country": "India", "complaints": 5879},
+    {"country": "Japan", "complaints": 5764},
+    {"country": "United Kingdom", "complaints": 4106},
+    {"country": "Germany", "complaints": 3056},
+    {"country": "Philippines", "complaints": 2725},
+    {"country": "Brazil", "complaints": 2686},
+    {"country": "France", "complaints": 2326},
+    {"country": "Colombia", "complaints": 2222},
+    {"country": "Australia", "complaints": 2069},
+)
+
+# Reported transaction destinations in FBI IC3 complaints. These are not
+# attribution of offender nationality or proof that fraudsters are based there.
+IC3_INTERNATIONAL_WIRE_DESTINATIONS_2025 = (
+    {"country_or_territory": "Hong Kong", "reported_transactions": 1858},
+    {"country_or_territory": "Mexico", "reported_transactions": 1782},
+    {"country_or_territory": "Indonesia", "reported_transactions": 1685},
+    {"country_or_territory": "Vietnam", "reported_transactions": 1583},
+    {"country_or_territory": "Philippines", "reported_transactions": 1538},
+    {"country_or_territory": "China", "reported_transactions": 1301},
+    {"country_or_territory": "India", "reported_transactions": 918},
+    {"country_or_territory": "Costa Rica", "reported_transactions": 831},
+    {"country_or_territory": "United Kingdom", "reported_transactions": 767},
+    {"country_or_territory": "United Arab Emirates", "reported_transactions": 550},
+)
+
+# UNODC/INTERPOL reporting identifies criminal scam-centre activity in these
+# places. They are operational-hub references, not a league table of citizens.
+SCAM_CENTRE_HUBS = (
+    {
+        "location": "Cambodia",
+        "assessment": "Documented scam-centre operations",
+        "detail": "UNODC has documented large-scale scam-centre activity, including casino- and special-economic-zone-linked operations.",
+        "source": "UNODC — The Nexus Between Cybercrime and Corruption (2025)",
+        "url": "https://track.unodc.org/uploads/documents/AC-hubs-and-platforms/south-east-asia/2025.10.21_The_Nexus_Between_Cybercrime_and_Corruption.pdf",
+    },
+    {
+        "location": "Myanmar",
+        "assessment": "Documented scam-centre operations",
+        "detail": "UNODC and INTERPOL describe scam compounds, including border and special-zone locations; some people working there are trafficked and forced to scam.",
+        "source": "UNODC / INTERPOL — 2025–2026 reporting",
+        "url": "https://www.interpol.int/News-and-Events/News/2025/INTERPOL-releases-new-information-on-globalization-of-scam-centres",
+    },
+    {
+        "location": "Lao PDR",
+        "assessment": "Documented scam-centre operations",
+        "detail": "UNODC documents scam-centre activity, including the Golden Triangle Special Economic Zone and other locations.",
+        "source": "UNODC — The Nexus Between Cybercrime and Corruption (2025)",
+        "url": "https://track.unodc.org/uploads/documents/AC-hubs-and-platforms/south-east-asia/2025.10.21_The_Nexus_Between_Cybercrime_and_Corruption.pdf",
+    },
+    {
+        "location": "Philippines",
+        "assessment": "Documented scam-centre operations and law-enforcement raids",
+        "detail": "INTERPOL has reported industrial-scale scam-centre operations and law-enforcement action in the Philippines.",
+        "source": "INTERPOL — Globalization of scam centres (2025)",
+        "url": "https://www.interpol.int/News-and-Events/News/2025/INTERPOL-releases-new-information-on-globalization-of-scam-centres",
+    },
+    {
+        "location": "Other regions",
+        "assessment": "Emerging / identified operations",
+        "detail": "INTERPOL reports scam-centre activity or emerging hubs in parts of the Middle East, West Africa, Central America and Europe, including Jordan. This is a global and changing threat.",
+        "source": "INTERPOL — Global Financial Fraud Threat Assessment (2026)",
+        "url": "https://www.interpol.int/News-and-Events/News/2026/INTERPOL-report-warns-of-increasingly-sophisticated-global-financial-fraud-threat",
+    },
+)
+
+AI_SCAM_ALERTS = (
+    {
+        "title": "AI voice-clone emergency calls",
+        "example": "A familiar voice says a relative has been arrested, injured or needs emergency money.",
+        "warning": "A short public audio clip may be enough to imitate someone's voice. A familiar voice is not proof of identity.",
+        "action": "Hang up and call the person back using a saved number. Check with another family member and use a private family code phrase.",
+        "source": "INTERPOL — AI deepfake awareness campaign (19 October 2026)",
+        "url": "https://www.interpol.int/News-and-Events/News/2026/INTERPOL-launches-public-awareness-campaign-highlighting-risk-of-AI-deepfake-scams",
+    },
+    {
+        "title": "Deepfake video calls and executive impersonation",
+        "example": "A video call appears to show a manager, bank employee, police officer or family member asking for a transfer or confidential details.",
+        "warning": "Faces, voices and live-looking video can be manipulated. Do not treat a video call as authentication.",
+        "action": "Stop the call. Verify through a separate, known phone number and an established approval process before sending money or data.",
+        "source": "INTERPOL — Global Financial Fraud Threat Assessment (2026)",
+        "url": "https://www.interpol.int/News-and-Events/News/2026/INTERPOL-report-warns-of-increasingly-sophisticated-global-financial-fraud-threat",
+    },
+    {
+        "title": "AI-written phishing and perfect-looking messages",
+        "example": "A polished email or SMS uses your name, employer, recent purchase or bank to make a convincing request.",
+        "warning": "Correct grammar, logos and personal details can be generated or copied. Poor spelling is no longer a reliable test.",
+        "action": "Do not use the message's link or number. Open the official app or website yourself and check the request there.",
+        "source": "FBI — AI-enhanced phishing and social-engineering warning",
+        "url": "https://www.fbi.gov/contact-us/field-offices/sanfrancisco/news/fbi-warns-of-increasing-threat-of-cyber-criminals-utilizing-artificial-intelligence",
+    },
+    {
+        "title": "Fake celebrity and AI investment endorsements",
+        "example": "A realistic video of a famous person, business leader or financial expert promotes a guaranteed-return scheme.",
+        "warning": "A public figure's face or voice in an advert does not prove that they approved the investment.",
+        "action": "Do not invest from an advert, chat group or video link. Check the company and relevant financial regulator independently; reject guaranteed-profit promises.",
+        "source": "INTERPOL — Global Financial Fraud Threat Assessment (2026)",
+        "url": "https://www.interpol.int/News-and-Events/News/2026/INTERPOL-report-warns-of-increasingly-sophisticated-global-financial-fraud-threat",
+    },
+    {
+        "title": "AI-generated romance profiles and sextortion",
+        "example": "A convincing profile or video relationship quickly turns into a request for money, intimate images or secrecy.",
+        "warning": "AI-generated profile photos, voice and video can support fake relationships and blackmail.",
+        "action": "Do not send money or intimate content. Preserve messages, block/report the account and seek help from trusted people or authorities.",
+        "source": "INTERPOL — AI deepfake awareness campaign (19 October 2026)",
+        "url": "https://www.interpol.int/News-and-Events/News/2026/INTERPOL-launches-public-awareness-campaign-highlighting-risk-of-AI-deepfake-scams",
+    },
+    {
+        "title": "AI-generated job and recruitment scams",
+        "example": "A polished recruiter profile, interview video or job offer asks for a registration fee, identity documents or a wallet recharge.",
+        "warning": "AI can create realistic recruiter messages and fake job material. A professional-looking interview is not proof the employer is genuine.",
+        "action": "Find the employer's official careers page independently. Never pay to get a job or unlock wages; verify the recruiter through the company switchboard.",
+        "source": "INTERPOL — Globalization of scam centres (30 June 2025)",
+        "url": "https://www.interpol.int/News-and-Events/News/2025/INTERPOL-releases-new-information-on-globalization-of-scam-centres",
+    },
+    {
+        "title": "AI-generated fake customer support and verification",
+        "example": "A chatbot, voice bot or caller imitates a bank, government service, courier or technical-support agent.",
+        "warning": "A fluent voice or fast, personalised response does not establish that the contact is genuine.",
+        "action": "End the contact and call the organisation using the number printed on your card or shown in its official app or website.",
+        "source": "FBI — AI-enabled phishing and impersonation guidance",
+        "url": "https://www.fbi.gov/contact-us/field-offices/sanfrancisco/news/fbi-warns-of-increasing-threat-of-cyber-criminals-utilizing-artificial-intelligence",
+    },
+)
+
+SAFETY_ALERTS = (
+    "DO NOT share an OTP, UPI PIN, card PIN, CVV or banking password with anyone.",
+    "DO NOT scan a QR code or approve a UPI collect request to receive money. A UPI PIN authorises a payment.",
+    "DO NOT call or tap a phone number supplied in an unexpected message. Find the official number independently.",
+    "DO NOT click unexpected links. Open your bank, courier or government service app yourself.",
+    "DO NOT install an APK or remote-access app because a caller tells you to.",
+    "DO NOT pay an advance fee to get a job, release a loan, receive a prize or unlock a refund.",
+    "DO NOT trust a familiar voice, face or video call for an urgent money request. Call back on a saved number.",
+)
+
+def country_complaint_statistics():
+    """Return FBI IC3 international complainant counts, explicitly not offender locations."""
+    return [dict(item) for item in IC3_FOREIGN_COMPLAINANTS_2025]
+
+
+def scam_centre_hubs():
+    """Return named operational locations with source context, not country rankings."""
+    return [dict(item) for item in SCAM_CENTRE_HUBS]
+
+
+def ai_scam_alerts():
+    return [dict(item) for item in AI_SCAM_ALERTS]
+
+
+def safety_alerts():
+    return list(SAFETY_ALERTS)
+
 
 USER_AGENT = "GlobalThreatRadar/1.0 (+https://global-threat-radar-cui8.onrender.com)"
 MAX_FEED_BYTES = 1_500_000
