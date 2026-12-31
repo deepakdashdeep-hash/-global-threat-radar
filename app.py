@@ -23,6 +23,7 @@ from historical_intel import get_historical_ip_references
 from relationship_graph import build_ip_relationship_graph, RANSOM_ISAC_URL
 from malware_tools import analyse_uploaded_file, lookup_malware_family, malwarebazaar_hash_lookup
 from security_utils import html_text
+from scam_news import fetch_scam_news, fraud_statistics
 from auth_utils import (
     google_auth_configured, verified_google_identity,
     access_control_configured, access_role_for_email, approved_email_list,
@@ -50,6 +51,63 @@ if _logo_path.exists():
     GTR_LOGO_SVG = _logo_path.read_text(encoding="utf-8")
 if _flag_path.exists():
     INDIA_FLAG_SVG = _flag_path.read_text(encoding="utf-8")
+
+
+@st.cache_data(ttl=900, show_spinner=False)
+def get_scam_news_snapshot():
+    """Cache official scam/fraud headlines for 15 minutes."""
+    return fetch_scam_news()
+
+
+def scam_news_ticker_html(snapshot, max_items=8):
+    """Build a safe, accessible, horizontally scrolling official-news strip."""
+    articles = (snapshot or {}).get("articles", [])[:max_items]
+    if not articles:
+        ticker_text = "Official scam-news feeds are temporarily unavailable. Open Scam Watch to retry."
+        group = (
+            '<span class="gtr-ticker-item"><span class="gtr-ticker-tag">SCAM WATCH</span>'
+            + ticker_text + "</span>"
+        )
+    else:
+        parts = []
+        for article in articles:
+            title = html_text(article.get("title", "Scam and fraud update"))
+            url = html_text(article.get("url", ""))
+            source = html_text(article.get("source", "Official source"))
+            region = html_text(article.get("region", ""))
+            date_label = html_text(article.get("date_label", ""))
+            topic = html_text(article.get("topic", "SCAM ALERT"))
+            parts.append(
+                '<span class="gtr-ticker-item"><span class="gtr-ticker-tag">'
+                + topic + "</span><a href=\\"" + url
+                + '\\" target="_blank" rel="noopener noreferrer" title="Read official source">'
+                + title + "</a><span class=\\"gtr-ticker-meta\\">"
+                + source + " · " + region + " · " + date_label
+                + "</span></span>"
+            )
+        group = "".join(parts)
+    return (
+        '<style>'
+        '.gtr-ticker-shell{overflow:hidden;width:100%;border:1px solid #294e67;'
+        'border-radius:13px;background:linear-gradient(100deg,#10283f,#173a55);'
+        'box-shadow:0 7px 18px rgba(5,18,32,.13);}'
+        '.gtr-ticker-track{display:flex;width:max-content;animation:gtrTickerMove 78s linear infinite;}'
+        '.gtr-ticker-group{display:flex;align-items:center;gap:28px;padding:12px 18px;white-space:nowrap;}'
+        '.gtr-ticker-item{display:inline-flex;align-items:center;gap:10px;color:#f3f8fc;font-size:13px;}'
+        '.gtr-ticker-tag{font-size:9px;letter-spacing:1px;font-weight:900;text-transform:uppercase;'
+        'color:#10243a;background:#f4bd73;border-radius:20px;padding:5px 8px;}'
+        '.gtr-ticker-item a{color:#f4f9ff!important;font-weight:750;text-decoration:none!important;}'
+        '.gtr-ticker-item a:hover{text-decoration:underline!important;color:#8fe9f1!important;}'
+        '.gtr-ticker-meta{color:#a9c1d3;font-size:11px;}'
+        '.gtr-ticker-shell:hover .gtr-ticker-track{animation-play-state:paused;}'
+        '@keyframes gtrTickerMove{0%{transform:translateX(0)}100%{transform:translateX(-50%)}}'
+        '@media(prefers-reduced-motion:reduce){.gtr-ticker-shell{overflow-x:auto}.gtr-ticker-track{animation:none}}'
+        '</style>'
+        '<div class="gtr-ticker-shell" aria-label="Scrolling official scam and fraud headlines">'
+        '<div class="gtr-ticker-track"><div class="gtr-ticker-group">'
+        + group + '</div><div class="gtr-ticker-group" aria-hidden="true">'
+        + group + "</div></div></div>"
+    )
 
 
 def show_brand_lockup(size=76, compact=False):
@@ -3264,7 +3322,7 @@ with st.sidebar:
         "Home", "Check a link", "Check a message", "Check a file",
         "Report fraud & get help", "My checks", "Investigation history",
         "Plans & billing", "More tools", "Investigate IOC", "Session watchlist",
-        "Intelligence sources", "Privacy & safe use", "About GTR",
+        "Intelligence sources", "Scam News & Global Fraud", "Privacy & safe use", "About GTR",
         "Owner Control Centre",
     }
     if page not in valid_pages or (page == "Owner Control Centre" and access_role != "owner"):
@@ -3342,12 +3400,32 @@ if page == "Home":
         unsafe_allow_html=True,
     )
 
+    # The scrolling strip is fed only by official-source RSS/Atom items.
+    news_snapshot = get_scam_news_snapshot()
+    ticker_left, ticker_action = st.columns([5, 1], gap="small", vertical_alignment="center")
+    with ticker_left:
+        st.markdown(
+            '<div style="font-size:11px;font-weight:900;letter-spacing:1.8px;color:#E9A24E;margin:6px 0 8px;">'
+            '● LIVE SCAM WATCH · OFFICIAL ALERTS</div>',
+            unsafe_allow_html=True,
+        )
+        st.markdown(scam_news_ticker_html(news_snapshot), unsafe_allow_html=True)
+    with ticker_action:
+        st.button(
+            "View scam news →",
+            on_click=navigate_to,
+            args=("Scam News & Global Fraud",),
+            use_container_width=True,
+            key="home_scam_news_button",
+        )
+
     primary_tiles = [
         ("link", "link", "Check a Link", "Find out whether a website has known warning signs or phishing reports.", "Check Link →", "Check a link"),
         ("message", "message", "Check a Message", "Review SMS, WhatsApp and email for common scam warning signs.", "Check Message →", "Check a message"),
         ("file", "file", "Check a File", "Compare files with known threat records without running the file.", "Check File →", "Check a file"),
+        ("help", "news", "Scam News & Global Fraud", "Follow official fraud warnings and see the latest published reporting figures.", "Open Scam Watch →", "Scam News & Global Fraud"),
     ]
-    primary_cols = st.columns(3, gap="medium")
+    primary_cols = st.columns(4, gap="medium")
     for col, (art_key, css_class, title, description, button_label, target_page) in zip(primary_cols, primary_tiles):
         with col:
             with st.container():
@@ -3399,6 +3477,98 @@ if page == "Home":
         unsafe_allow_html=True,
     )
     st.caption("GTR is an independent Indian online-safety project. It checks available information for warning signs; no result can guarantee that a link, message or file is safe.")
+
+
+elif page == "Scam News & Global Fraud":
+    st.markdown('<div class="hero-kicker">GTR / SCAM WATCH</div><div class="hero-title">Scam News & Global Fraud Tracker</div>', unsafe_allow_html=True)
+    st.write(
+        "Important fraud warnings from official organisations, alongside the latest published figures. "
+        "Use the source links to read the original notice or report."
+    )
+
+    refresh_col, refreshed_col = st.columns([1.2, 4], vertical_alignment="center")
+    with refresh_col:
+        if st.button("↻ Refresh headlines", type="primary", use_container_width=True, key="refresh_scam_news"):
+            get_scam_news_snapshot.clear()
+            st.rerun()
+    with refreshed_col:
+        st.caption("Headlines are cached for 15 minutes. Refresh to request the public feeds again.")
+
+    st.markdown("### Global fraud snapshot")
+    stats = fraud_statistics()
+    stat_cols = st.columns(4, gap="small")
+    for col, stat in zip(stat_cols, stats):
+        with col:
+            with st.container(border=True):
+                st.caption(stat["region"])
+                st.metric(stat["label"], stat["value"])
+                st.caption(stat["period"])
+                st.write(stat["detail"])
+                st.link_button("Read original source ↗", stat["url"], use_container_width=True)
+                with st.expander("What this figure counts"):
+                    st.write(stat["method"])
+                    st.caption(stat["source"])
+
+    st.warning(
+        "There is no single verified live counter for every fraud incident worldwide. "
+        "These figures cover different countries, reporting systems and definitions. "
+        "They must not be added together or presented as one global case total. "
+        "Fraud is also under-reported in many countries."
+    )
+
+    st.divider()
+    st.markdown("### Latest scam and fraud news")
+    st.caption("Official-source headlines are filtered for scam, fraud, phishing, impersonation and related public warnings.")
+
+    news_snapshot = get_scam_news_snapshot()
+    articles = news_snapshot.get("articles", [])
+    if news_snapshot.get("all_sources_unavailable"):
+        st.error("The official news feeds could not be reached just now. The published statistics above remain available; try refreshing the headlines.")
+    elif not articles:
+        st.info("No matching scam or fraud headlines were returned by the official feeds at this refresh. This does not mean there are no active scams.")
+    else:
+        st.caption(f"{len(articles)} relevant headlines retrieved · Last feed refresh: {news_snapshot.get('fetched_at', '')[:19].replace('T', ' ')} UTC")
+        with st.container(height=700, border=True):
+            for index, article in enumerate(articles):
+                with st.container(border=True):
+                    headline_col, topic_col = st.columns([4, 1], vertical_alignment="center")
+                    with headline_col:
+                        st.markdown("**" + html_text(article["title"]) + "**")
+                        st.caption(
+                            html_text(article["source"]) + " · "
+                            + html_text(article["region"]) + " · "
+                            + html_text(article["date_label"])
+                        )
+                    with topic_col:
+                        st.markdown(
+                            '<div style="text-align:right;font-size:10px;font-weight:850;letter-spacing:.7px;'
+                            'color:#F0B56C;">' + html_text(article["topic"]) + "</div>",
+                            unsafe_allow_html=True,
+                        )
+                    if article.get("summary"):
+                        st.write(article["summary"])
+                    st.link_button("Read official update ↗", article["url"], use_container_width=False)
+                if index < len(articles) - 1:
+                    st.markdown("<div style='height:4px'></div>", unsafe_allow_html=True)
+
+    st.divider()
+    st.markdown("### Official feeds")
+    source_cols = st.columns(2, gap="small")
+    for index, source in enumerate(news_snapshot.get("sources", [])):
+        with source_cols[index % 2]:
+            status = source.get("status", "Unknown")
+            if status == "Available":
+                st.success(source["name"] + " · " + str(source["count"]) + " matching items")
+            elif status == "No matching scam headlines":
+                st.info(source["name"] + " · no matching items in this feed refresh")
+            else:
+                st.warning(source["name"] + " · temporarily unavailable")
+            st.caption(source["region"] + " · " + source["url"])
+
+    st.info(
+        "For immediate financial cyber fraud in India: contact your bank or payment provider straight away "
+        "and call 1930. You can also report at cybercrime.gov.in."
+    )
 
 
 elif page == "Check a link":
