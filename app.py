@@ -3534,7 +3534,13 @@ def show_investigation_result(simple_view=False, include_dark_web=True):
     result, score = st.session_state.last
 
     if include_dark_web:
-        render_dark_web_alert(assess_dark_web_record(result))
+        dark_web_context = (
+            "For file checks, GTR assesses the filename and returned public provider metadata only. "
+            "The file contents are not searched on dark-web services."
+            if result.get("type") in ("file", "hash") else
+            "This assessment uses the submitted indicator and returned provider fields only. It is not a live dark-web search."
+        )
+        render_dark_web_alert(assess_dark_web_record(result), dark_web_context)
 
     if simple_view:
         st.markdown("### Your result")
@@ -5454,8 +5460,8 @@ elif page == "Investigation history":
     for original in st.session_state.history:
         item = dict(original)
         item_type = str(item.get("type") or "").lower()
-        if item.get("dark_web_keys"):
-            dark_status = str(item.get("dark_web_status") or "POTENTIAL DARK-WEB INDICATORS")
+        if "dark_web_status" in item:
+            dark_status = str(item.get("dark_web_status") or "Not assessed")
             dark_keys = str(item.get("dark_web_keys") or "")
         elif item_type in ("url", "domain", "file", "hash", "message"):
             dark = assess_dark_web_indicators(str(item.get("indicator") or ""))
@@ -5467,12 +5473,12 @@ elif page == "Investigation history":
         item["dark_web_status"] = dark_status
         item["dark_web_keys"] = dark_keys
         history_rows.append(item)
-        if dark_keys:
+        if dark_keys or dark_status == "DARK-WEB TERM MENTIONED — NO STRONG INDICATOR":
             dark_web_rows.append(item)
 
     if dark_web_rows:
         st.markdown(
-            '<div class="gtr-history-card"><strong>🚨 Dark Web Signals recorded in this session</strong>'
+            '<div class="gtr-history-card"><strong>🚨 Dark Web indicators and mentions recorded in this session</strong>'
             '<span>' + str(len(dark_web_rows)) + ' record(s) contain one or more possible indicators. Review the keys below; these are text/indicator clues, not proof of a dark-web listing.</span></div>',
             unsafe_allow_html=True,
         )
@@ -5489,7 +5495,7 @@ elif page == "Investigation history":
         st.dataframe(dark_df, use_container_width=True, hide_index=True)
     else:
         st.markdown(
-            '<div class="gtr-history-card"><strong>🔎 No dark-web signal keys recorded in this session</strong>'
+            '<div class="gtr-history-card"><strong>🔎 No dark-web signal keys or mentions recorded in this session</strong>'
             '<span>GTR checks for observable clues such as .onion addresses, stolen credentials offered for sale, database dumps, ransomware leak-site claims, access-broker adverts and infostealer logs. No live dark-web feed is connected.</span></div>',
             unsafe_allow_html=True,
         )
