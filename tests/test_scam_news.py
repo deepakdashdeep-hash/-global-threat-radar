@@ -9,6 +9,10 @@ from scam_news import (
     _is_allowed_url,
     fetch_scam_news,
     fraud_statistics,
+    country_complaint_statistics,
+    scam_centre_hubs,
+    ai_scam_alerts,
+    safety_alerts,
     parse_feed,
 )
 
@@ -102,6 +106,31 @@ class ScamNewsTests(unittest.TestCase):
         self.assertIn("not a count", stats[0]["method"])
         self.assertTrue(all(item["url"].startswith("https://") for item in stats))
         self.assertTrue(all(item.get("period") and item.get("source") for item in stats))
+
+    def test_country_complaints_are_labelled_as_complainants_not_offenders(self):
+        rows = country_complaint_statistics()
+        self.assertEqual(rows[0], {"country": "Canada", "complaints": 7479})
+        self.assertEqual(rows[1], {"country": "India", "complaints": 5879})
+        self.assertEqual(len(rows), 10)
+
+    def test_scam_centre_hubs_have_sources_and_are_not_a_people_ranking(self):
+        rows = scam_centre_hubs()
+        self.assertIn("Cambodia", [x["location"] for x in rows])
+        self.assertIn("Myanmar", [x["location"] for x in rows])
+        self.assertIn("Other regions", [x["location"] for x in rows])
+        self.assertTrue(all(x["url"].startswith("https://") for x in rows))
+
+    def test_ai_scams_have_specific_prevention_advice(self):
+        alerts = ai_scam_alerts()
+        self.assertGreaterEqual(len(alerts), 6)
+        self.assertTrue(any("voice-clone" in x["title"].lower() for x in alerts))
+        self.assertTrue(all(x.get("action") and x.get("source") for x in alerts))
+
+    def test_safety_alerts_include_phone_number_upi_and_otp_guidance(self):
+        alerts = " ".join(safety_alerts()).lower()
+        self.assertIn("phone number", alerts)
+        self.assertIn("upi", alerts)
+        self.assertIn("otp", alerts)
 
 
 if __name__ == "__main__":
