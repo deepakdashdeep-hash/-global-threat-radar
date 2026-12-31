@@ -2326,6 +2326,30 @@ div[data-testid="stVerticalBlockBorderWrapper"]:has(.gtr-login-panel) button[kin
   .gtr-cover-title {font-size:25px!important;}
   .gtr-login-title {font-size:23px!important;}
 }
+
+/* Privacy disclosure uses a dedicated button instead of Streamlit's narrow expander summary. */
+div[data-testid="stVerticalBlockBorderWrapper"]:has(.gtr-login-panel) [data-testid="stButton"] button[kind="secondary"] {
+  display:flex!important;align-items:center!important;justify-content:center!important;
+  width:100%!important;min-height:50px!important;height:auto!important;
+  padding:12px 14px!important;white-space:normal!important;
+  overflow-wrap:anywhere!important;text-align:center!important;
+  border:1px solid #C8D9E6!important;border-radius:12px!important;
+  background:linear-gradient(100deg,#EFF5FA,#FFFFFF)!important;
+  color:#234F72!important;font-size:13px!important;font-weight:850!important;
+  line-height:1.35!important;box-shadow:0 3px 9px rgba(32,68,94,.07)!important;
+}
+div[data-testid="stVerticalBlockBorderWrapper"]:has(.gtr-login-panel) [data-testid="stButton"] button[kind="secondary"]:hover {
+  border-color:#8EADC2!important;background:#E8F1F8!important;
+}
+div[data-testid="stVerticalBlockBorderWrapper"]:has(.gtr-login-panel) [data-testid="stVerticalBlockBorderWrapper"] {
+  margin:8px 0 10px!important;padding:12px 13px!important;
+  border:1px solid #D6E2EA!important;border-radius:12px!important;
+  background:#F8FBFD!important;box-shadow:none!important;
+}
+div[data-testid="stVerticalBlockBorderWrapper"]:has(.gtr-login-panel) [data-testid="stCheckbox"] label,
+div[data-testid="stVerticalBlockBorderWrapper"]:has(.gtr-login-panel) [data-testid="stCheckbox"] label p {
+  white-space:normal!important;overflow-wrap:anywhere!important;
+}
 </style>
 """, unsafe_allow_html=True)
 
@@ -2461,17 +2485,39 @@ def render_gtr_cover(authenticated=False):
                 '<div class="gtr-login-section-label">BEFORE YOU CONTINUE</div>',
                 unsafe_allow_html=True,
             )
-            with st.expander("Privacy & safe-use details", expanded=False):
-                st.markdown(
-                    "- **Google sign-in:** GTR receives your Google account name, verified email and account identifier. "
-                    "Your email, India date and daily-allowance status are stored to operate the service.\n"
-                    "- **Links and IP addresses:** these may be sent to the security-information providers needed for a check.\n"
-                    "- **Pasted messages:** checked by GTR's warning-sign tool and not forwarded to threat-intelligence providers.\n"
-                    "- **Files:** temporarily processed by the app server to calculate hashes. File contents are not sent to hash-check providers or executed.\n"
-                    "- **Optional website behaviour scans:** send the link separately to urlscan.io. An unlisted report can be viewed by anyone who has its report link.\n"
-                    "- **Session information:** check history and watchlists are held for the current session. Providers and hosting services have their own privacy and retention practices.\n\n"
-                    "Never enter passwords, OTPs, UPI PINs, bank details, private reset links or confidential files."
-                )
+            if "gtr_cover_privacy_open" not in st.session_state:
+                st.session_state.gtr_cover_privacy_open = False
+
+            privacy_open = bool(st.session_state.gtr_cover_privacy_open)
+            privacy_label = (
+                "Hide privacy & safe-use details  −"
+                if privacy_open else
+                "Read privacy & safe-use details  +"
+            )
+            if st.button(
+                privacy_label,
+                type="secondary",
+                use_container_width=True,
+                key="gtr_cover_privacy_toggle",
+            ):
+                st.session_state.gtr_cover_privacy_open = not privacy_open
+                st.rerun()
+
+            if st.session_state.gtr_cover_privacy_open:
+                with st.container(border=True):
+                    st.markdown("**How GTR uses information**")
+                    st.markdown(
+                        "- **Google sign-in:** GTR receives your Google account name, verified email and account identifier. "
+                        "Your email, India date and daily-allowance status are stored to operate the service.\n"
+                        "- **Links and IP addresses:** these may be sent to the security-information providers needed for a check.\n"
+                        "- **Pasted messages:** checked by GTR's warning-sign tool and not forwarded to threat-intelligence providers.\n"
+                        "- **Files:** temporarily processed by the app server to calculate hashes. File contents are not sent to hash-check providers or executed.\n"
+                        "- **Optional website behaviour scans:** send the link separately to urlscan.io. An unlisted report can be viewed by anyone who has its report link.\n"
+                        "- **Session information:** check history and watchlists are held for the current session. Providers and hosting services have their own privacy and retention practices."
+                    )
+                    st.warning(
+                        "Never enter passwords, OTPs, UPI PINs, bank details, private reset links or confidential files."
+                    )
 
             if authenticated:
                 accepted = st.checkbox(
