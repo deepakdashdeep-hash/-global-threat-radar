@@ -399,13 +399,13 @@ AI_SCAM_ALERTS = (
 )
 
 SAFETY_ALERTS = (
-    "DO NOT share an OTP, UPI PIN, card PIN, CVV or banking password with anyone.",
-    "DO NOT scan a QR code or approve a UPI collect request to receive money. A UPI PIN authorises a payment.",
-    "DO NOT call or tap a phone number supplied in an unexpected message. Find the official number independently.",
-    "DO NOT click unexpected links. Open your bank, courier or government service app yourself.",
-    "DO NOT install an APK or remote-access app because a caller tells you to.",
-    "DO NOT pay an advance fee to get a job, release a loan, receive a prize or unlock a refund.",
-    "DO NOT trust a familiar voice, face or video call for an urgent money request. Call back on a saved number.",
+    "Keep OTPs, UPI PINs, card PINs, CVV and banking passwords private. A genuine support person does not need them.",
+    "To receive money, you do not need to scan a QR code or enter your UPI PIN. Check the payment in your own app.",
+    "For an unexpected call or message, use the organisation's official app or a phone number you already know.",
+    "Open bank, courier and government-service websites yourself rather than relying on links in unexpected messages.",
+    "Install apps from trusted app stores and check the publisher before granting permissions.",
+    "A genuine job or refund should not require an advance payment to unlock money. Take a moment to verify.",
+    "When a familiar voice or video asks for urgent money, call the person back using a saved contact.",
 )
 
 def country_complaint_statistics():
