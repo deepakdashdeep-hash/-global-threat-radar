@@ -83,7 +83,7 @@ def scam_news_ticker_html(snapshot, max_items=8):
             topic = html_text(article.get("topic", "SCAM ALERT"))
             parts.append(
                 '<span class="gtr-ticker-item"><span class="gtr-ticker-tag">'
-                + topic + '</span><a href="' + url
+                + topic + '</span><a class="gtr-ticker-headline" href="' + url
                 + '" target="_blank" rel="noopener noreferrer" title="Read official source">'
                 + title + '</a><span class="gtr-ticker-meta">'
                 + source + " · " + region + " · " + date_label
@@ -92,18 +92,31 @@ def scam_news_ticker_html(snapshot, max_items=8):
         group = "".join(parts)
     return (
         '<style>'
-        '.gtr-ticker-shell{overflow:hidden;width:100%;border:1px solid #294e67;'
-        'border-radius:13px;background:linear-gradient(100deg,#10283f,#173a55);'
-        'box-shadow:0 7px 18px rgba(5,18,32,.13);}'
-        '.gtr-ticker-track{display:flex;width:max-content;animation:gtrTickerMove 78s linear infinite;}'
-        '.gtr-ticker-group{display:flex;align-items:center;gap:28px;padding:12px 18px;white-space:nowrap;}'
-        '.gtr-ticker-item{display:inline-flex;align-items:center;gap:10px;color:#f3f8fc;font-size:13px;}'
-        '.gtr-ticker-tag{font-size:9px;letter-spacing:1px;font-weight:900;text-transform:uppercase;'
-        'color:#10243a;background:#f4bd73;border-radius:20px;padding:5px 8px;}'
-        '.gtr-ticker-item a{color:#f4f9ff!important;font-weight:750;text-decoration:none!important;}'
-        '.gtr-ticker-item a:hover{text-decoration:underline!important;color:#8fe9f1!important;}'
-        '.gtr-ticker-meta{color:#a9c1d3;font-size:11px;}'
-        '.gtr-ticker-shell:hover .gtr-ticker-track{animation-play-state:paused;}'
+        '.gtr-ticker-shell{overflow:hidden;width:100%;min-height:76px;border:1px solid #234966;'
+        'border-top:4px solid #F08A28;border-radius:14px;'
+        'background:linear-gradient(100deg,#071D33 0%,#123B5B 55%,#0B2B46 100%);'
+        'box-shadow:0 10px 24px rgba(5,18,32,.22);}'
+        '.gtr-ticker-track{display:flex;width:max-content;animation:gtrTickerMove 64s linear infinite;will-change:transform;}'
+        '.gtr-ticker-group{display:flex;align-items:center;gap:38px;padding:17px 22px;white-space:nowrap;}'
+        '.gtr-ticker-item{display:inline-flex;align-items:center;gap:14px;color:#FFFFFF;font-size:19px;font-weight:700;}'
+        '.gtr-ticker-tag{font-size:12px;letter-spacing:1.1px;font-weight:950;text-transform:uppercase;'
+        'color:#172B3D;background:#FFC36E;border:1px solid #FFE0AF;border-radius:24px;padding:7px 12px;}'
+        '.gtr-ticker-shell .gtr-ticker-item a.gtr-ticker-headline{'
+        'color:#FFFFFF!important;font-size:21px!important;font-weight:900!important;'
+        'line-height:1.3!important;letter-spacing:.1px;text-decoration:none!important;'
+        'text-shadow:0 1px 2px rgba(0,0,0,.28);}'
+        '.gtr-ticker-shell .gtr-ticker-item a.gtr-ticker-headline:hover{'
+        'color:#FFD18C!important;text-decoration:underline!important;}'
+        '.gtr-ticker-meta{color:#D3E3EF!important;font-size:14px!important;font-weight:650!important;}'
+        '.gtr-ticker-shell:hover .gtr-ticker-track,.gtr-ticker-shell:focus-within .gtr-ticker-track{animation-play-state:paused;}'
+        '@media(max-width:768px){'
+        '.gtr-ticker-shell{min-height:66px;}'
+        '.gtr-ticker-group{gap:24px;padding:14px 16px;}'
+        '.gtr-ticker-item{font-size:16px;gap:10px;}'
+        '.gtr-ticker-shell .gtr-ticker-item a.gtr-ticker-headline{font-size:18px!important;}'
+        '.gtr-ticker-tag{font-size:10px;padding:6px 9px;}'
+        '.gtr-ticker-meta{font-size:12px!important;}'
+        '}'
         '@keyframes gtrTickerMove{0%{transform:translateX(0)}100%{transform:translateX(-50%)}}'
         '@media(prefers-reduced-motion:reduce){.gtr-ticker-shell{overflow-x:auto}.gtr-ticker-track{animation:none}}'
         '</style>'
@@ -3336,7 +3349,7 @@ def render_home_scam_news_ticker():
     ticker_left, ticker_action = st.columns([5, 1], gap="small", vertical_alignment="center")
     with ticker_left:
         st.markdown(
-            '<div style="font-size:11px;font-weight:900;letter-spacing:1.8px;color:#E9A24E;margin:6px 0 8px;">'
+            '<div style="font-size:13px;font-weight:950;letter-spacing:2px;color:#C76A13;margin:9px 0 10px;">'
             '● LATEST SAFETY UPDATES · OFFICIAL SOURCES</div>',
             unsafe_allow_html=True,
         )
