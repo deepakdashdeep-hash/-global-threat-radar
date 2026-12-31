@@ -49,6 +49,8 @@ SCAM_KEYWORDS = (
     "scam centre", "scam center", "fake job", "fake loan", "digital arrest",
     "cryptocurrency fraud", "crypto scam", "business email compromise",
     "payment fraud", "malicious link", "social engineering",
+    "deepfake", "voice clone", "voice cloning", "artificial intelligence",
+    "ai-generated", "synthetic media",
 )
 
 TOPIC_RULES = (
