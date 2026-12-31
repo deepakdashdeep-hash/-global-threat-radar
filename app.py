@@ -25,6 +25,7 @@ from malware_tools import analyse_uploaded_file, lookup_malware_family, malwareb
 from security_utils import html_text
 from scam_news import (
     fetch_scam_news, fraud_statistics, country_complaint_statistics,
+    wire_destination_statistics, fraud_resilience_rankings,
     scam_centre_hubs, ai_scam_alerts, safety_alerts,
 )
 from auth_utils import (
@@ -3400,6 +3401,51 @@ def render_latest_scam_news_feed():
                     st.markdown("<div style='height:4px'></div>", unsafe_allow_html=True)
 
 
+def render_country_news_feed():
+    """Show official fraud/scam headlines filtered by the country they concern."""
+    snapshot = get_scam_news_snapshot()
+    articles = snapshot.get("articles", [])
+    country_articles = []
+    for article in articles:
+        region = str(article.get("region", "")).strip()
+        if not region or region.lower().startswith("global"):
+            continue
+        country = region.split("/", 1)[0].strip()
+        if country:
+            item = dict(article)
+            item["country_label"] = country
+            country_articles.append(item)
+
+    countries = sorted({item["country_label"] for item in country_articles})
+    if not country_articles:
+        st.info("Country-specific official headlines are not available in this refresh. Please try again later.")
+        return
+
+    selected_country = st.selectbox(
+        "Choose a country",
+        ["All countries"] + countries,
+        key="gtr_country_news_filter",
+    )
+    visible = (
+        country_articles if selected_country == "All countries"
+        else [item for item in country_articles if item["country_label"] == selected_country]
+    )
+    st.caption(f"{len(visible)} country-specific official updates available in this view.")
+    for start in range(0, min(len(visible), 12), 2):
+        cols = st.columns(2, gap="medium")
+        for col, item in zip(cols, visible[start:start + 2]):
+            with col:
+                with st.container(border=True):
+                    st.markdown("**" + html_text(item["title"]) + "**")
+                    st.caption(
+                        html_text(item["country_label"]) + " · "
+                        + html_text(item.get("source", "")) + " · "
+                        + html_text(item.get("date_label", ""))
+                    )
+                    st.write(item.get("summary") or "Open the official source for details.")
+                    st.link_button("Read official country update ↗", item["url"], use_container_width=True)
+
+
 # Consumer-first navigation: everyday tasks first; specialist tools are grouped separately.
 with st.sidebar:
     show_brand_lockup(size=48, compact=True)
@@ -3604,18 +3650,19 @@ elif page == "Scam News & Global Fraud":
 
     st.markdown("### Global fraud snapshot")
     stats = fraud_statistics()
-    stat_cols = st.columns(4, gap="small")
-    for col, stat in zip(stat_cols, stats):
-        with col:
-            with st.container(border=True):
-                st.caption(stat["region"])
-                st.metric(stat["label"], stat["value"])
-                st.caption(stat["period"])
-                st.write(stat["detail"])
-                st.link_button("Read original source ↗", stat["url"], use_container_width=True)
-                with st.expander("What this figure counts"):
-                    st.write(stat["method"])
-                    st.caption(stat["source"])
+    for start in range(0, len(stats), 3):
+        stat_cols = st.columns(min(3, len(stats) - start), gap="small")
+        for col, stat in zip(stat_cols, stats[start:start + 3]):
+            with col:
+                with st.container(border=True):
+                    st.caption(stat["region"])
+                    st.metric(stat["label"], stat["value"])
+                    st.caption(stat["period"])
+                    st.write(stat["detail"])
+                    st.link_button("Read original source ↗", stat["url"], use_container_width=True)
+                    with st.expander("What this figure counts"):
+                        st.write(stat["method"])
+                        st.caption(stat["source"])
 
     st.warning(
         "There is no single verified live counter for every fraud incident worldwide. "
@@ -3640,7 +3687,7 @@ elif page == "Scam News & Global Fraud":
                 st.write(hub["detail"])
                 st.link_button("Read source ↗", hub["url"], use_container_width=False)
 
-    st.markdown("### Country data: where complaints were reported")
+    st.markdown("### Country rankings: where fraud complaints were reported")
     st.write(
         "The FBI IC3 2025 report lists foreign countries where complainants were located. "
         "These figures describe people reporting to a US service — they do NOT identify where scammers live or operate."
@@ -3670,21 +3717,56 @@ elif page == "Scam News & Global Fraud":
         "The FBI IC3 report also lists destinations appearing in international wire-transaction complaints. "
         "A destination is not proof that a scammer is based there."
     )
-    wire_destinations = [
-        ("Hong Kong", 1858), ("Mexico", 1782), ("Indonesia", 1685),
-        ("Vietnam", 1583), ("Philippines", 1538), ("China", 1301),
-        ("India", 918), ("Costa Rica", 831), ("United Kingdom", 767),
-        ("United Arab Emirates", 550),
-    ]
+    wire_destinations = wire_destination_statistics()
     st.dataframe(
         pd.DataFrame([
-            {"Rank": index + 1, "Reported destination": country, "Transactions": count}
-            for index, (country, count) in enumerate(wire_destinations)
+            {
+                "Rank": index + 1,
+                "Reported destination": row["country_or_territory"],
+                "Transactions": row["reported_transactions"],
+            }
+            for index, row in enumerate(wire_destinations)
         ]),
         use_container_width=True,
         hide_index=True,
     )
     st.caption("Source: FBI Internet Crime Report 2025, Highest International Wire Transaction Destinations.")
+
+    st.divider()
+    st.markdown("### Global fraud resilience ranking")
+    resilience = fraud_resilience_rankings()
+    st.write(
+        "This is a country-level comparison of fraud exposure and protective readiness — "
+        "not a ranking of criminal nationalities or where individual scammers live."
+    )
+    st.caption(
+        f"Latest published edition: {resilience['year']} · "
+        f"{resilience['coverage']} countries covered · {resilience['source']}"
+    )
+    resilience_cols = st.columns(2, gap="medium")
+    with resilience_cols[0]:
+        st.markdown("**Most protected countries**")
+        st.dataframe(
+            pd.DataFrame([
+                {"Rank": index + 1, "Country": country}
+                for index, country in enumerate(resilience["most_protected"])
+            ]),
+            use_container_width=True,
+            hide_index=True,
+        )
+    with resilience_cols[1]:
+        st.markdown("**Least safeguarded group highlighted by the index**")
+        st.dataframe(
+            pd.DataFrame({"Country": resilience["least_safeguarded_group"]}),
+            use_container_width=True,
+            hide_index=True,
+        )
+    st.caption(resilience["method"])
+    st.link_button("Read the Sumsub Global Fraud Index 2025 ↗", resilience["url"], use_container_width=False)
+    st.info(
+        "Country-level indicators describe systems and reported patterns. They should never be used "
+        "to judge a person, business or message by nationality or location alone."
+    )
 
     st.divider()
     st.markdown("### AI-powered scams: what to watch for")
@@ -3708,6 +3790,14 @@ elif page == "Scam News & Global Fraud":
         "Pause. End the call. Call the person back on a number already saved in your phone. "
         "Ask a question or use a family code phrase that is not posted online. Never transfer money based only on a voice or video call."
     )
+
+    st.divider()
+    st.markdown("### Country-by-country fraud news")
+    st.caption(
+        "Browse current scam and fraud updates from official agencies in India, the United States, "
+        "the United Kingdom, Canada and Singapore. Some global advisories are shown separately below."
+    )
+    render_country_news_feed()
 
     st.divider()
     st.markdown("### Latest scam and fraud news")
