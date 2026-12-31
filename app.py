@@ -412,37 +412,114 @@ def lookup_message_link_locations(links):
 
 def render_subscription_portal(email, settings, subscription_info=None, locked=False, lookup_error=None):
     """Show GTR monthly plans and a hosted Razorpay subscription checkout link."""
-    st.markdown('<div class="hero-kicker">GTR / PLANS & BILLING</div>', unsafe_allow_html=True)
-    st.markdown('<div class="hero-title">Choose how you use GTR</div>', unsafe_allow_html=True)
-    st.write("Monthly subscriptions are handled securely by Razorpay. GTR never receives or stores your card details.")
-    st.info(
-        "GTR's free beta remains available without payment. At this stage, Personal and Business "
-        "subscriptions do not provide separate investigation allowances or additional paid-only "
-        "features; subscriptions are an optional way to support GTR's ongoing development."
+    st.markdown(
+        textwrap.dedent("""\
+        <style>
+        .gtr-billing-hero{
+          position:relative;isolation:isolate;display:grid;
+          grid-template-columns:minmax(0,1fr) 130px;align-items:center;gap:20px;
+          overflow:hidden;margin:0 0 16px;padding:25px 28px;
+          border:1px solid #174B70;border-left:6px solid #F29A2E;border-radius:21px;
+          background:
+            radial-gradient(circle at 91% 18%,rgba(0,190,235,.27),transparent 27%),
+            radial-gradient(circle at 6% 100%,rgba(244,145,37,.22),transparent 27%),
+            linear-gradient(112deg,#061D39 0%,#0B3158 58%,#073C56 100%);
+          box-shadow:0 13px 30px rgba(10,39,65,.18);
+        }
+        .gtr-billing-kicker{color:#FFD178;font-size:10px;font-weight:950;letter-spacing:2px;margin-bottom:8px;}
+        .gtr-billing-title{color:#FFFFFF;font-size:clamp(29px,3vw,43px);font-weight:950;line-height:1.1;letter-spacing:-1px;}
+        .gtr-billing-title span{color:#FFC65A;}
+        .gtr-billing-subtitle{margin-top:8px;color:#E5F0F8;font-size:14px;line-height:1.5;font-weight:550;}
+        .gtr-billing-pills{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px;}
+        .gtr-billing-pills span{padding:6px 11px;border:1px solid rgba(227,242,251,.28);
+          border-radius:999px;background:rgba(255,255,255,.09);color:#F5FAFD;font-size:10px;font-weight:850;}
+        .gtr-billing-hero-mark{display:flex;align-items:center;justify-content:center;font-size:76px;
+          filter:drop-shadow(0 8px 15px rgba(0,0,0,.32));}
+        .gtr-billing-note{display:flex;align-items:flex-start;gap:12px;margin:0 0 12px;padding:14px 17px;
+          border:1px solid #D1E2EE;border-left:5px solid #F2A12D;border-radius:14px;
+          background:linear-gradient(100deg,#FFF7E9 0%,#F4F9FC 100%);
+          color:#334D60;font-size:13px;line-height:1.5;}
+        .gtr-billing-note strong{color:#16476B;}
+        .gtr-billing-note-icon{font-size:22px;line-height:1.1;flex:0 0 auto;}
+        .gtr-billing-account{margin:0 0 16px;padding:9px 13px;border:1px solid #D7E5EA;
+          border-radius:11px;background:#FFFFFF;color:#38576B;font-size:12px;line-height:1.45;}
+        .gtr-billing-account strong{color:#173D5A;}
+        .gtr-billing-plans{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin:0 0 15px;}
+        .gtr-billing-plan{position:relative;isolation:isolate;display:flex;flex-direction:column;
+          min-height:218px;overflow:hidden;padding:21px 23px 19px;border-radius:19px;
+          box-shadow:0 11px 25px rgba(15,45,70,.14);border:1px solid rgba(255,255,255,.34);}
+        .gtr-billing-plan:after{content:"";position:absolute;z-index:-1;right:-32px;bottom:-74px;
+          width:210px;height:180px;border:1px solid rgba(255,255,255,.22);border-radius:50%;
+          box-shadow:0 0 0 17px rgba(255,255,255,.045),0 0 0 36px rgba(255,255,255,.025);}
+        .gtr-billing-plan.personal{background:linear-gradient(125deg,#0B4776 0%,#087BA7 100%);}
+        .gtr-billing-plan.business{background:linear-gradient(125deg,#08643D 0%,#15945A 100%);}
+        .gtr-billing-plan-top{display:flex;align-items:center;justify-content:space-between;gap:10px;}
+        .gtr-billing-plan-name{color:#FFFFFF;font-size:21px;font-weight:950;letter-spacing:-.3px;}
+        .gtr-billing-plan-icon{width:45px;height:45px;display:flex;align-items:center;justify-content:center;
+          border-radius:14px;background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.32);font-size:24px;}
+        .gtr-billing-plan-badge{align-self:flex-start;margin-top:11px;padding:5px 9px;border-radius:999px;
+          background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.28);
+          color:#FFFFFF;font-size:9px;font-weight:950;letter-spacing:1.1px;}
+        .gtr-billing-price{margin-top:12px;color:#FFD36D;font-size:clamp(28px,2.5vw,37px);
+          font-weight:1000;line-height:1.1;letter-spacing:-.8px;}
+        .gtr-billing-price small{font-size:15px;color:#FFFFFF;font-weight:750;letter-spacing:0;}
+        .gtr-billing-plan-copy{margin-top:8px;color:#F0F7FB;font-size:13px;font-weight:600;line-height:1.45;}
+        .gtr-billing-plan-foot{margin-top:auto;padding-top:15px;color:rgba(255,255,255,.88);
+          font-size:11px;font-weight:700;line-height:1.4;}
+        .gtr-billing-terms{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:11px;margin:5px 0 16px;}
+        .gtr-billing-term{padding:13px 15px;border:1px solid #D9E4E9;border-radius:13px;
+          background:linear-gradient(135deg,#FFFFFF,#F3F7FA);color:#425A6B;font-size:12px;line-height:1.5;}
+        .gtr-billing-term strong{display:block;margin-bottom:4px;color:#174B70;font-size:12px;}
+        @media(max-width:760px){
+          .gtr-billing-hero{grid-template-columns:1fr;padding:20px;}
+          .gtr-billing-hero-mark{display:none;}
+          .gtr-billing-plans,.gtr-billing-terms{grid-template-columns:1fr;}
+          .gtr-billing-plan{min-height:190px;}
+        }
+        </style>
+        <section class="gtr-billing-hero">
+          <div>
+            <div class="gtr-billing-kicker">GTR / PLANS & BILLING</div>
+            <div class="gtr-billing-title">Choose how you <span>power</span> GTR.</div>
+            <div class="gtr-billing-subtitle">Simple plans. Secure monthly billing. Support a safer digital experience for everyone.</div>
+            <div class="gtr-billing-pills"><span>🛡️ FREE BETA AVAILABLE</span><span>🔒 SECURE RAZORPAY CHECKOUT</span><span>🇮🇳 MADE IN INDIA</span></div>
+          </div>
+          <div class="gtr-billing-hero-mark" aria-hidden="true">🛡️💳</div>
+        </section>
+        <div class="gtr-billing-note"><span class="gtr-billing-note-icon">💡</span><span><strong>GTR remains free to use during the public beta.</strong> Personal and Business subscriptions are optional ways to support GTR's ongoing development. They do not currently add separate investigation allowances or paid-only features.</span></div>
+        """),
+        unsafe_allow_html=True,
     )
-    st.caption(f"Signed in with verified Google account: {email}")
-
-    personal_col, business_col = st.columns(2)
-    with personal_col:
-        with st.container(border=True):
-            st.markdown("### GTR Personal")
-            st.markdown(f"## {PLANS['personal']['display_price']}")
-            st.caption("About ₹5 per day, billed monthly at ₹150.")
-            st.write("For one person using GTR for everyday online-safety checks.")
-    with business_col:
-        with st.container(border=True):
-            st.markdown("### GTR Business")
-            st.markdown("## ₹1,500 / month")
-            st.write("Business-priced subscription for the signed-in account.")
-
-    st.caption(
-        "Subscriptions renew monthly. The current integration creates a 120-cycle (10-year maximum) "
-        "subscription; you can request cancellation at the end of the current billing cycle. "
-        "Business multi-seat/team administration is not included in this first release."
+    st.markdown(
+        '<div class="gtr-billing-account"><strong>Signed in with verified Google account:</strong> '
+        + html_text(email) + '</div>',
+        unsafe_allow_html=True,
     )
-    st.caption(
-        "Investigation allowances are still governed by the current GTR usage policy. "
-        "Separate Personal and Business usage limits have not yet been implemented."
+    personal_price = html_text(PLANS["personal"]["display_price"])
+    st.markdown(
+        '<section class="gtr-billing-plans">'
+        '<article class="gtr-billing-plan personal">'
+        '<div class="gtr-billing-plan-top"><div class="gtr-billing-plan-name">GTR Personal</div>'
+        '<div class="gtr-billing-plan-icon">👤</div></div>'
+        '<div class="gtr-billing-plan-badge">FOR EVERYDAY PERSONAL USE</div>'
+        '<div class="gtr-billing-price">' + personal_price + '</div>'
+        '<div class="gtr-billing-plan-copy">About ₹5 per day, billed monthly at ₹150.</div>'
+        '<div class="gtr-billing-plan-foot">For one person using GTR for everyday online-safety checks.</div>'
+        '</article>'
+        '<article class="gtr-billing-plan business">'
+        '<div class="gtr-billing-plan-top"><div class="gtr-billing-plan-name">GTR Business</div>'
+        '<div class="gtr-billing-plan-icon">🏢</div></div>'
+        '<div class="gtr-billing-plan-badge">FOR BUSINESS ACCOUNTS</div>'
+        '<div class="gtr-billing-price">₹1,500 <small>/ month</small></div>'
+        '<div class="gtr-billing-plan-copy">Business-priced monthly subscription for the signed-in account.</div>'
+        '<div class="gtr-billing-plan-foot">A business option for organisations supporting GTR.</div>'
+        '</article>'
+        '</section>'
+        '<section class="gtr-billing-terms">'
+        '<div class="gtr-billing-term"><strong>↻ Monthly renewal</strong>Subscriptions renew monthly. The current integration creates a 120-cycle (10-year maximum) subscription; you can request cancellation at the end of the current billing cycle.</div>'
+        '<div class="gtr-billing-term"><strong>▦ Usage policy</strong>Investigation allowances continue to follow the current GTR usage policy. Separate Personal and Business usage limits have not yet been implemented. Business multi-seat/team administration is not included in this first release.</div>'
+        '</section>',
+        unsafe_allow_html=True,
     )
 
     st.divider()
