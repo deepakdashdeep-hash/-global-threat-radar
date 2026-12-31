@@ -2174,6 +2174,158 @@ div[data-testid="stMainBlockContainer"] button[kind="secondary"]:focus-visible {
   .gtr-home-small-copy {font-size:10px;}
 }
 
+
+/* First-visit cover refresh: richer visual hierarchy and a clean privacy control. */
+.gtr-cover-hero {
+  display:grid!important;
+  grid-template-columns:112px minmax(0,1fr) 112px;
+  align-items:center!important;
+  gap:17px!important;
+  min-height:236px;
+  padding:24px 22px!important;
+  border:1px solid #174B70!important;
+  border-left:5px solid #F2A12D!important;
+  border-radius:21px!important;
+  background:
+    radial-gradient(circle at 94% 36%,rgba(0,184,224,.24),transparent 28%),
+    radial-gradient(circle at 4% 100%,rgba(238,132,34,.24),transparent 26%),
+    linear-gradient(112deg,#061D39 0%,#0B3158 58%,#073C56 100%)!important;
+  box-shadow:0 13px 30px rgba(10,39,65,.18)!important;
+}
+.gtr-cover-hero:after {
+  right:110px!important;top:-100px!important;width:250px!important;height:250px!important;
+  border-color:rgba(73,211,236,.12)!important;
+  box-shadow:0 0 0 18px rgba(73,211,236,.035),0 0 0 38px rgba(73,211,236,.025)!important;
+}
+.gtr-cover-emblem {
+  position:relative;z-index:1;display:flex;align-items:center;justify-content:center;
+  min-width:0;min-height:150px;border-right:1px solid rgba(174,220,242,.35);
+  padding-right:14px;
+}
+.gtr-cover-emblem svg {
+  width:100%;max-width:108px;height:auto;
+  filter:drop-shadow(0 8px 13px rgba(0,0,0,.30));
+}
+.gtr-cover-hero-copy {position:relative;z-index:1;min-width:0;}
+.gtr-cover-kicker {
+  background:rgba(255,255,255,.10)!important;
+  border:1px solid rgba(255,255,255,.18);
+  color:#FFD98F!important;font-size:10px!important;
+}
+.gtr-cover-title {
+  color:#FFFFFF!important;font-size:clamp(25px,2.55vw,37px)!important;
+  line-height:1.12!important;letter-spacing:-.8px!important;
+}
+.cover-saffron {color:#FFC05A!important;}
+.cover-green {color:#7EE3A8!important;}
+.gtr-cover-subtitle {
+  color:#E8F2FA!important;font-size:14px!important;line-height:1.48!important;
+  font-weight:550!important;
+}
+.gtr-cover-trust {gap:7px!important;margin-top:13px!important;}
+.gtr-cover-trust span {
+  padding:6px 9px!important;
+  background:rgba(255,255,255,.10)!important;
+  border:1px solid rgba(222,240,250,.24)!important;
+  color:#FFFFFF!important;font-size:10px!important;
+  box-shadow:none!important;
+}
+.gtr-cover-globe {
+  position:relative;z-index:1;display:flex;align-items:center;justify-content:center;
+  min-width:0;opacity:.96;filter:drop-shadow(0 0 15px rgba(0,187,235,.22));
+}
+.gtr-cover-globe svg {display:block;width:100%;max-width:116px;height:auto;}
+.gtr-login-panel {padding:7px 4px 14px!important;}
+.gtr-login-kicker {font-size:10px!important;padding:6px 11px!important;}
+.gtr-login-title {
+  margin:12px 0 7px!important;font-size:29px!important;
+  line-height:1.16!important;letter-spacing:-.6px!important;
+}
+.gtr-login-copy {font-size:13px!important;line-height:1.5!important;}
+.gtr-login-method {
+  margin-top:14px!important;padding:9px 10px!important;
+  font-size:10px!important;letter-spacing:.65px!important;
+}
+.gtr-login-section-label {
+  margin:8px 0 7px;color:#A25A18;font-size:10px;
+  font-weight:950;letter-spacing:1.35px;line-height:1.3;
+}
+div[data-testid="stVerticalBlockBorderWrapper"]:has(.gtr-login-panel) {
+  min-width:0!important;
+  padding:18px 17px 15px!important;
+  border:1px solid #D6E1E9!important;
+  border-radius:21px!important;
+  background:linear-gradient(155deg,#FFFFFF 0%,#F5F9FC 100%)!important;
+  box-shadow:0 12px 30px rgba(20,49,75,.12)!important;
+}
+div[data-testid="stVerticalBlockBorderWrapper"]:has(.gtr-login-panel) [data-testid="stExpander"] {
+  display:block!important;width:100%!important;min-width:0!important;
+  margin:7px 0 11px!important;overflow:hidden!important;
+  border:1px solid #D3E1EB!important;border-radius:13px!important;
+  background:#F7FAFC!important;box-shadow:none!important;
+}
+div[data-testid="stVerticalBlockBorderWrapper"]:has(.gtr-login-panel) [data-testid="stExpander"] details {
+  width:100%!important;min-width:0!important;
+}
+div[data-testid="stVerticalBlockBorderWrapper"]:has(.gtr-login-panel) [data-testid="stExpander"] summary {
+  display:flex!important;align-items:center!important;justify-content:space-between!important;
+  gap:12px!important;width:100%!important;min-width:0!important;
+  min-height:54px!important;padding:13px 15px!important;box-sizing:border-box!important;
+  background:linear-gradient(100deg,#EDF4F9,#F8FBFD)!important;
+  color:#234F72!important;font-size:13px!important;font-weight:850!important;
+  line-height:1.35!important;white-space:normal!important;overflow:visible!important;
+}
+div[data-testid="stVerticalBlockBorderWrapper"]:has(.gtr-login-panel) [data-testid="stExpander"] summary > span,
+div[data-testid="stVerticalBlockBorderWrapper"]:has(.gtr-login-panel) [data-testid="stExpander"] summary [data-testid="stMarkdownContainer"] {
+  flex:1 1 auto!important;min-width:0!important;
+  white-space:normal!important;overflow-wrap:anywhere!important;
+}
+div[data-testid="stVerticalBlockBorderWrapper"]:has(.gtr-login-panel) [data-testid="stExpander"] summary p {
+  margin:0!important;color:#234F72!important;font-size:13px!important;
+  font-weight:850!important;line-height:1.35!important;white-space:normal!important;
+}
+div[data-testid="stVerticalBlockBorderWrapper"]:has(.gtr-login-panel) [data-testid="stExpander"] summary svg {
+  flex:0 0 20px!important;width:20px!important;height:20px!important;
+  margin-left:auto!important;color:#315E7B!important;
+}
+div[data-testid="stVerticalBlockBorderWrapper"]:has(.gtr-login-panel) [data-testid="stExpander"] [data-testid="stMarkdownContainer"] {
+  padding:4px 13px 12px!important;
+}
+div[data-testid="stVerticalBlockBorderWrapper"]:has(.gtr-login-panel) [data-testid="stExpander"] li {
+  font-size:12px!important;line-height:1.45!important;
+}
+div[data-testid="stVerticalBlockBorderWrapper"]:has(.gtr-login-panel) [data-testid="stCheckbox"] {
+  margin:8px 0 10px!important;padding:12px 13px!important;
+  border:1px solid #E6D8BE!important;border-radius:12px!important;
+  background:#FFF8EC!important;
+}
+div[data-testid="stVerticalBlockBorderWrapper"]:has(.gtr-login-panel) [data-testid="stCheckbox"] label,
+div[data-testid="stVerticalBlockBorderWrapper"]:has(.gtr-login-panel) [data-testid="stCheckbox"] label p {
+  color:#354C5D!important;font-size:12px!important;line-height:1.45!important;
+  font-weight:650!important;white-space:normal!important;
+}
+div[data-testid="stVerticalBlockBorderWrapper"]:has(.gtr-login-panel) button[kind="primary"] {
+  min-height:51px!important;white-space:normal!important;
+  padding:11px 15px!important;line-height:1.3!important;
+}
+@media(max-width:1100px) {
+  .gtr-cover-hero {grid-template-columns:88px minmax(0,1fr)!important;gap:13px!important;padding:20px 17px!important;}
+  .gtr-cover-emblem {min-height:125px;padding-right:10px;}
+  .gtr-cover-emblem svg {max-width:82px;}
+  .gtr-cover-globe {display:none!important;}
+  .gtr-cover-title {font-size:clamp(24px,3vw,32px)!important;}
+}
+@media(max-width:850px) {
+  .gtr-cover-hero {grid-template-columns:1fr!important;min-height:0!important;}
+  .gtr-cover-emblem {display:none!important;}
+  .gtr-cover-title {font-size:29px!important;}
+  .gtr-login-title {font-size:25px!important;}
+}
+@media(max-width:600px) {
+  .gtr-cover-hero {padding:17px 16px!important;}
+  .gtr-cover-title {font-size:25px!important;}
+  .gtr-login-title {font-size:23px!important;}
+}
 </style>
 """, unsafe_allow_html=True)
 
@@ -2182,11 +2334,26 @@ def render_gtr_cover(authenticated=False):
     show_brand_lockup(size=78)
     show_india_masthead(compact=True)
 
-    cover_left, cover_right = st.columns([3.15, 1.12], gap="large")
+    cover_left, cover_right = st.columns([2.75, 1.35], gap="large")
 
     with cover_left:
         st.markdown(
             '<div class="gtr-cover-hero">'
+            '<div class="gtr-cover-emblem" aria-hidden="true">'
+            '<svg viewBox="0 0 150 170" xmlns="http://www.w3.org/2000/svg">'
+            '<defs><linearGradient id="cover-shield-edge" x1="0" y1="0" x2="1" y2="1">'
+            '<stop stop-color="#FFE6A8"/><stop offset=".52" stop-color="#F6A12A"/><stop offset="1" stop-color="#48D9B0"/>'
+            '</linearGradient><linearGradient id="cover-shield-core" x1="0" y1="0" x2="1" y2="1">'
+            '<stop stop-color="#174D7B"/><stop offset="1" stop-color="#061B36"/></linearGradient></defs>'
+            '<circle cx="75" cy="82" r="70" fill="none" stroke="#23C8EF" stroke-opacity=".25" stroke-width="2"/>'
+            '<path d="M75 9 132 31v49c0 39-23 63-57 80C41 143 18 119 18 80V31z" fill="#03172B" stroke="url(#cover-shield-edge)" stroke-width="6"/>'
+            '<path d="M75 19 122 38v42c0 32-18 53-47 68-29-15-47-36-47-68V38z" fill="url(#cover-shield-core)" stroke="#A4DDF2" stroke-opacity=".65" stroke-width="1.5"/>'
+            '<path d="M48 56q27-26 54 0M56 67q19-18 38 0" fill="none" stroke="#FFC64C" stroke-width="6" stroke-linecap="round"/>'
+            '<text x="75" y="103" text-anchor="middle" font-family="Arial,sans-serif" font-size="31" font-weight="900" fill="#FFFFFF">GTR</text>'
+            '<circle cx="75" cy="124" r="13" fill="#087B9C" stroke="#54E6EA" stroke-width="2"/>'
+            '<path d="m68 124 5 5 10-12" fill="none" stroke="#8BFF9A" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>'
+            '</svg></div>'
+            '<div class="gtr-cover-hero-copy">'
             '<div class="gtr-cover-kicker">YOUR ONLINE-SAFETY COMPANION · PUBLIC BETA</div>'
             '<div class="gtr-cover-title">Stay Safe Online. '
             '<span class="cover-saffron">Spot Scams.</span> '
@@ -2195,7 +2362,17 @@ def render_gtr_cover(authenticated=False):
             'Understand the warning signs, see what the evidence says and know what to do next.</div>'
             '<div class="gtr-cover-trust"><span>✓ Clear explanations</span>'
             '<span>✓ Practical next steps</span><span>✓ Made for everyday users</span></div>'
-            '</div>',
+            '</div>'
+            '<div class="gtr-cover-globe" aria-hidden="true">'
+            '<svg viewBox="0 0 170 170" xmlns="http://www.w3.org/2000/svg">'
+            '<circle cx="85" cy="85" r="71" fill="#0B5A88" fill-opacity=".22" stroke="#35D4F5" stroke-width="2"/>'
+            '<ellipse cx="85" cy="85" rx="33" ry="71" fill="none" stroke="#35D4F5" stroke-opacity=".75" stroke-width="1.5"/>'
+            '<ellipse cx="85" cy="85" rx="56" ry="71" fill="none" stroke="#35D4F5" stroke-opacity=".4" stroke-width="1"/>'
+            '<ellipse cx="85" cy="85" rx="70" ry="25" fill="none" stroke="#35D4F5" stroke-opacity=".65" stroke-width="1.5"/>'
+            '<ellipse cx="85" cy="85" rx="70" ry="48" fill="none" stroke="#35D4F5" stroke-opacity=".35" stroke-width="1"/>'
+            '<path d="m45 53 18-15 19 6 7 17-17 10-19-5zM94 34l17 9-3 17-14 8-9-15zM107 90l23-9 15 14-12 17-22-4-10-10zM42 102l20-11 18 11-5 20-23 9-13-15z" fill="#56DDEA" fill-opacity=".28" stroke="#78F1F7" stroke-opacity=".65"/>'
+            '<g fill="#A3FAFF"><circle cx="63" cy="57" r="3"/><circle cx="103" cy="58" r="3"/><circle cx="126" cy="99" r="3"/><circle cx="60" cy="117" r="3"/><circle cx="88" cy="84" r="3"/></g>'
+            '</svg></div></div>',
             unsafe_allow_html=True,
         )
 
@@ -2280,7 +2457,11 @@ def render_gtr_cover(authenticated=False):
                 unsafe_allow_html=True,
             )
 
-            with st.expander("Privacy, data use & safe checking", expanded=False):
+            st.markdown(
+                '<div class="gtr-login-section-label">BEFORE YOU CONTINUE</div>',
+                unsafe_allow_html=True,
+            )
+            with st.expander("Privacy & safe-use details", expanded=False):
                 st.markdown(
                     "- **Google sign-in:** GTR receives your Google account name, verified email and account identifier. "
                     "Your email, India date and daily-allowance status are stored to operate the service.\n"
@@ -2294,7 +2475,7 @@ def render_gtr_cover(authenticated=False):
 
             if authenticated:
                 accepted = st.checkbox(
-                    "I have read and understood the notice. I will use GTR carefully and only check information I am authorised to use.",
+                    "I have read the notice. I will use GTR responsibly and check only information I am authorised to use.",
                     key="gtr_beta_notice_checkbox",
                 )
                 if st.button(
@@ -2307,7 +2488,7 @@ def render_gtr_cover(authenticated=False):
                     st.session_state.gtr_beta_notice_accepted = True
                     st.rerun()
                 st.markdown(
-                    '<div class="gtr-login-footnote">This acknowledgement is required once before using the GTR tools.</div>',
+                    '<div class="gtr-login-footnote">One-time acknowledgement before you open the GTR tools.</div>',
                     unsafe_allow_html=True,
                 )
             else:
