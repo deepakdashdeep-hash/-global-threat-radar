@@ -4418,6 +4418,9 @@ if page == "Home":
 
 
 elif page == "Scam News & Global Fraud":
+    # Load the shared feed snapshot before any section reads source status.
+    # This prevents the Official Feeds panel from referencing an undefined variable.
+    news_snapshot = get_scam_news_snapshot()
     st.markdown('<div class="hero-kicker">GTR / SCAM WATCH</div><div class="hero-title">Scam News & Global Fraud Tracker</div>', unsafe_allow_html=True)
     st.write(
         "A friendly place to learn about online safety. We bring together official updates and practical "
