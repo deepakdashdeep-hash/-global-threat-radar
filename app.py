@@ -5182,15 +5182,18 @@ elif page == "Report fraud & get help":
         unsafe_allow_html=True,
     )
     st.markdown(
-        '<div class="gtr-warning-card"><strong>Money has just been taken from your bank, card, wallet or UPI account?</strong>'
+        '<div class="gtr-help-urgent financial"><div class="gtr-help-urgent-icon" aria-hidden="true">💳</div>'
+        '<div class="gtr-help-urgent-copy"><strong>Money has just been taken from your bank, card, wallet or UPI account?</strong>'
         '<div><b>Call 1930 immediately</b> and contact your bank/payment app using its official app or website. '
         'Fast reporting may help the authorities and financial institutions take action before funds move further. '
         'Do not wait to finish reading this page.</div></div></div>',
         unsafe_allow_html=True,
     )
     st.markdown(
-        '<div class="gtr-safe-card"><strong>Immediate physical danger or a threat happening now?</strong>'
-        '<div>Call <b>112</b> for emergency assistance. For online financial fraud, also report through 1930.</div></div></div>',
+        '<div class="gtr-help-urgent emergency"><div class="gtr-help-urgent-icon" aria-hidden="true">🚨</div>'
+        '<div class="gtr-help-urgent-copy"><strong>Immediate physical danger or a threat happening now?</strong>'
+        '<div>Call <b>112</b> for emergency assistance. For online financial fraud, also report through 1930.</div>'
+        '</div></div>',
         unsafe_allow_html=True,
     )
 
