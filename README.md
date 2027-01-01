@@ -199,7 +199,7 @@ Current safeguards in code:
   disk by the file hash routine. Filenames are reduced to safe, single-line labels.
 - Razorpay credit issuance is based on server-side payment-link verification.
 - Runtime secret-file copying uses a restrictive umask and file permissions.
-- GitHub Actions run Python tests, dependency auditing, CodeQL and Gitleaks scans.
+- GitHub Actions run Python tests, dependency auditing, CodeQL and Gitleaks scans. Gitleaks checks the current tree and all reachable Git history; its only allowlist entry is one exact, non-functional legacy test placeholder in `tests/test_auth_utils.py`.
 
 Required owner actions before enabling public registration:
 1. In Supabase SQL Editor, run `database/supabase_daily_quota.sql` first.
