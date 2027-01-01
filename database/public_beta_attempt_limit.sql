@@ -129,12 +129,12 @@ as $function$
         and pg_catalog.to_regclass('private.gtr_global_daily_attempts') is not null
         and exists (
             select 1
-            from pg_catalog.pg_proc as procedure
-            join pg_catalog.pg_namespace as namespace
-              on namespace.oid = procedure.pronamespace
-            where namespace.nspname = 'public'
-              and procedure.proname = 'gtr_reserve_daily_lookup'
-              and pg_catalog.pg_get_functiondef(procedure.oid)
+            from pg_catalog.pg_proc as p
+            join pg_catalog.pg_namespace as n
+              on n.oid = p.pronamespace
+            where n.nspname = 'public'
+              and p.proname = 'gtr_reserve_daily_lookup'
+              and pg_catalog.pg_get_functiondef(p.oid)
                   like '%gtr_daily_attempts%'
         );
 $function$;
