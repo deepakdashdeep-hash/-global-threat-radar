@@ -18,10 +18,8 @@ from dark_web_watch import fetch_ransomware_live_victims, match_watch_terms, ran
 from gtr_enhancements import fetch_domain_context, urlscan_configured, submit_unlisted_scan, lookup_cve, is_cve, is_amtso_phishing_test_page, is_google_safe_browsing_test_page
 import gtr_enhancements as gtr_enhancements_module
 from usage_limiter import (
-    rate_limit_configured, reserve_daily_lookup,
-    finish_daily_lookup, release_daily_lookup, report_is_complete,
-    public_beta_limits_ready, reserve_tool_free_check,
-    finish_tool_free_check, release_tool_free_check,
+    rate_limit_configured, report_is_complete, public_beta_limits_ready,
+    reserve_tool_free_check, finish_tool_free_check, release_tool_free_check,
 )
 from threat_alerts import (
     email_alerts_configured, send_threat_alert, should_send_threat_alert,
