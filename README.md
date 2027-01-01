@@ -15,8 +15,24 @@ Put your own keys in `.env` locally:
 ```
 ABUSEIPDB_API_KEY=your_key
 VIRUSTOTAL_API_KEY=your_key
+RANSOMWARE_LIVE_API_KEY=your_ransomware_live_pro_api_key
 ```
 Never commit `.env` or expose keys in frontend code.
+
+### Dark Web Watch (optional live feed)
+
+GTR can display ransomware leak-site victim claims returned by the authenticated
+Ransomware.live Pro API. Create an API key through
+[ Ransomware.live API documentation ](https://api-pro.ransomware.live/docs),
+then set `RANSOMWARE_LIVE_API_KEY` in the server environment or Streamlit Secrets.
+The key is sent only from the server to `https://api-pro.ransomware.live`.
+
+This feed covers ransomware-group leak-site claims; it is not a complete search
+of dark-web marketplaces, carding shops, private forums or every scam operation.
+A listing is an unverified claim until independently corroborated. GTR never opens
+Tor/onion links or downloads alleged stolen data. The on-screen watch-term alerts
+refresh while the Dark Web Watch page is open; they are not background email or
+push notifications.
 
 ## Deploy to Streamlit Community Cloud
 1. Create a GitHub repository.
