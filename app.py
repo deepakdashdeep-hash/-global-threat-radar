@@ -3245,7 +3245,7 @@ def render_personal_exposure_page():
                     if reservation_id:
                         release_exposure_report(st.secrets, google_email, reservation_id)
                     st.error(str(exc))
-                except (PaymentGatewayError, requests.RequestException) as exc:
+                except PaymentGatewayError as exc:
                     if reservation_id:
                         release_exposure_report(st.secrets, google_email, reservation_id)
                     st.error("GTR could not complete the report or update its access balance. Any reserved report access has been released where possible. " + str(exc))
