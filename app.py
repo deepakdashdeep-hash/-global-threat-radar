@@ -9,6 +9,7 @@ from pathlib import Path
 from dotenv import load_dotenv
 from threat_engine import investigate, get_secret, classify
 from message_checker import analyse_message
+from personal_exposure import ExposureProviderError, hibp_configured, search_email_exposure
 from dark_web_indicators import assess_dark_web_indicators, assess_dark_web_record
 from dark_web_watch import fetch_ransomware_live_victims, match_watch_terms, ransomware_live_configured
 from gtr_enhancements import fetch_domain_context, urlscan_configured, submit_unlisted_scan, lookup_cve, is_cve, is_amtso_phishing_test_page, is_google_safe_browsing_test_page
@@ -36,9 +37,12 @@ from auth_utils import (
     access_control_configured, access_role_for_email, approved_email_list,
 )
 from payment_gateway import (
-    PaymentGatewayError, PLANS, payment_configuration_status,
+    PaymentGatewayError, PLANS, EXPOSURE_PACKS, payment_configuration_status,
     create_subscription_link, get_user_subscription_status,
-    cancel_user_subscription,
+    cancel_user_subscription, get_exposure_access, reserve_exposure_report,
+    finish_exposure_report, release_exposure_report,
+    create_exposure_payment_link, verify_exposure_payment_link,
+    list_pending_exposure_payment_links,
 )
 from international_payment_requests import (
     InternationalPaymentRequestError, submit_payment_request,
@@ -3117,6 +3121,245 @@ def render_dark_web_watch_page():
     )
 
 
+
+
+def render_personal_exposure_page():
+    """Show one free personalised HIBP exposure report, then paid report packs."""
+    render_gtr_page_hero(
+        "GTR / PERSONAL DATA EXPOSURE",
+        "Find your",
+        "data exposure.",
+        "Check your verified account email against HIBP's indexed breach records, understand which categories may have been exposed and get a practical recovery plan.",
+        "🪪",
+        tags=("ONE FREE REPORT", "₹59 SINGLE REPORT", "₹149 FOR THREE"),
+    )
+    st.markdown(
+        textwrap.dedent("""\
+        <style>
+        .gtr-exposure-note{display:flex;gap:11px;align-items:flex-start;margin:8px 0 13px;padding:13px 15px;
+          border:1px solid #C8DDED;border-left:5px solid #2E84B8;border-radius:13px;
+          background:linear-gradient(100deg,#EAF4FC,#F8FBFE);color:#36566D;font-size:12px;line-height:1.5;}
+        .gtr-exposure-note strong{color:#174C73;}
+        .gtr-exposure-card{margin:9px 0;padding:16px 18px;border:1px solid #D4E2EA;border-top:4px solid #EFA333;
+          border-radius:16px;background:linear-gradient(145deg,#FFFFFF,#F6F9FB);
+          box-shadow:0 8px 20px rgba(20,51,74,.07);}
+        .gtr-exposure-email{padding:12px 14px;border:1px solid #BFD6E5;border-radius:12px;
+          background:linear-gradient(100deg,#EDF6FC,#FFFFFF);color:#173D5A;font-size:15px;font-weight:850;}
+        .gtr-exposure-result{padding:17px 18px;border:1px solid #D4E2EA;border-left:6px solid #2E84B8;
+          border-radius:15px;background:linear-gradient(110deg,#EFF7FC,#FFFFFF);}
+        .gtr-exposure-result.high{border-left-color:#C9342C;background:linear-gradient(110deg,#FFF0ED,#FFFFFF);}
+        .gtr-exposure-result.found{border-left-color:#E49A2C;background:linear-gradient(110deg,#FFF7E8,#FFFFFF);}
+        .gtr-exposure-result-title{font-size:22px;font-weight:950;color:#173D5A;line-height:1.2;}
+        .gtr-exposure-result.high .gtr-exposure-result-title{color:#A72D2B;}
+        .gtr-exposure-result-copy{margin-top:6px;color:#40596B;font-size:13px;line-height:1.5;}
+        .gtr-exposure-category{display:inline-block;margin:3px 4px 3px 0;padding:5px 9px;border-radius:999px;
+          border:1px solid #D5E2EA;background:#EDF4F8;color:#244D67;font-size:11px;font-weight:750;}
+        .gtr-exposure-pack{height:100%;padding:15px 16px;border-radius:15px;border:1px solid #D8E4EA;
+          background:linear-gradient(145deg,#FFFFFF,#F5F9FC);}
+        .gtr-exposure-pack.single{border-top:4px solid #EFA333;}
+        .gtr-exposure-pack.triple{border-top:4px solid #218457;}
+        .gtr-exposure-pack-price{font-size:28px;font-weight:1000;color:#173D5A;line-height:1.15;}
+        .gtr-exposure-pack-copy{color:#496173;font-size:12px;line-height:1.45;margin-top:5px;}
+        @media(max-width:720px){.gtr-exposure-card{padding:13px!important;}.gtr-exposure-result-title{font-size:19px;}}
+        </style>
+        """),
+        unsafe_allow_html=True,
+    )
+
+    st.markdown(
+        '<div class="gtr-exposure-note"><span>🔐</span><div><strong>Identity protection:</strong> This first release checks only the verified Google email you signed in with. Your optional name is used only to personalise the recovery guidance; it is not sent to HIBP. The email address is sent to Have I Been Pwned for the requested search, so review the consent before continuing.</div></div>',
+        unsafe_allow_html=True,
+    )
+    st.markdown("**Verified Google account email**")
+    st.markdown('<div class="gtr-exposure-email">✉️  ' + html_text(google_email) + '  ·  Google verified</div>', unsafe_allow_html=True)
+    st.caption("To check a different email address, that address would first need its own ownership-verification step. GTR does not allow name-only lookups of other people.")
+
+    hibp_key = get_secret("HIBP_API_KEY")
+    if not hibp_configured(hibp_key):
+        st.warning(
+            "Personal exposure searches are not active yet. The GTR owner must add a valid HIBP_API_KEY to the Render server environment and hold a HIBP subscription that permits individual email searches."
+        )
+        st.link_button("HIBP API and subscription ↗", "https://haveibeenpwned.com/Subscription", use_container_width=False)
+        return
+
+    try:
+        balance = get_exposure_access(st.secrets, google_email)
+    except PaymentGatewayError as exc:
+        st.error(str(exc))
+        st.info("The GTR owner must run database/personal_exposure_payments.sql in Supabase before this feature can issue free reports or paid credits.")
+        return
+
+    balance_cols = st.columns(3, gap="small")
+    balance_cols[0].metric("Free report", "Available" if balance.get("free_report_available") else "Used" if balance.get("free_status") == "used" else "In progress")
+    balance_cols[1].metric("Paid reports", int(balance.get("available_credits") or 0))
+    balance_cols[2].metric("Single report", "₹59")
+
+    last_report = st.session_state.get("gtr_personal_exposure_last_report")
+    if balance.get("free_report_in_progress"):
+        st.info("An exposure report is already being checked for this account. Please wait for it to finish.")
+    elif balance.get("free_report_available") or int(balance.get("available_credits") or 0) > 0:
+        with st.container(border=True):
+            st.markdown("**Prepare your personalised exposure report**")
+            display_name = st.text_input(
+                "Your name (optional; used only in the report)",
+                key="gtr_exposure_display_name",
+                max_chars=100,
+                placeholder="Enter your name",
+            )
+            consent = st.checkbox(
+                "I authorise GTR to send my verified Google email address to Have I Been Pwned (HIBP) for this exposure check. I understand HIBP will receive the email address.",
+                key="gtr_exposure_hibp_consent",
+            )
+            if st.button(
+                "🔎  Generate my exposure report",
+                type="primary",
+                use_container_width=True,
+                disabled=not consent,
+                key="gtr_generate_exposure_report",
+            ):
+                reservation = {"status": "error"}
+                reservation_id = None
+                try:
+                    reservation = reserve_exposure_report(st.secrets, google_email)
+                    if reservation.get("status") != "reserved":
+                        if reservation.get("status") == "payment_required":
+                            st.warning("Your free report has been used and there are no paid report credits. Choose a report pack below.")
+                        elif reservation.get("status") == "in_progress":
+                            st.info("An exposure report is already running for this account.")
+                        else:
+                            st.error("GTR could not reserve the report. No HIBP search was started.")
+                    else:
+                        reservation_id = reservation.get("reservation_id")
+                        with st.spinner("Checking HIBP breach records and preparing your recovery guidance..."):
+                            report = search_email_exposure(google_email, hibp_key, display_name)
+                        completed = finish_exposure_report(st.secrets, google_email, reservation_id)
+                        if not completed:
+                            release_exposure_report(st.secrets, google_email, reservation_id)
+                            st.error("The report was retrieved, but GTR could not safely confirm the report-credit transaction. Please refresh the balance before trying again.")
+                        else:
+                            report["access_type"] = reservation.get("access_type")
+                            st.session_state["gtr_personal_exposure_last_report"] = report
+                            st.success("Your exposure report is ready. " + ("Your complimentary report has been used." if reservation.get("access_type") == "free" else "One paid report credit has been used."))
+                            st.rerun()
+                except ExposureProviderError as exc:
+                    if reservation_id:
+                        release_exposure_report(st.secrets, google_email, reservation_id)
+                    st.error(str(exc))
+                except (PaymentGatewayError, requests.RequestException) as exc:
+                    if reservation_id:
+                        release_exposure_report(st.secrets, google_email, reservation_id)
+                    st.error("GTR could not complete the report or update its access balance. Any reserved report access has been released where possible. " + str(exc))
+                except Exception:
+                    if reservation_id:
+                        release_exposure_report(st.secrets, google_email, reservation_id)
+                    st.error("The exposure report could not be completed. Your free report or paid credit has been released where possible. Please try again.")
+    elif not balance.get("free_report_available") and int(balance.get("available_credits") or 0) <= 0:
+        st.markdown("### Your complimentary report has been used")
+        st.write("Choose one additional report or save with a three-report pack. Reports are for the verified Google email shown above.")
+        pack_cols = st.columns(2, gap="medium")
+        pack_choices = [
+            ("single", "One report", "₹59", "One additional personalised report", "Buy one report"),
+            ("triple", "Three reports", "₹149", "Save ₹28 compared with three single reports", "Buy three reports"),
+        ]
+        for col, (key, title, price, description, button_label) in zip(pack_cols, pack_choices):
+            with col:
+                css_class = "single" if key == "single" else "triple"
+                st.markdown(
+                    f'<div class="gtr-exposure-pack {css_class}"><strong>{html_text(title)}</strong>'
+                    f'<div class="gtr-exposure-pack-price">{html_text(price)}</div>'
+                    f'<div class="gtr-exposure-pack-copy">{html_text(description)}</div></div>',
+                    unsafe_allow_html=True,
+                )
+                if st.button(button_label, key=f"gtr_buy_exposure_{key}", use_container_width=True, type="primary" if key == "triple" else "secondary"):
+                    try:
+                        checkout = create_exposure_payment_link(st.secrets, google_email, key)
+                        st.session_state["gtr_exposure_checkout"] = checkout
+                        st.success("Your secure Razorpay checkout is ready.")
+                        st.rerun()
+                    except PaymentGatewayError as exc:
+                        st.error(str(exc))
+
+    # Show pending links even after a page refresh. Credits are issued only after
+    # GTR fetches the link from Razorpay and confirms its paid status and amount.
+    try:
+        pending_links = list_pending_exposure_payment_links(st.secrets, google_email)
+    except PaymentGatewayError:
+        pending_links = []
+    current_checkout = st.session_state.get("gtr_exposure_checkout") or {}
+    if pending_links or current_checkout.get("short_url"):
+        st.markdown("### Complete or verify a payment")
+        for row in pending_links:
+            cols = st.columns([1.4, 1.1, 1.1], gap="small")
+            cols[0].write("**" + html_text("₹" + f"{int(row.get('amount_paise') or 0) / 100:.0f}") + "** · " + str(row.get("credit_quantity", 0)) + " report credit(s)")
+            cols[1].link_button("Open Razorpay", row["short_url"], use_container_width=True)
+            if cols[2].button("Verify payment", key="gtr_verify_exposure_"+row["payment_link_id"], use_container_width=True):
+                try:
+                    verified = verify_exposure_payment_link(st.secrets, google_email, row["payment_link_id"])
+                    if verified.get("credited") or verified.get("status") == "paid":
+                        st.success(verified.get("message", "Payment verified."))
+                        st.session_state.pop("gtr_exposure_checkout", None)
+                        st.rerun()
+                    else:
+                        st.warning(verified.get("message", "Payment is not yet confirmed. No credits were issued."))
+                except PaymentGatewayError as exc:
+                    st.error(str(exc))
+    if last_report:
+        st.divider()
+        recovery = last_report.get("recovery_plan") or {}
+        risk = str(recovery.get("risk") or "No known match")
+        result_class = "high" if risk == "High exposure" else "found" if risk == "Exposure found" else ""
+        heading = "No matching breach records found" if risk == "No known match" else risk
+        st.markdown(
+            f'<section class="gtr-exposure-result {result_class}">'
+            f'<div class="gtr-exposure-result-title">{html_text(heading)}</div>'
+            f'<div class="gtr-exposure-result-copy">Checked: {html_text(last_report.get("email", ""))} · '
+            f'{int(recovery.get("breach_count") or 0)} matching breach record(s). This is a provider-indexed exposure check, not proof that an account is safe or compromised.</div>'
+            f'</section>',
+            unsafe_allow_html=True,
+        )
+        metric_cols = st.columns(3, gap="small")
+        metric_cols[0].metric("Breach records", int(recovery.get("breach_count") or 0))
+        metric_cols[1].metric("Data categories", len(recovery.get("matched_data_classes") or []))
+        metric_cols[2].metric("Risk assessment", risk)
+        if recovery.get("matched_data_classes"):
+            st.markdown("**Information categories reported in the matching breaches**")
+            st.markdown(
+                "".join('<span class="gtr-exposure-category">' + html_text(item) + '</span>' for item in recovery["matched_data_classes"]),
+                unsafe_allow_html=True,
+            )
+        if last_report.get("breaches"):
+            st.markdown("### Breach records")
+            for breach in last_report["breaches"]:
+                with st.container(border=True):
+                    verified_label = "HIBP verified" if breach.get("is_verified") else "HIBP unverified"
+                    st.markdown("**" + html_text(breach.get("title")) + "**  ·  " + html_text(verified_label))
+                    st.caption(
+                        "Domain: " + (html_text(breach.get("domain")) or "not supplied")
+                        + " · Breach date: " + (html_text(breach.get("breach_date")) or "not supplied")
+                        + " · Added to HIBP: " + (html_text(breach.get("added_date")) or "not supplied")
+                    )
+                    if breach.get("data_classes"):
+                        st.write("Reported categories: " + ", ".join(breach["data_classes"]))
+        else:
+            st.info("HIBP returned no matching publicly searchable breach records for this email. This does not establish that no data has ever been exposed.")
+        st.markdown("### Your personalised recovery plan")
+        for action in recovery.get("actions", []):
+            with st.container(border=True):
+                st.markdown("**" + html_text(action.get("priority")) + " · " + html_text(action.get("title")) + "**")
+                st.write(action.get("detail", ""))
+        st.caption(last_report.get("scope_note", ""))
+        st.markdown(
+            'Breach data source: <a href="https://haveibeenpwned.com" target="_blank" rel="noopener noreferrer">Have I Been Pwned (HIBP)</a>.',
+            unsafe_allow_html=True,
+        )
+        st.caption("The report is held only in this browser session. GTR does not store breach results or stolen passwords in its database.")
+
+    st.caption(
+        "This first release checks only the signed-in account's email against HIBP's searchable breach records. "
+        "It does not search every dark-web marketplace, private forum or ransomware leak site. "
+        "Stealer-log monitoring and cross-email identity matching require additional provider permissions and ownership checks."
+    )
+
 def provider_status():
     return {
         "ThreatFox": bool(get_secret("ABUSECH_AUTH_KEY")),
@@ -3125,6 +3368,7 @@ def provider_status():
         "VirusTotal": bool(get_secret("VIRUSTOTAL_API_KEY")),
         "MalwareBazaar": bool(get_secret("ABUSECH_AUTH_KEY")),
         "Ransomware.live dark-web watch": ransomware_live_configured(get_secret("RANSOMWARE_LIVE_API_KEY")),
+        "Have I Been Pwned personal exposure": hibp_configured(get_secret("HIBP_API_KEY")),
         "urlscan.io": urlscan_configured(st.secrets.get("urlscan", {})),
     }
 
@@ -4233,7 +4477,7 @@ with st.sidebar:
         "Home", "Check a link", "Check a message", "Check a file",
         "Report fraud & get help", "My checks", "Investigation history",
         "Plans & billing", "More tools", "Investigate IOC", "Session watchlist",
-        "Intelligence sources", "Scam News & Global Fraud", "Dark Web Watch", "Privacy & safe use", "About GTR",
+        "Intelligence sources", "Scam News & Global Fraud", "Dark Web Watch", "Personal Data Leak Check", "Privacy & safe use", "About GTR",
         "Owner Control Centre",
     }
     if page not in valid_pages or (page == "Owner Control Centre" and access_role != "owner"):
@@ -4286,12 +4530,13 @@ if page == "More tools":
         st.markdown("**Choose a GTR tool**")
         tool_choice = st.selectbox(
             "Select the tool you want to open",
-            ["Advanced investigation", "Dark Web Watch", "Saved indicators", "Information sources", "Report fraud & get help", "About GTR", "Privacy & safe use"],
+            ["Advanced investigation", "Personal Data Leak Check", "Dark Web Watch", "Saved indicators", "Information sources", "Report fraud & get help", "About GTR", "Privacy & safe use"],
             key="more_tools_choice",
             label_visibility="collapsed",
         )
     page = {
         "Advanced investigation": "Investigate IOC",
+        "Personal Data Leak Check": "Personal Data Leak Check",
         "Dark Web Watch": "Dark Web Watch",
         "Saved indicators": "Session watchlist",
         "Information sources": "Intelligence sources",
@@ -4622,6 +4867,10 @@ if page == "Home":
         unsafe_allow_html=True,
     )
     st.caption("GTR is an independent Indian online-safety project. It checks available information for warning signs; no result can guarantee that a link, message or file is safe.")
+
+
+elif page == "Personal Data Leak Check":
+    render_personal_exposure_page()
 
 
 elif page == "Dark Web Watch":
@@ -6270,6 +6519,7 @@ elif page == "Privacy & safe use":
         "- **Website and IP checks:** the address or IP you enter may be sent to relevant external security-information providers. Provider terms and retention practices also apply.\n"
         "- **File checks:** a selected file is temporarily processed by the GTR app server to calculate MD5, SHA-1 and SHA-256 hashes. The file contents are not sent to hash reputation providers and are not executed. The hashes are sent to the providers used for the lookup.\n"
         "- **Message checks:** pasted SMS, WhatsApp or email text is reviewed by GTR's simple warning-sign checker. It is not forwarded to the threat-intelligence providers. Do not paste OTPs, passwords, PINs or banking details.\n"
+        "- **Personal exposure reports:** after explicit consent, the verified Google email is sent to Have I Been Pwned for the requested breach search. An optional name is used only to personalise recovery guidance and is not sent to HIBP. GTR stores the free-report entitlement, purchased credit balance and Razorpay Payment Link reference; breach results remain in the browser session.\n"
         "- **Website behaviour analysis:** only after a separate confirmation, GTR sends the link to urlscan.io for a remote browser visit. GTR requests an unlisted report, which is not private; anyone with its link may be able to view it.\n"
         "- **Session information:** recent checks and watchlists are held in the current session and are not a permanent case history."
     )
