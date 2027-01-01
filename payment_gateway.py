@@ -58,7 +58,9 @@ def payment_configuration_status(settings: Any) -> tuple[bool, list[str]]:
         "Personal monthly Plan ID": razorpay.get("personal_plan_id"),
         "Business monthly Plan ID": razorpay.get("business_plan_id"),
         "Supabase URL": quota.get("supabase_url"),
-        "Supabase secret key": quota.get("secret_key"),
+        "Valid Supabase service-role key": (
+            True if is_supabase_service_key(quota.get("secret_key")) else None
+        ),
     }
     missing = [label for label, value in required.items() if not str(value or "").strip()]
     return not missing, missing
