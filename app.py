@@ -20,6 +20,7 @@ import gtr_enhancements as gtr_enhancements_module
 from usage_limiter import (
     rate_limit_configured, reserve_daily_lookup,
     finish_daily_lookup, release_daily_lookup, report_is_complete,
+    public_beta_limits_ready,
 )
 from threat_alerts import (
     email_alerts_configured, send_threat_alert, should_send_threat_alert,
@@ -29,7 +30,7 @@ from ip_intelligence import fetch_ip_profile, fetch_ip_registration_country
 from historical_intel import get_historical_ip_references
 from relationship_graph import build_ip_relationship_graph, RANSOM_ISAC_URL
 from malware_tools import analyse_uploaded_file, lookup_malware_family, malwarebazaar_hash_lookup
-from security_utils import html_text
+from security_utils import html_text, safe_display_filename
 from scam_news import (
     fetch_scam_news, fraud_statistics, country_complaint_statistics,
     wire_destination_statistics, fraud_resilience_rankings,
@@ -2782,6 +2783,23 @@ if not subscription_plan and subscription_info and subscription_info.get("active
 # --- Shared daily quota: one complete report per user per India calendar day ---
 daily_limit_settings = st.secrets.get("rate_limit", {})
 alert_settings = st.secrets.get("alerts", {})
+if (
+    not owner_unlimited
+    and gtr_access_settings.get("public_registration") is True
+):
+    @st.cache_data(ttl=60, show_spinner=False)
+    def _public_beta_guardrails_ready():
+        return public_beta_limits_ready(daily_limit_settings)
+
+    if not _public_beta_guardrails_ready():
+        show_brand_lockup(size=84)
+        st.error(
+            "Public registration is paused because GTR could not verify the Supabase "
+            "public-beta attempt-limit migration. Apply the latest "
+            "database/public_beta_attempt_limit.sql and confirm the service-role key."
+        )
+        st.stop()
+
 if not rate_limit_configured(daily_limit_settings) and not owner_unlimited:
     show_brand_lockup(size=84)
     st.markdown(
@@ -5645,7 +5663,7 @@ elif page == "Check a file":
         if uploaded is not None:
             st.markdown(
                 '<div class="gtr-file-selected"><strong>Selected file:</strong> '
-                + html_text(uploaded.name) + ' · ' + f'{uploaded.size:,}' + ' bytes</div>',
+                + html_text(safe_display_filename(uploaded.name)) + ' · ' + f'{uploaded.size:,}' + ' bytes</div>',
                 unsafe_allow_html=True,
             )
             if uploaded.size > 20 * 1024 * 1024:
@@ -5891,7 +5909,7 @@ elif page == "Investigate IOC":
             key="gtr_file_upload"
         )
         if uploaded is not None:
-            st.write(f"**Selected:** {uploaded.name} · {uploaded.size:,} bytes")
+            st.text(f"Selected: {safe_display_filename(uploaded.name)} · {uploaded.size:,} bytes")
             advanced_file_consent = st.checkbox(
                 "I understand that the selected file is temporarily processed by the GTR app server and only its hashes are sent to hash-check services.",
                 key="gtr_advanced_file_consent",
