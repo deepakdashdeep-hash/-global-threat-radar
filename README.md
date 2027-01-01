@@ -34,6 +34,57 @@ Tor/onion links or downloads alleged stolen data. The on-screen watch-term alert
 refresh while the Dark Web Watch page is open; they are not background email or
 push notifications.
 
+### Personal Data Leak Check (HIBP + Razorpay)
+
+The first release provides one free personal exposure report per verified Google
+account email, then offers Razorpay report-credit packs:
+
+- One additional report: INR 59
+- Three additional reports: INR 149
+
+The check uses the signed-in, Google-verified email address. The optional name is
+used only to personalise the recovery plan and is not sent to HIBP. Before a
+search, the user must explicitly consent to sending their email address to HIBP.
+The report includes breach dates, reported data categories and tailored recovery
+steps; GTR does not display, retrieve or store plaintext passwords or stolen
+records. HIBP must be visibly attributed wherever its breach data is shown.
+The report is held in the browser session only.
+
+To enable the provider:
+
+1. Obtain an HIBP API subscription tier that supports individual email searches.
+2. Add `HIBP_API_KEY` to Render's private `secrets.toml` or the server environment.
+3. Run `database/personal_exposure_payments.sql` in Supabase SQL Editor. This
+   creates the one-free-report entitlement, atomic report reservation/credit
+   functions and a server-only Razorpay Payment Link ledger.
+4. Confirm the existing `[razorpay]` API key ID/secret and `[rate_limit]`
+   Supabase URL/service key are configured in Render.
+5. Redeploy and test with Razorpay test mode and HIBP's documented test email
+   addresses before switching to live payments.
+
+The payment page uses server-created Razorpay Payment Links. GTR confirms a
+payment by fetching the link from Razorpay and matching its owner, reference,
+pack, amount and paid status before the Supabase function adds credits. A
+provider failure releases the reserved free report or paid credit. Do not
+manually grant credits based on a browser redirect or screenshot.
+
+HIBP's API terms prohibit a simple re-skin of its breach search. GTR therefore
+presents breach context together with a personalised recovery plan and clear
+HIBP attribution; review HIBP's current API terms and product requirements
+before enabling the commercial feature. Direct email search sends the email
+address to HIBP. The HIBP k-anonymity email search requires a higher plan and
+is not part of this Core-compatible first release.
+
+Razorpay keys and the HIBP key must remain server-side. Never place them in
+browser code, public repository files or user-visible logs. SpyCloud and
+additional dark-web/stealer-log feeds are not included in this first release;
+they require separate commercial approval.
+
+HIBP references:
+- https://haveibeenpwned.com/API/V3
+- https://haveibeenpwned.com/ProductFAQ
+- https://haveibeenpwned.com/TermsOfUse/
+
 ## Deploy to Streamlit Community Cloud
 1. Create a GitHub repository.
 2. Upload the contents of this folder to its root.
@@ -115,7 +166,7 @@ URLhaus, ThreatFox, optional AbuseIPDB and optional VirusTotal.
 Check provider API terms, rate limits, attribution and commercial permissions before charging customers.
 
 ## Limitations
-No match is not proof of safety. Risk scores are preliminary triage, not probabilities. GTR has Google sign-in and session-only history, but no self-service account deletion, paid billing or persistent case-management system. It does not execute files, block websites or monitor devices continuously. Security, privacy and legal reviews are required before commercial use.
+No match is not proof of safety. Risk scores are preliminary triage, not probabilities. GTR has Google sign-in and session-only investigation history, but no self-service account deletion or persistent case-management system. The Personal Data Leak Check stores only the report entitlement, purchased credit balance and payment-link reference; report results remain in the browser session. It does not execute files, block websites or monitor devices continuously. Security, privacy, provider-licensing and legal reviews are required before commercial use.
 
 
 ## Security status — development prototype
