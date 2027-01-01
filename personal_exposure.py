@@ -8,6 +8,7 @@ the UI must obtain explicit consent before calling this module.
 from __future__ import annotations
 
 import re
+from datetime import datetime, timezone
 from urllib.parse import quote
 
 import requests
@@ -217,7 +218,7 @@ def search_email_exposure(email: str, api_key: str, display_name: str = "", sess
         "recovery_plan": plan,
         "source": "Have I Been Pwned",
         "source_url": HIBP_SOURCE_URL,
-        "checked_at": __import__("datetime").datetime.now(__import__("datetime").timezone.utc).isoformat(),
+        "checked_at": datetime.now(timezone.utc).isoformat(),
         "privacy_note": (
             "The email address was sent to HIBP for this requested check. "
             "GTR does not receive, display or store plaintext passwords or stolen records."
