@@ -112,5 +112,79 @@ class PersonalExposureTests(unittest.TestCase):
         self.assertIn("Replace exposed security answers", titles)
 
 
-if __name__ == "__main__":
+
+    def test_leakcheck_public_match_returns_metadata_and_recovery_guidance(self):
+        response = Mock()
+        response.status_code = 200
+        response.json.return_value = {
+            "success": True,
+            "found": 3,
+            "fields": ["username", "password", "address"],
+            "sources": [
+                {"name": "ExampleBreach", "date": "2024-05"},
+                {"name": "AnotherBreach", "date": "2023-02"},
+            ],
+        }
+        session = Mock()
+        session.get.return_value = response
+
+        from personal_exposure import search_email_exposure_public
+        result = search_email_exposure_public(
+            " User@Example.com ", display_name="Sam Example", session=session
+        )
+
+        self.assertEqual(result["email"], "user@example.com")
+        self.assertEqual(result["source"], "LeakCheck Public API")
+        self.assertEqual(result["recovery_plan"]["breach_count"], 3)
+        self.assertEqual(len(result["breaches"]), 2)
+        self.assertIn("password", result["recovery_plan"]["matched_data_classes"])
+        self.assertEqual(result["recovery_plan"]["risk"], "High exposure")
+        self.assertIn(
+            "Change reused passwords",
+            [action["title"] for action in result["recovery_plan"]["actions"]],
+        )
+        args, kwargs = session.get.call_args
+        self.assertEqual(args[0], "https://leakcheck.io/api/public")
+        self.assertEqual(kwargs["params"], {"check": "user@example.com"})
+        self.assertNotIn("hibp-api-key", kwargs["headers"])
+        self.assertNotIn("password", str(result["breaches"]).lower())
+
+    def test_leakcheck_public_not_found_is_a_successful_clean_report(self):
+        response = Mock()
+        response.status_code = 200
+        response.json.return_value = {"success": False, "error": "Not found"}
+        session = Mock()
+        session.get.return_value = response
+
+        from personal_exposure import search_email_exposure_public
+        result = search_email_exposure_public("user@example.com", session=session)
+
+        self.assertTrue(result["success"])
+        self.assertEqual(result["status"], "No known match")
+        self.assertEqual(result["recovery_plan"]["breach_count"], 0)
+        self.assertEqual(result["recovery_plan"]["risk"], "No known match")
+
+    def test_leakcheck_rate_limit_is_not_reported_as_no_match(self):
+        response = Mock()
+        response.status_code = 429
+        response.json.return_value = {"success": False, "error": "Too many requests"}
+        session = Mock()
+        session.get.return_value = response
+
+        from personal_exposure import search_email_exposure_public
+        with self.assertRaises(ExposureProviderError):
+            search_email_exposure_public("user@example.com", session=session)
+
+    def test_leakcheck_invalid_query_does_not_consume_report(self):
+        response = Mock()
+        response.status_code = 200
+        response.json.return_value = {"success": False, "error": "Invalid email"}
+        session = Mock()
+        session.get.return_value = response
+
+        from personal_exposure import search_email_exposure_public
+        with self.assertRaises(ExposureProviderError):
+            search_email_exposure_public("user@example.com", session=session)
+
+\nif __name__ == "__main__":
     unittest.main()
