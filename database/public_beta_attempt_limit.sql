@@ -126,7 +126,17 @@ set search_path = pg_catalog
 as $function$
     select
         pg_catalog.to_regclass('private.gtr_daily_attempts') is not null
-        and pg_catalog.to_regclass('private.gtr_global_daily_attempts') is not null;
+        and pg_catalog.to_regclass('private.gtr_global_daily_attempts') is not null
+        and exists (
+            select 1
+            from pg_catalog.pg_proc as procedure
+            join pg_catalog.pg_namespace as namespace
+              on namespace.oid = procedure.pronamespace
+            where namespace.nspname = 'public'
+              and procedure.proname = 'gtr_reserve_daily_lookup'
+              and pg_catalog.pg_get_functiondef(procedure.oid)
+                  like '%gtr_daily_attempts%'
+        );
 $function$;
 
 revoke all on function public.gtr_public_beta_limits_ready() from public, anon, authenticated, service_role;
