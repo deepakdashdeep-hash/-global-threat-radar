@@ -1,0 +1,11 @@
+title = "GTR Gitleaks configuration"
+
+[allowlist]
+description = "False positive: a fixed, non-functional Supabase secret placeholder used only by legacy unit tests. Keep both the exact value and this exact path constrained."
+regexTarget = "secret"
+paths = [
+  '''tests/test_auth_utils\.py''',
+]
+regexes = [
+  '''^sb_secret_test_key_123456789$''',
+]
