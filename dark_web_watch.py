@@ -160,7 +160,17 @@ def fetch_ransomware_live_victims(api_key, year=None, month=None, session=None):
         )
         response.raise_for_status()
         if not _safe_api_response(response):
-            raise ValueError("The provider response did not come from the official Ransomware.live API host.")
+            return {
+                "configured": True,
+                "status": "Temporarily unavailable",
+                "message": "The provider response did not come from the official Ransomware.live API host.",
+                "source": "Ransomware.live",
+                "source_url": SOURCE_HOME,
+                "items": [],
+                "fetched_at": datetime.now(timezone.utc).isoformat(),
+                "year": year,
+                "month": month,
+            }
         body = getattr(response, "content", b"")
         if body and len(body) > MAX_RESPONSE_BYTES:
             raise ValueError("The provider response exceeded the 5 MB safety limit.")
