@@ -10,6 +10,7 @@ from dotenv import load_dotenv
 from threat_engine import investigate, get_secret, classify
 from message_checker import analyse_message
 from dark_web_indicators import assess_dark_web_indicators, assess_dark_web_record
+from dark_web_watch import fetch_ransomware_live_victims, match_watch_terms, ransomware_live_configured
 from gtr_enhancements import fetch_domain_context, urlscan_configured, submit_unlisted_scan, lookup_cve, is_cve, is_amtso_phishing_test_page, is_google_safe_browsing_test_page
 import gtr_enhancements as gtr_enhancements_module
 from usage_limiter import (
@@ -2912,6 +2913,210 @@ def render_dark_web_watch_guide():
     )
 
 
+
+@st.cache_data(ttl=600, show_spinner=False)
+def get_dark_web_watch_snapshot():
+    """Cache Ransomware.live records for 10 minutes; the API key remains server-side."""
+    return fetch_ransomware_live_victims(get_secret("RANSOMWARE_LIVE_API_KEY"))
+
+
+@st.fragment(run_every="10m")
+def render_dark_web_watch_feed():
+    """Show provider-attributed ransomware leak-site claims and watch-term alerts."""
+    snapshot = get_dark_web_watch_snapshot()
+    if not snapshot.get("configured"):
+        st.markdown(
+            '<div class="gtr-darkweb-setup"><strong>LIVE DARK-WEB FEED NOT CONNECTED</strong>'
+            '<p>GTR can display verified-source ransomware leak-site sightings after a provider key is configured. '
+            'The live provider is not connected to this deployment yet.</p></div>',
+            unsafe_allow_html=True,
+        )
+        st.markdown("**Enable the live feed**")
+        st.write(
+            "1. Create an API account with Ransomware.live and obtain an API key. "
+            "2. In Render, open your GTR web service → Environment. "
+            "3. Add the environment variable `RANSOMWARE_LIVE_API_KEY` with the key value. "
+            "4. Save changes and redeploy the service."
+        )
+        st.link_button("Ransomware.live API & account ↗", "https://api-pro.ransomware.live/docs")
+        st.caption(
+            "Without this key, GTR can still recognise dark-web wording patterns in submitted text, "
+            "but it cannot fetch ongoing ransomware leak-site reports."
+        )
+        return
+
+    items = snapshot.get("items", [])
+    if snapshot.get("status") == "Temporarily unavailable":
+        st.warning(
+            "The Ransomware.live feed could not be refreshed: "
+            + str(snapshot.get("message", "Provider temporarily unavailable"))
+        )
+        return
+
+    st.caption(
+        "Source: Ransomware.live · "
+        + str(snapshot.get("status", "Unknown"))
+        + " · Last successful retrieval: "
+        + str(snapshot.get("fetched_at", "not available"))[:19].replace("T", " ")
+        + " UTC"
+    )
+    st.warning(
+        "These are ransomware-group leak-site claims reported by an external intelligence provider. "
+        "A listing is not proof that the named organisation was breached or that the stolen data is authentic. "
+        "GTR does not open Tor links or download alleged stolen data."
+    )
+
+    group_count = len({item.get("group") for item in items if item.get("group")})
+    country_count = len({item.get("country") for item in items if item.get("country") and item.get("country") != "Not supplied"})
+    metric_cols = st.columns(3, gap="small")
+    metric_cols[0].metric("Provider-reported posts", len(items))
+    metric_cols[1].metric("Ransomware groups", group_count)
+    metric_cols[2].metric("Countries referenced", country_count)
+
+    if not items:
+        st.info(
+            "No victim posts were returned for the current month. This does not prove that no dark-web exposure exists."
+        )
+        return
+
+    # User-defined watch terms are held only in the current Streamlit session.
+    watch_input = st.text_input(
+        "Organisations, domains or sectors to watch (comma-separated)",
+        value=", ".join(st.session_state.get("gtr_dark_web_watch_terms", [])),
+        placeholder="example.in, company name, banking",
+        key="gtr_dark_web_watch_input",
+        help="Use public company names or domains only. Do not enter passwords, personal IDs or private data.",
+    )
+    if st.button("Save watch terms", key="gtr_dark_web_save_terms", type="secondary"):
+        terms = [term.strip()[:100] for term in watch_input.split(",") if len(term.strip()) >= 3]
+        st.session_state["gtr_dark_web_watch_terms"] = terms[:20]
+        st.success("Saved " + str(len(terms[:20])) + " watch term(s) for this browser session.")
+
+    watch_terms = st.session_state.get("gtr_dark_web_watch_terms", [])
+    session_seen_key = "gtr_dark_web_seen_ransomware_ids"
+    current_ids = {item.get("id") for item in items if item.get("id")}
+    if session_seen_key not in st.session_state:
+        # Establish a baseline on first visit; historic items should not be mislabelled as new.
+        st.session_state[session_seen_key] = list(current_ids)
+        new_items = []
+    else:
+        previous_ids = set(st.session_state.get(session_seen_key, []))
+        new_items = [item for item in items if item.get("id") and item["id"] not in previous_ids]
+        st.session_state[session_seen_key] = list((previous_ids | current_ids))[-1000:]
+
+    new_matches = match_watch_terms(new_items, watch_terms)
+    current_matches = match_watch_terms(items, watch_terms)
+    if new_matches:
+        st.error(
+            "🚨 NEW DARK-WEB SOURCE ALERT: "
+            + str(len(new_matches))
+            + " new Ransomware.live listing(s) match your saved watch terms: "
+            + ", ".join(sorted({term for item in new_matches for term in item.get("matched_watch_terms", [])}))
+        )
+    elif new_items:
+        st.info(
+            str(len(new_items))
+            + " new ransomware leak-site listing(s) detected in the provider feed. Review the entries below."
+        )
+
+    filter_col, count_col = st.columns([2, 1], gap="small")
+    countries = sorted({str(item.get("country", "Not supplied")) for item in items})
+    with filter_col:
+        selected_country = st.selectbox(
+            "Filter by reported country",
+            ["All countries"] + countries,
+            key="gtr_dark_web_country_filter",
+        )
+    with count_col:
+        st.markdown(
+            '<div class="gtr-darkweb-live-label">🔴 DARK WEB SOURCE MATCH</div>',
+            unsafe_allow_html=True,
+        )
+
+    visible = items if selected_country == "All countries" else [
+        item for item in items if str(item.get("country", "Not supplied")) == selected_country
+    ]
+    if watch_terms:
+        st.caption(
+            str(len(current_matches))
+            + " current listing(s) match your saved watch terms. "
+            + str(len(new_matches))
+            + " of these are newly seen during this page session."
+        )
+    else:
+        st.caption("Save watch terms to receive an on-screen alert when a new provider listing mentions them.")
+
+    for item in visible[:40]:
+        watch_hits = item.get("matched_watch_terms", [])
+        with st.container(border=True):
+            st.markdown(
+                '<div class="gtr-darkweb-live-card">'
+                '<div class="gtr-darkweb-live-kicker">🔴 DARK WEB SOURCE MATCH · RANSOMWARE.LIVE</div>'
+                '<div class="gtr-darkweb-live-title">' + html_text(item.get("website", "Organisation not named")) + '</div>'
+                '<div class="gtr-darkweb-live-tags">'
+                '<span>GROUP: ' + html_text(item.get("group", "Not supplied")) + '</span>'
+                '<span>COUNTRY: ' + html_text(item.get("country", "Not supplied")) + '</span>'
+                '<span>SECTOR: ' + html_text(item.get("sector", "Not supplied")) + '</span>'
+                '<span>REPORTED: ' + html_text(item.get("discovered", "Date not supplied")) + '</span>'
+                '</div></div>',
+                unsafe_allow_html=True,
+            )
+            st.write(item.get("description") or "No additional public description supplied.")
+            if watch_hits:
+                st.error("Matches your watch terms: " + ", ".join(watch_hits))
+            if item.get("post_reference"):
+                st.caption(item["post_reference"])
+            st.caption(item.get("verification", "Provider-reported claim; verify independently."))
+            st.link_button("View provider information ↗", item.get("source_url", "https://www.ransomware.live"), use_container_width=False)
+
+
+def render_dark_web_watch_page():
+    render_gtr_page_hero(
+        "GTR / DARK WEB WATCH",
+        "Dark Web",
+        "threat watch.",
+        "See ongoing ransomware leak-site claims, identify provider-attributed dark-web reports and watch for new listings that mention an organisation or domain.",
+        "🕸️",
+        tags=("PROVIDER-ATTRIBUTED ALERTS", "RANSOMWARE LEAK-SITE WATCH", "NEW-MATCH NOTICES"),
+    )
+    st.markdown(
+        textwrap.dedent("""\
+        <style>
+        .gtr-darkweb-setup{margin:8px 0 14px;padding:17px 19px;border:1px solid #E5B6AC;
+          border-left:6px solid #C9342C;border-radius:15px;background:linear-gradient(110deg,#FFF0ED,#FFFAF8);
+          color:#493A3D;line-height:1.55;}
+        .gtr-darkweb-setup strong{display:block;color:#A62D2B;font-size:14px;font-weight:950;letter-spacing:.7px;}
+        .gtr-darkweb-setup p{margin:6px 0 0;font-size:13px;}
+        .gtr-darkweb-live-label{margin-top:29px;padding:9px 10px;border-radius:10px;background:#7B242B;
+          color:#FFFFFF;text-align:center;font-size:10px;font-weight:950;letter-spacing:.8px;}
+        .gtr-darkweb-live-card{margin:0 0 7px;padding:12px 14px;border:1px solid #E4B7B0;
+          border-left:5px solid #C9342C;border-radius:12px;background:linear-gradient(110deg,#FFF2EF,#FFFFFF);}
+        .gtr-darkweb-live-kicker{color:#A72B29;font-size:9px;font-weight:950;letter-spacing:1.2px;}
+        .gtr-darkweb-live-title{color:#213E57;font-size:19px;font-weight:950;margin-top:5px;line-height:1.25;}
+        .gtr-darkweb-live-tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:9px;}
+        .gtr-darkweb-live-tags span{padding:5px 7px;border-radius:7px;background:#173D5C;color:#FFFFFF;
+          font-size:9px;font-weight:850;letter-spacing:.25px;}
+        </style>
+        """),
+        unsafe_allow_html=True,
+    )
+    refresh_col, refresh_note = st.columns([1.2, 4], gap="small", vertical_alignment="center")
+    with refresh_col:
+        if st.button("↻ Refresh dark-web feed", type="primary", use_container_width=True, key="gtr_darkweb_refresh"):
+            get_dark_web_watch_snapshot.clear()
+            st.rerun()
+    with refresh_note:
+        st.caption("Auto-refreshes every 10 minutes while this page is open. Watch terms and newly seen alert state are held in this browser session.")
+    render_dark_web_watch_feed()
+    st.markdown("### What counts as a dark-web indicator?")
+    render_dark_web_watch_guide()
+    st.info(
+        "Coverage note: this live integration monitors ransomware leak-site victim claims supplied by Ransomware.live. "
+        "It is not a complete search of dark-web marketplaces, stolen-card shops, private forums or every scam operation. "
+        "For broader credentials and stealer-log monitoring, GTR will need a separately licensed exposure-intelligence provider."
+    )
+
+
 def provider_status():
     return {
         "ThreatFox": bool(get_secret("ABUSECH_AUTH_KEY")),
@@ -2919,6 +3124,7 @@ def provider_status():
         "AbuseIPDB": bool(get_secret("ABUSEIPDB_API_KEY")),
         "VirusTotal": bool(get_secret("VIRUSTOTAL_API_KEY")),
         "MalwareBazaar": bool(get_secret("ABUSECH_AUTH_KEY")),
+        "Ransomware.live dark-web watch": ransomware_live_configured(get_secret("RANSOMWARE_LIVE_API_KEY")),
         "urlscan.io": urlscan_configured(st.secrets.get("urlscan", {})),
     }
 
@@ -4027,7 +4233,7 @@ with st.sidebar:
         "Home", "Check a link", "Check a message", "Check a file",
         "Report fraud & get help", "My checks", "Investigation history",
         "Plans & billing", "More tools", "Investigate IOC", "Session watchlist",
-        "Intelligence sources", "Scam News & Global Fraud", "Privacy & safe use", "About GTR",
+        "Intelligence sources", "Scam News & Global Fraud", "Dark Web Watch", "Privacy & safe use", "About GTR",
         "Owner Control Centre",
     }
     if page not in valid_pages or (page == "Owner Control Centre" and access_role != "owner"):
@@ -4080,12 +4286,13 @@ if page == "More tools":
         st.markdown("**Choose a GTR tool**")
         tool_choice = st.selectbox(
             "Select the tool you want to open",
-            ["Advanced investigation", "Saved indicators", "Information sources", "Report fraud & get help", "About GTR", "Privacy & safe use"],
+            ["Advanced investigation", "Dark Web Watch", "Saved indicators", "Information sources", "Report fraud & get help", "About GTR", "Privacy & safe use"],
             key="more_tools_choice",
             label_visibility="collapsed",
         )
     page = {
         "Advanced investigation": "Investigate IOC",
+        "Dark Web Watch": "Dark Web Watch",
         "Saved indicators": "Session watchlist",
         "Information sources": "Intelligence sources",
         "Report fraud & get help": "Report fraud & get help",
@@ -4417,6 +4624,10 @@ if page == "Home":
     st.caption("GTR is an independent Indian online-safety project. It checks available information for warning signs; no result can guarantee that a link, message or file is safe.")
 
 
+elif page == "Dark Web Watch":
+    render_dark_web_watch_page()
+
+
 elif page == "Scam News & Global Fraud":
     # Load the shared feed snapshot before any section reads source status.
     # This prevents the Official Feeds panel from referencing an undefined variable.
@@ -4594,6 +4805,11 @@ elif page == "Scam News & Global Fraud":
         "the United Kingdom, Canada and Singapore. Some global advisories are shown separately below."
     )
     render_country_news_feed()
+
+    st.divider()
+    st.markdown("### Dark Web Watch — ongoing ransomware leak-site claims")
+    st.caption("Provider-attributed dark-web source alerts. A listing is a reported claim, not independently confirmed proof of a breach.")
+    render_dark_web_watch_page()
 
     st.divider()
     st.markdown("### Latest scam and fraud news")
