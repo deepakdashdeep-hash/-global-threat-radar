@@ -6,6 +6,7 @@ from security_utils import (
     html_text, is_supabase_service_key, safe_display_filename,
 )
 from usage_limiter import public_beta_limits_ready
+from usage_limiter import rate_limit_configured
 
 
 class HtmlTextTests(unittest.TestCase):
@@ -23,6 +24,20 @@ class HtmlTextTests(unittest.TestCase):
 
 
 class SupabaseServiceKeyTests(unittest.TestCase):
+
+    def test_rate_limit_configuration_rejects_anon_jwt(self):
+        def encode(value):
+            return base64.urlsafe_b64encode(value).decode("ascii").rstrip("=")
+        token = encode(b'{}') + "." + encode(b'{"role":"anon"}') + ".signature"
+        self.assertFalse(rate_limit_configured({
+            "supabase_url": "https://example.supabase.co",
+            "secret_key": token,
+        }))
+        self.assertTrue(rate_limit_configured({
+            "supabase_url": "https://example.supabase.co",
+            "secret_key": "sb_secret_" + ("x" * 40),
+        }))
+
     @staticmethod
     def _jwt_with_role(role):
         def encode(value):
@@ -63,7 +78,7 @@ class SupabaseServiceKeyTests(unittest.TestCase):
 
 class SafeFilenameTests(unittest.TestCase):
     def test_removes_paths_and_control_characters(self):
-        self.assertEqual(safe_display_filename("../../invoices\\x00report.pdf"), "report.pdf")
+        self.assertEqual(safe_display_filename("../../invoices\x00report.pdf"), "report.pdf")
 
     def test_limits_filename_length(self):
         self.assertEqual(len(safe_display_filename("a" * 200)), 120)
