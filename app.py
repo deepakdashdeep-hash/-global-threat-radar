@@ -3342,7 +3342,7 @@ def render_personal_exposure_page():
                         st.write("Reported categories: " + ", ".join(breach["data_classes"]))
         else:
             st.info("HIBP returned no matching publicly searchable breach records for this email. This does not establish that no data has ever been exposed.")
-        st.markdown("### Your personalised recovery plan")
+        st.markdown("### " + html_text(recovery.get("greeting") or "Your personalised recovery plan"))
         for action in recovery.get("actions", []):
             with st.container(border=True):
                 st.markdown("**" + html_text(action.get("priority")) + " · " + html_text(action.get("title")) + "**")
