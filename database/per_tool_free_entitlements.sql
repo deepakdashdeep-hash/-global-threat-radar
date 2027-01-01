@@ -51,7 +51,7 @@ begin
        or position('@' in clean_email) < 2 then
         raise exception 'Invalid user email';
     end if;
-    if clean_tool not in ('link', 'message', 'file', 'advanced_ioc') then
+    if clean_tool is null or clean_tool not in ('link', 'message', 'file', 'advanced_ioc') then
         raise exception 'Invalid free tool key';
     end if;
     if p_usage_date is null then
