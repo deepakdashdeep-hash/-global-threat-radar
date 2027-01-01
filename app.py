@@ -2693,6 +2693,30 @@ def render_gtr_cover(authenticated=False):
                     unsafe_allow_html=True,
                 )
 
+    st.divider()
+    st.markdown("### Free first checks and transparent pricing")
+    st.markdown(
+        "**Free trial:** one successful first check for each tool per verified Google account "
+        "(Link, Message, File, Advanced IOC and Personal Data Leak Check). "
+        "Failed or incomplete checks do not use the trial. Scam News remains free to browse."
+    )
+    public_price_cols = st.columns(2, gap="medium")
+    with public_price_cols[0]:
+        with st.container(border=True):
+            st.markdown("#### GTR Personal")
+            st.markdown("## ₹150 / month")
+            st.caption("For individual users.")
+    with public_price_cols[1]:
+        with st.container(border=True):
+            st.markdown("#### GTR Business")
+            st.markdown("## ₹1,500 / month")
+            st.caption("For business accounts.")
+    st.caption(
+        "Monthly subscriptions are currently optional support plans. They do not reset "
+        "one-time free investigation allowances or add extra scans. Google sign-in is required "
+        "to run checks; visitors can view this page and the prices without signing in."
+    )
+
     st.caption(
         "GTR is an independent Indian online-safety project. It is not a government service, "
         "does not guarantee detection of every scam and should not replace advice from your bank or the authorities."
@@ -2791,26 +2815,19 @@ if (
         return public_beta_limits_ready(daily_limit_settings)
 
     if not _public_beta_guardrails_ready():
-        show_brand_lockup(size=84)
-        st.error(
-            "Public registration is paused because GTR could not verify the Supabase "
-            "public-beta attempt-limit and per-tool entitlement migrations. Apply "
-            "database/public_beta_attempt_limit.sql and then "
-            "database/per_tool_free_entitlements.sql, and confirm the service-role key."
+        st.warning(
+            "GTR is open for browsing, but investigations are temporarily unavailable. "
+            "The Supabase public-beta attempt-limit and per-tool entitlement migrations "
+            "must be verified before any free check can start. No provider requests will "
+            "be sent unless the server can reserve and record the one-time allowance."
         )
-        st.stop()
 
 if not rate_limit_configured(daily_limit_settings) and not owner_unlimited:
-    show_brand_lockup(size=84)
-    st.markdown(
-        '<div class="hero-wrap"><div class="hero-kicker">GTR / DAILY LIMIT SETUP</div>'
-        '<div class="hero-title">Free-check protection is being configured.</div>'
-        '<div class="hero-copy">GTR access is temporarily paused until the owner connects the shared '
-        'database for one-time free checks per tool and daily abuse protection.</div></div>',
-        unsafe_allow_html=True
+    st.warning(
+        "GTR is available to browse, but checks are disabled until the owner configures "
+        "the server-side Supabase service-role connection. Each investigation will fail "
+        "closed without a successful one-time allowance reservation."
     )
-    st.markdown("Ask the owner to apply the **per-tool free entitlement** Supabase migrations listed in the project README.")
-    st.stop()
 
 # Public-beta notice and affirmative acknowledgement for non-owner accounts.
 if not owner_unlimited and not st.session_state.get("gtr_beta_notice_accepted", False):
@@ -6386,14 +6403,14 @@ from_email = "GTR Alerts <alerts@your-verified-domain.com>" """.strip(),
         'public_registration = true',
         language="toml"
     )
-    st.caption("To open the public beta, add public_registration = true in Streamlit Secrets only after completing the Supabase quota and public-beta attempt-limit setup in README.")
+    st.caption("Set public_registration = true to let verified Google accounts enter the public beta. Visitors can view the public landing page and prices without signing in; investigation requests remain fail-closed until all Supabase migrations and the service-role key are verified.")
     st.markdown("### Public beta safeguards")
     if rate_limit_configured(daily_limit_settings):
         st.success("Supabase daily quota credentials are present.")
-        st.caption("Before public registration, confirm that both database scripts have been run: the original daily quota schema and database/public_beta_attempt_limit.sql.")
+        st.caption("Before enabling investigations, run database/supabase_daily_quota.sql, database/public_beta_attempt_limit.sql and database/per_tool_free_entitlements.sql in that order.")
     else:
-        st.error("Supabase daily quota is not configured. Non-owner accounts will remain blocked even if public registration is enabled.")
-    st.caption("Current beta limits after the database migration: one completed report per account per India day, up to five attempts per account per day, and 100 attempts across the public beta per India day.")
+        st.warning("Supabase daily quota is not configured. Visitors can still browse GTR and view prices, but investigation requests will be blocked until the server-side connection is valid.")
+    st.caption("After all migrations: one successful lifetime free check per tool per verified Google account; up to five check attempts per account per India day and 100 attempts across the public beta per India day. Daily attempt caps do not reset the one-time trial.")
     st.markdown("### Account permissions")
     st.write("**Owner account:** " + google_email)
     approved_users = approved_email_list(gtr_access_settings)
