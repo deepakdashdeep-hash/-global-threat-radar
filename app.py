@@ -9,7 +9,10 @@ from pathlib import Path
 from dotenv import load_dotenv
 from threat_engine import investigate, get_secret, classify
 from message_checker import analyse_message
-from personal_exposure import ExposureProviderError, hibp_configured, search_email_exposure
+from personal_exposure import (
+    ExposureProviderError, hibp_configured,
+    search_email_exposure, search_email_exposure_public,
+)
 from dark_web_indicators import assess_dark_web_indicators, assess_dark_web_record
 from dark_web_watch import fetch_ransomware_live_victims, match_watch_terms, ransomware_live_configured
 from gtr_enhancements import fetch_domain_context, urlscan_configured, submit_unlisted_scan, lookup_cve, is_cve, is_amtso_phishing_test_page, is_google_safe_browsing_test_page
@@ -3124,12 +3127,12 @@ def render_dark_web_watch_page():
 
 
 def render_personal_exposure_page():
-    """Show one free personalised HIBP exposure report, then paid report packs."""
+    """Show one free LeakCheck report, then paid repeat reports (HIBP is optional)."""
     render_gtr_page_hero(
         "GTR / PERSONAL DATA EXPOSURE",
         "Find your",
         "data exposure.",
-        "Check your verified account email against HIBP's indexed breach records, understand which categories may have been exposed and get a practical recovery plan.",
+        "Check your verified account email against indexed breach sources, see which information categories may have been exposed and get a practical recovery plan.",
         "🪪",
         tags=("ONE FREE REPORT", "₹59 SINGLE REPORT", "₹149 FOR THREE"),
     )
@@ -3167,7 +3170,7 @@ def render_personal_exposure_page():
     )
 
     st.markdown(
-        '<div class="gtr-exposure-note"><span>🔐</span><div><strong>Identity protection:</strong> This first release checks only the verified Google email you signed in with. Your optional name is used only to personalise the recovery guidance; it is not sent to HIBP. The email address is sent to Have I Been Pwned for the requested search, so review the consent before continuing.</div></div>',
+        '<div class="gtr-exposure-note"><span>🔐</span><div><strong>Identity protection:</strong> GTR checks only the Google email you have verified by signing in. Your optional name is used only to personalise the recovery guidance. The selected breach-search provider receives your email only after you give consent. GTR does not retrieve or display leaked passwords or stolen record values.</div></div>',
         unsafe_allow_html=True,
     )
     st.markdown("**Verified Google account email**")
@@ -3175,19 +3178,31 @@ def render_personal_exposure_page():
     st.caption("To check a different email address, that address would first need its own ownership-verification step. GTR does not allow name-only lookups of other people.")
 
     hibp_key = get_secret("HIBP_API_KEY")
-    if not hibp_configured(hibp_key):
-        st.warning(
-            "Personal exposure searches are not active yet. The GTR owner must add a valid HIBP_API_KEY to the Render server environment and hold a HIBP subscription that permits individual email searches."
-        )
-        st.link_button("HIBP API and subscription ↗", "https://haveibeenpwned.com/Subscription", use_container_width=False)
-        return
-
     try:
         balance = get_exposure_access(st.secrets, google_email)
     except PaymentGatewayError as exc:
         st.error(str(exc))
         st.info("The GTR owner must run database/personal_exposure_payments.sql in Supabase before this feature can issue free reports or paid credits.")
         return
+
+    free_report_available = bool(balance.get("free_report_available"))
+    available_credits = int(balance.get("available_credits") or 0)
+    # Keep the complimentary lookup on LeakCheck Public API so it needs no paid key.
+    # Paid reports use HIBP only when the owner has configured a valid HIBP key.
+    provider_is_hibp = (not free_report_available and available_credits > 0 and hibp_configured(hibp_key))
+    provider_name = "Have I Been Pwned (HIBP)" if provider_is_hibp else "LeakCheck Public API"
+    provider_slug = "hibp" if provider_is_hibp else "leakcheck"
+
+    st.caption(
+        "Free email checks use the LeakCheck Public API (no API key required). "
+        + ("Paid report credits will use HIBP because its API key is configured." if provider_is_hibp
+           else "LeakCheck is also used for any additional report when HIBP is not configured.")
+    )
+    st.markdown(
+        '<span style="font-size:11px;color:#60798A">Free-source attribution: '
+        '<a href="https://leakcheck.io/" target="_blank" rel="noopener noreferrer">Powered by LeakCheck</a>.</span>',
+        unsafe_allow_html=True,
+    )
 
     balance_cols = st.columns(3, gap="small")
     balance_cols[0].metric("Free report", "Available" if balance.get("free_report_available") else "Used" if balance.get("free_status") == "used" else "In progress")
@@ -3207,8 +3222,8 @@ def render_personal_exposure_page():
                 placeholder="Enter your name",
             )
             consent = st.checkbox(
-                "I authorise GTR to send my verified Google email address to Have I Been Pwned (HIBP) for this exposure check. I understand HIBP will receive the email address.",
-                key="gtr_exposure_hibp_consent",
+                f"I authorise GTR to send my verified Google email address to {provider_name} for this exposure check. I understand that this provider will receive the email address. The public LeakCheck service returns breach-source names and exposed-data categories, not the underlying leaked values.",
+                key=f"gtr_exposure_consent_{provider_slug}",
             )
             if st.button(
                 "🔎  Generate my exposure report",
@@ -3227,11 +3242,14 @@ def render_personal_exposure_page():
                         elif reservation.get("status") == "in_progress":
                             st.info("An exposure report is already running for this account.")
                         else:
-                            st.error("GTR could not reserve the report. No HIBP search was started.")
+                            st.error("GTR could not reserve the report. No external data-leak lookup was started.")
                     else:
                         reservation_id = reservation.get("reservation_id")
-                        with st.spinner("Checking HIBP breach records and preparing your recovery guidance..."):
-                            report = search_email_exposure(google_email, hibp_key, display_name)
+                        with st.spinner("Checking " + provider_name + " breach records and preparing your recovery guidance..."):
+                            if provider_is_hibp:
+                                report = search_email_exposure(google_email, hibp_key, display_name)
+                            else:
+                                report = search_email_exposure_public(google_email, display_name)
                         completed = finish_exposure_report(st.secrets, google_email, reservation_id)
                         if not completed:
                             release_exposure_report(st.secrets, google_email, reservation_id)
@@ -3328,34 +3346,44 @@ def render_personal_exposure_page():
                 unsafe_allow_html=True,
             )
         if last_report.get("breaches"):
-            st.markdown("### Breach records")
+            st.markdown("### Breach sources")
+            report_source = str(last_report.get("source") or "Exposure provider")
             for breach in last_report["breaches"]:
                 with st.container(border=True):
-                    verified_label = "HIBP verified" if breach.get("is_verified") else "HIBP unverified"
-                    st.markdown("**" + html_text(breach.get("title")) + "**  ·  " + html_text(verified_label))
-                    st.caption(
-                        "Domain: " + (html_text(breach.get("domain")) or "not supplied")
-                        + " · Breach date: " + (html_text(breach.get("breach_date")) or "not supplied")
-                        + " · Added to HIBP: " + (html_text(breach.get("added_date")) or "not supplied")
-                    )
+                    if report_source == "Have I Been Pwned":
+                        source_label = "HIBP verified" if breach.get("is_verified") else "HIBP unverified"
+                    else:
+                        source_label = "LeakCheck source"
+                    st.markdown("**" + html_text(breach.get("title")) + "**  ·  " + html_text(source_label))
+                    if report_source == "Have I Been Pwned":
+                        st.caption(
+                            "Domain: " + (html_text(breach.get("domain")) or "not supplied")
+                            + " · Breach date: " + (html_text(breach.get("breach_date")) or "not supplied")
+                            + " · Added to HIBP: " + (html_text(breach.get("added_date")) or "not supplied")
+                        )
+                    else:
+                        st.caption("Reported breach date: " + (html_text(breach.get("breach_date")) or "not supplied"))
                     if breach.get("data_classes"):
                         st.write("Reported categories: " + ", ".join(breach["data_classes"]))
         else:
-            st.info("HIBP returned no matching publicly searchable breach records for this email. This does not establish that no data has ever been exposed.")
+            st.info(str(last_report.get("source") or "The provider") + " returned no matching publicly searchable breach records for this email. This does not establish that no data has ever been exposed.")
         st.markdown("### " + html_text(recovery.get("greeting") or "Your personalised recovery plan"))
         for action in recovery.get("actions", []):
             with st.container(border=True):
                 st.markdown("**" + html_text(action.get("priority")) + " · " + html_text(action.get("title")) + "**")
                 st.write(action.get("detail", ""))
         st.caption(last_report.get("scope_note", ""))
+        source_name = str(last_report.get("source") or "Exposure intelligence provider")
+        source_url = html_text(last_report.get("source_url") or "https://leakcheck.io/")
         st.markdown(
-            'Breach data source: <a href="https://haveibeenpwned.com" target="_blank" rel="noopener noreferrer">Have I Been Pwned (HIBP)</a>.',
+            'Breach data source: <a href="' + source_url + '" target="_blank" rel="noopener noreferrer">'
+            + html_text(source_name) + '</a>.',
             unsafe_allow_html=True,
         )
         st.caption("The report is held only in this browser session. GTR does not store breach results or stolen passwords in its database.")
 
     st.caption(
-        "This first release checks only the signed-in account's email against HIBP's searchable breach records. "
+        "This first release checks only the signed-in account's email against the selected provider's indexed breach records. "
         "It does not search every dark-web marketplace, private forum or ransomware leak site. "
         "Stealer-log monitoring and cross-email identity matching require additional provider permissions and ownership checks."
     )
@@ -3368,7 +3396,8 @@ def provider_status():
         "VirusTotal": bool(get_secret("VIRUSTOTAL_API_KEY")),
         "MalwareBazaar": bool(get_secret("ABUSECH_AUTH_KEY")),
         "Ransomware.live dark-web watch": ransomware_live_configured(get_secret("RANSOMWARE_LIVE_API_KEY")),
-        "Have I Been Pwned personal exposure": hibp_configured(get_secret("HIBP_API_KEY")),
+        "LeakCheck Public email exposure (no key required)": True,
+        "Have I Been Pwned personal exposure (optional paid source)": hibp_configured(get_secret("HIBP_API_KEY")),
         "urlscan.io": urlscan_configured(st.secrets.get("urlscan", {})),
     }
 
@@ -6519,7 +6548,7 @@ elif page == "Privacy & safe use":
         "- **Website and IP checks:** the address or IP you enter may be sent to relevant external security-information providers. Provider terms and retention practices also apply.\n"
         "- **File checks:** a selected file is temporarily processed by the GTR app server to calculate MD5, SHA-1 and SHA-256 hashes. The file contents are not sent to hash reputation providers and are not executed. The hashes are sent to the providers used for the lookup.\n"
         "- **Message checks:** pasted SMS, WhatsApp or email text is reviewed by GTR's simple warning-sign checker. It is not forwarded to the threat-intelligence providers. Do not paste OTPs, passwords, PINs or banking details.\n"
-        "- **Personal exposure reports:** after explicit consent, the verified Google email is sent to Have I Been Pwned for the requested breach search. An optional name is used only to personalise recovery guidance and is not sent to HIBP. GTR stores the free-report entitlement, purchased credit balance and Razorpay Payment Link reference; breach results remain in the browser session.\n"
+        "- **Personal exposure reports:** after explicit consent, the verified Google email is sent to LeakCheck Public API for the complimentary check. For paid reports, GTR may use Have I Been Pwned when its paid API key is configured; otherwise it uses LeakCheck Public API. The selected provider receives the email address. An optional name is used only to personalise recovery guidance and is not sent to either provider. GTR stores the free-report entitlement, purchased credit balance and Razorpay Payment Link reference; breach results remain in the browser session. LeakCheck returns source names and exposed-data categories, not leaked values or passwords.\n"
         "- **Website behaviour analysis:** only after a separate confirmation, GTR sends the link to urlscan.io for a remote browser visit. GTR requests an unlisted report, which is not private; anyone with its link may be able to view it.\n"
         "- **Session information:** recent checks and watchlists are held in the current session and are not a permanent case history."
     )
