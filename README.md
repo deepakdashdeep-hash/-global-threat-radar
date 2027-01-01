@@ -34,33 +34,41 @@ Tor/onion links or downloads alleged stolen data. The on-screen watch-term alert
 refresh while the Dark Web Watch page is open; they are not background email or
 push notifications.
 
-### Personal Data Leak Check (HIBP + Razorpay)
+### Personal Data Leak Check (LeakCheck + optional HIBP + Razorpay)
 
-The first release provides one free personal exposure report per verified Google
-account email, then offers Razorpay report-credit packs:
+GTR provides one free personal data-leak report per verified Google account
+email. The complimentary check uses the LeakCheck Public API, which requires no
+API key and returns breach-source names, dates and exposed-data categories. It
+does not return passwords or the underlying leaked values. LeakCheck permits
+commercial use of its Public API when GTR displays a visible
+[Powered by LeakCheck](https://leakcheck.io/) link. The Public API is limited
+to one request per second; GTR serialises lookups within each app process.
+
+After the free report, users can purchase additional report credits:
 
 - One additional report: INR 59
 - Three additional reports: INR 149
 
-The check uses the signed-in, Google-verified email address. The optional name is
-used only to personalise the recovery plan and is not sent to HIBP. Before a
-search, the user must explicitly consent to sending their email address to HIBP.
-The report includes breach dates, reported data categories and tailored recovery
-steps; GTR does not display, retrieve or store plaintext passwords or stolen
-records. HIBP must be visibly attributed wherever its breach data is shown.
-The report is held in the browser session only.
+The check uses only the signed-in, Google-verified email address. The optional
+name is used only to personalise the recovery plan and is not sent to either
+provider. Before each search, the user must explicitly consent to sending the
+email address to the selected provider. Paid reports use HIBP when a valid
+`HIBP_API_KEY` is configured; otherwise, GTR continues to use LeakCheck Public
+API. HIBP data is attributed in the report. The report is held in the browser
+session only; GTR does not display, retrieve or store plaintext passwords or
+stolen record values.
 
-To enable the provider:
+To enable report entitlements and payments:
 
-1. Obtain an HIBP API subscription tier that supports individual email searches.
-2. Add `HIBP_API_KEY` to Render's private `secrets.toml` or the server environment.
-3. Run `database/personal_exposure_payments.sql` in Supabase SQL Editor. This
+1. Run `database/personal_exposure_payments.sql` in Supabase SQL Editor. This
    creates the one-free-report entitlement, atomic report reservation/credit
    functions and a server-only Razorpay Payment Link ledger.
-4. Confirm the existing `[razorpay]` API key ID/secret and `[rate_limit]`
+2. Confirm the existing `[razorpay]` API key ID/secret and `[rate_limit]`
    Supabase URL/service key are configured in Render.
-5. Redeploy and test with Razorpay test mode and HIBP's documented test email
-   addresses before switching to live payments.
+3. Optional: obtain an HIBP API subscription tier that supports individual
+   email searches and add `HIBP_API_KEY` to Render's private `secrets.toml`
+   or server environment. This is not required for the free LeakCheck report.
+4. Redeploy and test with Razorpay test mode before switching to live payments.
 
 The payment page uses server-created Razorpay Payment Links. GTR confirms a
 payment by fetching the link from Razorpay and matching its owner, reference,
@@ -68,22 +76,23 @@ pack, amount and paid status before the Supabase function adds credits. A
 provider failure releases the reserved free report or paid credit. Do not
 manually grant credits based on a browser redirect or screenshot.
 
-HIBP's API terms prohibit a simple re-skin of its breach search. GTR therefore
-presents breach context together with a personalised recovery plan and clear
-HIBP attribution; review HIBP's current API terms and product requirements
-before enabling the commercial feature. Direct email search sends the email
-address to HIBP. The HIBP k-anonymity email search requires a higher plan and
-is not part of this Core-compatible first release.
+For HIBP-powered paid reports, HIBP's API terms prohibit a simple re-skin of its
+breach search. GTR presents breach context together with a personalised recovery
+plan and clear HIBP attribution. Review HIBP's current API terms and product
+requirements before enabling the commercial HIBP route. Direct email search
+sends the email address to HIBP. The HIBP k-anonymity email search requires a
+higher plan and is not used by this direct-search feature.
 
-Razorpay keys and the HIBP key must remain server-side. Never place them in
-browser code, public repository files or user-visible logs. SpyCloud and
-additional dark-web/stealer-log feeds are not included in this first release;
-they require separate commercial approval.
+Razorpay and HIBP keys must remain server-side. Never place them in browser
+code, public repository files or user-visible logs. SpyCloud and additional
+dark-web/stealer-log feeds are not included in this first release; they require
+separate commercial approval.
 
-HIBP references:
-- https://haveibeenpwned.com/API/V3
-- https://haveibeenpwned.com/ProductFAQ
-- https://haveibeenpwned.com/TermsOfUse/
+References:
+- LeakCheck Public API: https://docs.leakcheck.io/public-api/lookup
+- HIBP API: https://haveibeenpwned.com/API/V3
+- HIBP Product FAQ: https://haveibeenpwned.com/ProductFAQ
+- HIBP Terms: https://haveibeenpwned.com/TermsOfUse/
 
 ## Deploy to Streamlit Community Cloud
 1. Create a GitHub repository.
