@@ -13,6 +13,8 @@ from urllib.parse import quote
 
 import requests
 
+from security_utils import is_supabase_service_key
+
 
 RAZORPAY_API = "https://api.razorpay.com/v1"
 TIMEOUT_SECONDS = 20
@@ -99,15 +101,18 @@ def _supabase_request(settings: Any, method: str, path: str, payload: dict | lis
     quota = _section(settings, "rate_limit")
     project_url = str(quota.get("supabase_url") or "").strip().rstrip("/")
     secret_key = str(quota.get("secret_key") or "").strip()
-    if not project_url.startswith("https://") or not secret_key:
-        raise PaymentGatewayError("Subscription records need the existing Supabase database configuration.")
+    if not project_url.startswith("https://") or not is_supabase_service_key(secret_key):
+        raise PaymentGatewayError(
+            "The GTR database needs a valid server-side Supabase service-role key. "
+            "Do not use the public anon/publishable key for server administration."
+        )
 
     headers = {
         "apikey": secret_key,
         "Content-Type": "application/json",
         "Accept": "application/json",
     }
-    if secret_key.startswith("eyJ"):
+    if not secret_key.startswith("sb_secret_"):
         headers["Authorization"] = f"Bearer {secret_key}"
 
     try:
