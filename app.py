@@ -3222,7 +3222,7 @@ def render_personal_exposure_page():
                 placeholder="Enter your name",
             )
             consent = st.checkbox(
-                f"I authorise GTR to send my verified Google email address to {provider_name} for this exposure check. I understand that this provider will receive the email address. The public LeakCheck service returns breach-source names and exposed-data categories, not the underlying leaked values.",
+                f"I authorise GTR to send my verified Google email address to {provider_name} for this exposure check. I understand that this provider will receive the email address. GTR displays breach-source names and data categories only; it does not display the underlying leaked values or passwords.",
                 key=f"gtr_exposure_consent_{provider_slug}",
             )
             if st.button(
