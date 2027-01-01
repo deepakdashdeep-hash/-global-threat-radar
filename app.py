@@ -2179,6 +2179,27 @@ div[data-testid="stVerticalBlockBorderWrapper"]:has(.gtr-login-panel) button[kin
 .gtr-home-primary-card.link {background:linear-gradient(115deg,#F05A13,#FF9A22);}
 .gtr-home-primary-card.message {background:linear-gradient(115deg,#075EAE,#1499E8);}
 .gtr-home-primary-card.file {background:linear-gradient(115deg,#08753C,#10A64C);}
+/* Scam News: a confident alert palette that matches the red siren artwork,
+   while keeping the headline legible and visually distinct from the other tools. */
+.gtr-home-primary-card.news {
+  background:linear-gradient(118deg,#7F1D35 0%,#A92338 48%,#D84B3D 100%);
+  border:1px solid rgba(255,255,255,.28);
+  box-shadow:0 12px 28px rgba(91,24,39,.20);
+}
+.gtr-home-primary-card.news:after {
+  background:linear-gradient(90deg,rgba(49,10,25,.22) 0%,rgba(71,14,28,.12) 42%,rgba(255,255,255,.02) 76%,transparent 100%);
+}
+.gtr-home-primary-card.news .card-art {
+  right:0;top:4%;width:64%;height:92%;
+  object-fit:contain;object-position:center right;
+  mix-blend-mode:multiply;
+  filter:drop-shadow(0 9px 14px rgba(52,11,24,.22));
+}
+.gtr-home-primary-card.news .gtr-home-card-title,
+.gtr-home-primary-card.news .gtr-home-card-description,
+.gtr-home-primary-card.news .gtr-home-card-icon {
+  color:#FFFFFF;
+}
 .gtr-home-card-content {position:relative;z-index:2;width:57%;max-width:255px;}
 .gtr-home-card-icon {font-size:27px;line-height:1;margin-bottom:10px;color:#FFFFFF;text-shadow:0 2px 4px rgba(0,0,0,.13);}
 .gtr-home-card-title {color:#FFFFFF;font-size:clamp(22px,2vw,29px);font-weight:950;line-height:1.06;letter-spacing:-.6px;margin-bottom:10px;text-shadow:0 2px 4px rgba(0,0,0,.16);}
