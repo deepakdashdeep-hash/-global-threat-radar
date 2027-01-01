@@ -115,3 +115,19 @@ $function$;
 
 revoke all on function public.gtr_reserve_daily_lookup(text, date) from public, anon, authenticated, service_role;
 grant execute on function public.gtr_reserve_daily_lookup(text, date) to service_role;
+
+-- The app calls this before allowing public_registration=true. If this migration
+-- has not been applied, PostgREST returns an error and the app fails closed.
+create or replace function public.gtr_public_beta_limits_ready()
+returns boolean
+language sql
+security definer
+set search_path = pg_catalog
+as $function$
+    select
+        pg_catalog.to_regclass('private.gtr_daily_attempts') is not null
+        and pg_catalog.to_regclass('private.gtr_global_daily_attempts') is not null;
+$function$;
+
+revoke all on function public.gtr_public_beta_limits_ready() from public, anon, authenticated, service_role;
+grant execute on function public.gtr_public_beta_limits_ready() to service_role;
