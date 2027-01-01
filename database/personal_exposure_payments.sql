@@ -85,7 +85,24 @@ begin
 
     select * into account_row
     from public.gtr_personal_exposure_accounts
-    where user_email = clean_email;
+    where user_email = clean_email
+    for update;
+
+    -- Recover a reservation abandoned by a closed browser or interrupted worker.
+    if account_row.free_status = 'reserved'
+       and account_row.free_reserved_at < clock_timestamp() - interval '30 minutes' then
+        update public.gtr_personal_exposure_reservations
+           set status = 'expired', completed_at = clock_timestamp()
+         where reservation_id = account_row.free_reservation_id
+           and status = 'reserved';
+        update public.gtr_personal_exposure_accounts
+           set free_status = 'available',
+               free_reservation_id = null,
+               free_reserved_at = null,
+               updated_at = clock_timestamp()
+         where user_email = clean_email;
+        account_row.free_status := 'available';
+    end if;
 
     return jsonb_build_object(
         'free_status', account_row.free_status,
