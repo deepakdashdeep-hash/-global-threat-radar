@@ -17,6 +17,10 @@ RPC_RESERVE = "gtr_reserve_daily_lookup"
 RPC_FINISH = "gtr_finish_daily_lookup"
 RPC_RELEASE = "gtr_release_daily_lookup"
 RPC_PUBLIC_BETA_READY = "gtr_public_beta_limits_ready"
+RPC_RESERVE_TOOL_FREE = "gtr_reserve_tool_free_check"
+RPC_FINISH_TOOL_FREE = "gtr_finish_tool_free_check"
+RPC_RELEASE_TOOL_FREE = "gtr_release_tool_free_check"
+FREE_TOOL_KEYS = {"link", "message", "file", "advanced_ioc"}
 
 COMPLETE_PROVIDER_RESULTS = {
     "Match",
@@ -176,5 +180,69 @@ def public_beta_limits_ready(settings) -> bool:
         return False
     try:
         return _rpc(settings, RPC_PUBLIC_BETA_READY, {}) is True
+    except (requests.RequestException, ValueError, TypeError, RuntimeError):
+        return False
+
+
+def reserve_tool_free_check(user_email, settings, tool_key, usage_date=None):
+    """Atomically reserve one lifetime free check for this account/tool pair."""
+    email = str(user_email or "").strip().lower()
+    tool = str(tool_key or "").strip().lower()
+    if not email or "@" not in email:
+        return False, "invalid_user", None
+    if tool not in FREE_TOOL_KEYS:
+        return False, "invalid_tool", None
+    if not rate_limit_configured(settings):
+        return False, "not_configured", None
+
+    payload = {
+        "p_user_email": email,
+        "p_tool_key": tool,
+        "p_usage_date": india_calendar_date(usage_date),
+    }
+    try:
+        result = _rpc(settings, RPC_RESERVE_TOOL_FREE, payload)
+    except (requests.RequestException, ValueError, TypeError, RuntimeError):
+        return False, "unavailable", None
+
+    if not isinstance(result, dict):
+        return False, "invalid_response", None
+    status = result.get("status")
+    if status == "reserved" and result.get("reservation_id"):
+        return True, "reserved", str(result["reservation_id"])
+    if status in (
+        "already_used", "in_progress", "attempt_limit_reached",
+        "global_limit_reached",
+    ):
+        return False, status, None
+    return False, "invalid_response", None
+
+
+def finish_tool_free_check(user_email, settings, tool_key, reservation_id) -> bool:
+    """Mark a lifetime free entitlement used only after a complete check."""
+    if str(tool_key or "").strip().lower() not in FREE_TOOL_KEYS:
+        return False
+    payload = {
+        "p_user_email": str(user_email or "").strip().lower(),
+        "p_tool_key": str(tool_key).strip().lower(),
+        "p_reservation_id": str(reservation_id),
+    }
+    try:
+        return _rpc(settings, RPC_FINISH_TOOL_FREE, payload) is True
+    except (requests.RequestException, ValueError, TypeError, RuntimeError):
+        return False
+
+
+def release_tool_free_check(user_email, settings, tool_key, reservation_id) -> bool:
+    """Return the free entitlement after an exception or incomplete result."""
+    if str(tool_key or "").strip().lower() not in FREE_TOOL_KEYS:
+        return False
+    payload = {
+        "p_user_email": str(user_email or "").strip().lower(),
+        "p_tool_key": str(tool_key).strip().lower(),
+        "p_reservation_id": str(reservation_id),
+    }
+    try:
+        return _rpc(settings, RPC_RELEASE_TOOL_FREE, payload) is True
     except (requests.RequestException, ValueError, TypeError, RuntimeError):
         return False
