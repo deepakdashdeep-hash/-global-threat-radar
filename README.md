@@ -182,8 +182,8 @@ No match is not proof of safety. Risk scores are preliminary triage, not probabi
 
 GTR uses Google OpenID Connect and requires a verified Google email. The application
 then applies its owner/allowlist permissions. Public registration is opt-in and must
-remain disabled until the Supabase daily quota and public-beta attempt-limit migrations
-have both been applied and verified.
+remain disabled until the base quota, public-beta attempt-limit and per-tool
+entitlement migrations have all been applied and verified.
 
 Current safeguards in code:
 - Google OIDC sign-in and verified-email checks run before investigation tools are shown.
@@ -191,8 +191,8 @@ Current safeguards in code:
   JWT whose decoded role claim is `service_role`. A public anon/publishable key is rejected.
 - Supabase privileged tables use Row Level Security and revoke public/anon/authenticated
   access in the supplied SQL migrations.
-- Public registration fails closed unless the database confirms that both public-beta
-  attempt-limit tables exist through `gtr_public_beta_limits_ready()`.
+- Public registration fails closed unless the database confirms the daily attempt
+  tables and the per-tool entitlement table/RPCs through `gtr_public_beta_limits_ready()`.
 - Streamlit CORS and XSRF protection are explicitly enabled; static file serving is
   disabled; upload size is capped at 20 MB and websocket message size at 50 MB.
 - Uploaded files are size-checked, hashed in memory and never executed or written to
@@ -203,13 +203,14 @@ Current safeguards in code:
 
 Required owner actions before enabling public registration:
 1. In Supabase SQL Editor, run `database/supabase_daily_quota.sql` first.
-2. Then run the latest `database/public_beta_attempt_limit.sql`. Re-run it after updates
-   so that `gtr_public_beta_limits_ready()` is installed.
-3. In Render Secret Files, ensure `[rate_limit].secret_key` is a server-side Supabase
+2. Run `database/public_beta_attempt_limit.sql` second.
+3. Run `database/per_tool_free_entitlements.sql` third. Re-run it after updates
+   so that `gtr_public_beta_limits_ready()` verifies all per-tool RPCs.
+4. In Render Secret Files, ensure `[rate_limit].secret_key` is a server-side Supabase
    service-role secret (`sb_secret_...` or a legacy service_role JWT), never the anon key.
-4. Keep `[gtr_access].public_registration = false` until the migration readiness check
-   passes and the owner has reviewed the daily limits.
-5. Enable multi-factor authentication for the Google owner account, GitHub account and
+5. Keep `[gtr_access].public_registration = false` until the migration readiness check
+   passes and the owner has reviewed the daily attempt limits and per-tool allowances.
+6. Enable multi-factor authentication for the Google owner account, GitHub account and
    Render account. Restrict who can change secrets, deployments and billing.
 6. Rotate any credential that may have appeared in a public commit, issue, log or screenshot.
 
@@ -298,26 +299,54 @@ Settings → Secrets.
 - This initial login layer does not yet provide paid subscriptions, team roles or a persistent user-profile database.
 - Streamlit OIDC authenticates users; application-level authorization, shared rate limits and abuse monitoring remain separate security tasks.
 
-## Daily investigation limit (required)
+## Free check entitlements and daily abuse caps
 
-GTR allows **one complete investigation report per approved Google email per India
-calendar day**. A report can make multiple provider requests (for example AbuseIPDB,
-ThreatFox, VirusTotal and MalwareBazaar); the limit is one GTR investigation, not one
-raw HTTP request to each provider.
+Every non-owner account receives **one successful free check per verified Google
+email, per tool, for the lifetime of that account**:
 
-**Incomplete reports do not consume the daily allowance.** If any required source is
-unconfigured, unavailable or returns an inconclusive response, the reservation is
-released and the user may retry. An interrupted reservation expires after 30 minutes.
-The daily slot is marked complete only after the finished report is ready and the
-database confirms the completion.
+- **Check a link:** one completed link check.
+- **Check a message:** one completed message review.
+- **Check a file:** one completed file check.
+- **Advanced IOC:** one completed investigation shared across its IP/website, CVE,
+  hash, upload, malware-family and filename tabs.
+- **Personal Data Leak Check:** one separate free report, managed by
+  `database/personal_exposure_payments.sql`. Additional exposure reports can be
+  purchased as report credits.
+- **Scam News:** free to browse without a check allowance.
+
+An incomplete or failed check does not consume that tool's lifetime allowance.
+Its temporary reservation is released; interrupted reservations expire after
+30 minutes. Clearing browser data or signing in again with the same Google
+account does not reset an entitlement. The verified Google email is the
+entitlement key.
+
+Separate anti-abuse limits remain in force: at most **5 check attempts per
+Google account per India calendar day** and **100 attempts across the public
+beta per India calendar day**. These are attempt caps, not daily free-check
+allowances. A user can retry a failed check, subject to those caps.
+
+The optional Personal and Business subscriptions currently support GTR but do
+not add investigation allowances or paid-only tools. The Data Leak Check has
+its own paid report-credit packs. After a user's free allowance for another
+tool is used, that tool's free check cannot be repeated on that Google account
+under the current beta rules.
 
 ### Set up Supabase
 
-1. Create a Supabase project at https://supabase.com/ and wait for the database to finish provisioning.
-2. Open **SQL Editor → New query**.
-3. In this repository, open `database/supabase_daily_quota.sql`, copy its complete contents into the SQL Editor and click **Run**.
-4. In Supabase **Project Settings → API Keys**, copy the **Project URL** and create/copy a **Secret key** (starts with `sb_secret_`). Keep this key private; it grants elevated server-side access.
-5. In Streamlit Community Cloud, open **Manage app → Settings → Secrets**. Add:
+Run the following scripts in order from Supabase Dashboard → SQL Editor:
+
+1. `database/supabase_daily_quota.sql` — creates the private quota schema and
+   base reservation functions.
+2. `database/public_beta_attempt_limit.sql` — creates the per-account and
+   global daily attempt counters.
+3. `database/per_tool_free_entitlements.sql` — creates the permanent per-tool
+   entitlements and the readiness check required before public registration.
+
+In Supabase **Project Settings → API Keys**, copy the **Project URL** and create
+or copy a **Secret key** (starts with `sb_secret_`). Keep this key private; it
+grants elevated server-side access.
+
+In Render Secret Files, add:
 
 ```toml
 [rate_limit]
@@ -325,12 +354,11 @@ supabase_url = "https://YOUR_PROJECT_REF.supabase.co"
 secret_key = "YOUR_SUPABASE_SECRET_KEY"
 ```
 
-6. Save and let the app restart. Do not paste the Supabase secret key into GitHub or chat.
-
-If the Supabase quota service is missing or unavailable, GTR fails closed and sends no
-threat-provider investigation requests. The usage database stores only the approved
-Google email, India date, and reservation/completion timestamps—not the searched
-indicator or report contents.
+Save and let the app restart. Do not paste the Supabase secret key into GitHub
+or chat. Public registration fails closed until the application can verify the
+attempt-limit and per-tool entitlement migrations. The database stores the
+verified Google email, tool key and reservation/completion timestamps—not
+searched indicators, pasted message text, files or report contents.
 
 ## Automatic red-threat email alerts
 
