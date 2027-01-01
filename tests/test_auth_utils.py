@@ -160,7 +160,7 @@ class DailyQuotaLogicTests(unittest.TestCase):
 
         settings = {
             "supabase_url": "https://example.supabase.co",
-            "secret_key": "sb_secret_test_key_123456789",
+            "secret_key": "sb_secret_" + ("x" * 40),
         }
         with patch("usage_limiter._rpc", return_value={"status": "attempt_limit_reached"}):
             allowed, status, attempt_id = reserve_daily_lookup("person@example.com", settings)
@@ -175,7 +175,7 @@ class DailyQuotaLogicTests(unittest.TestCase):
 
         settings = {
             "supabase_url": "https://example.supabase.co",
-            "secret_key": "sb_secret_test_key_123456789",
+            "secret_key": "sb_secret_" + ("x" * 40),
         }
         with patch("usage_limiter._rpc", return_value={"status": "global_limit_reached"}):
             allowed, status, attempt_id = reserve_daily_lookup("person@example.com", settings)
