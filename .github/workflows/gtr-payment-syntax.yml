@@ -15,4 +15,4 @@ jobs:
         with:
           python-version: "3.11"
       - name: Compile application and payment modules
-        run: python -m compileall -q app.py payment_gateway.py gtr_enhancements.py
+        run: python -m compileall -q app.py payment_gateway.py personal_exposure.py gtr_enhancements.py
