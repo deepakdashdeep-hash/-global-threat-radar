@@ -212,7 +212,7 @@ Required owner actions before enabling public registration:
    passes and the owner has reviewed the daily attempt limits and per-tool allowances.
 6. Enable multi-factor authentication for the Google owner account, GitHub account and
    Render account. Restrict who can change secrets, deployments and billing.
-6. Rotate any credential that may have appeared in a public commit, issue, log or screenshot.
+7. Rotate any credential that may have appeared in a public commit, issue, log or screenshot.
 
 Known dependency advisory:
 The dependency audit currently allows a narrowly documented exception for
