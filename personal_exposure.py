@@ -172,8 +172,7 @@ def build_recovery_plan(
         ),
         "actions": actions,
         "breach_count": len(breaches) if breach_count is None else max(0, int(breach_count)),
-        "hibp_attribution": "Breach data supplied by Have I Been Pwned (HIBP).",
-        "hibp_url": HIBP_SOURCE_URL,
+        "provider_attribution": "Breach data supplied by the selected exposure provider.",
     }
 
 
