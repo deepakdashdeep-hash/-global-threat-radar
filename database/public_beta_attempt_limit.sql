@@ -127,6 +127,7 @@ as $function$
     select
         pg_catalog.to_regclass('private.gtr_daily_attempts') is not null
         and pg_catalog.to_regclass('private.gtr_global_daily_attempts') is not null
+        and pg_catalog.to_regclass('private.gtr_tool_free_entitlements') is not null
         and exists (
             select 1
             from pg_catalog.pg_proc as p
@@ -136,7 +137,18 @@ as $function$
               and p.proname = 'gtr_reserve_daily_lookup'
               and pg_catalog.pg_get_functiondef(p.oid)
                   like '%gtr_daily_attempts%'
-        );
+        )
+        and (
+            select count(*)
+            from pg_catalog.pg_proc as p
+            join pg_catalog.pg_namespace as n on n.oid = p.pronamespace
+            where n.nspname = 'public'
+              and p.proname in (
+                  'gtr_reserve_tool_free_check',
+                  'gtr_finish_tool_free_check',
+                  'gtr_release_tool_free_check'
+              )
+        ) = 3;
 $function$;
 
 revoke all on function public.gtr_public_beta_limits_ready() from public, anon, authenticated, service_role;
