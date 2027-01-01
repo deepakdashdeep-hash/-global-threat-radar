@@ -9,11 +9,14 @@ from zoneinfo import ZoneInfo
 
 import requests
 
+from security_utils import is_supabase_service_key
+
 TIMEOUT_SECONDS = 8
 INDIA_TIMEZONE = ZoneInfo("Asia/Kolkata")
 RPC_RESERVE = "gtr_reserve_daily_lookup"
 RPC_FINISH = "gtr_finish_daily_lookup"
 RPC_RELEASE = "gtr_release_daily_lookup"
+RPC_PUBLIC_BETA_READY = "gtr_public_beta_limits_ready"
 
 COMPLETE_PROVIDER_RESULTS = {
     "Match",
@@ -31,7 +34,7 @@ def rate_limit_configured(settings) -> bool:
         return False
     project_url = str(settings.get("supabase_url") or "").strip().rstrip("/")
     secret_key = str(settings.get("secret_key") or "").strip()
-    return project_url.startswith("https://") and secret_key.startswith(("sb_secret_", "eyJ"))
+    return project_url.startswith("https://") and is_supabase_service_key(secret_key)
 
 
 def india_calendar_date(value=None) -> str:
@@ -89,7 +92,7 @@ def _headers(secret_key):
         "Accept": "application/json",
     }
     # Legacy service_role keys are JWTs; current sb_secret_ keys are not.
-    if secret_key.startswith("eyJ"):
+    if not secret_key.startswith("sb_secret_"):
         headers["Authorization"] = f"Bearer {secret_key}"
     return headers
 
@@ -163,5 +166,15 @@ def release_daily_lookup(user_email, settings, attempt_id, usage_date=None) -> b
     }
     try:
         return _rpc(settings, RPC_RELEASE, payload) is True
+    except (requests.RequestException, ValueError, TypeError, RuntimeError):
+        return False
+
+
+def public_beta_limits_ready(settings) -> bool:
+    """Fail closed unless the public-beta attempt-cap migration is installed."""
+    if not rate_limit_configured(settings):
+        return False
+    try:
+        return _rpc(settings, RPC_PUBLIC_BETA_READY, {}) is True
     except (requests.RequestException, ValueError, TypeError, RuntimeError):
         return False
