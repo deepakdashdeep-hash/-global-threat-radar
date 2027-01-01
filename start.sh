@@ -1,6 +1,9 @@
 #!/bin/sh
 set -eu
 
+# Runtime files (especially the copied secrets.toml) must not be world-readable.
+umask 077
+
 # Render mounts secret files at /etc/secrets. Copy the TOML file into
 # Streamlit's runtime secrets location; never commit the real file to Git.
 if [ -f /etc/secrets/secrets.toml ]; then
