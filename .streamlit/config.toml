@@ -7,4 +7,12 @@ textColor = "#20364A"
 font = "sans serif"
 
 [server]
+# Keep Streamlit's browser protections explicit rather than relying on defaults.
+enableCORS = true
+enableXsrfProtection = true
+enableStaticServing = false
 maxUploadSize = 20
+maxMessageSize = 50
+
+[browser]
+gatherUsageStats = false
