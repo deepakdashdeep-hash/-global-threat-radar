@@ -5878,7 +5878,7 @@ elif page == "Investigate IOC":
         )
     else:
         st.markdown(
-            '<div class="gtr-ioc-notice daily"><span class="gtr-ioc-notice-icon">📅</span><div><strong>Daily limit:</strong> One complete investigation per approved Google account per India calendar day. Incomplete reports do not use the allowance. A complete GTR report may query several intelligence providers.</div></div>',
+            '<div class="gtr-ioc-notice daily"><span class="gtr-ioc-notice-icon">🎟️</span><div><strong>Free allowance:</strong> One complete Advanced IOC check per verified Google account, shared across all tabs on this page. Incomplete reports do not use the allowance. A complete report may query several intelligence providers.</div></div>',
             unsafe_allow_html=True,
         )
     st.markdown(
