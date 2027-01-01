@@ -1283,6 +1283,37 @@ div[data-testid="stExpander"] { margin-bottom:10px!important; }
 html, body, .stApp, .stApp * {
   font-family:Inter,"Segoe UI",Roboto,Arial,sans-serif;
 }
+/* Preserve Streamlit's Material Symbols font: the global body font must not turn
+   icon ligatures such as keyboard_arrow_right into visible text. */
+.stApp [data-testid="stExpander"] summary [data-testid="stIconMaterial"] {
+  display:inline-flex!important;
+  align-items:center!important;
+  justify-content:center!important;
+  flex:0 0 20px!important;
+  width:20px!important;
+  height:20px!important;
+  margin:0 7px 0 0!important;
+  padding:0!important;
+  overflow:hidden!important;
+  font-family:"Material Symbols Rounded","Material Symbols Outlined",sans-serif!important;
+  font-size:0!important;
+  line-height:1!important;
+  letter-spacing:normal!important;
+  text-transform:none!important;
+}
+.stApp [data-testid="stExpander"] summary [data-testid="stIconMaterial"]::after {
+  content:"›";
+  display:block;
+  font-family:Arial,sans-serif;
+  font-size:22px;
+  font-weight:700;
+  line-height:1;
+  color:currentColor;
+  transform:rotate(0deg);
+}
+.stApp [data-testid="stExpander"] summary[aria-expanded="true"] [data-testid="stIconMaterial"]::after {
+  transform:rotate(90deg);
+}
 .stApp {
   color:var(--gtr-ink)!important;
   font-size:16px!important;
@@ -2185,7 +2216,10 @@ div[data-testid="stVerticalBlockBorderWrapper"]:has(.gtr-home-secondary-card) [d
 
 /* Final polish for the signed-in GTR Home dashboard. */
 div[data-testid="stMainBlockContainer"], .main .block-container {
-  max-width:1760px!important;width:calc(100vw - 56px)!important;
+  box-sizing:border-box!important;
+  max-width:1760px!important;
+  width:100%!important;
+  min-width:0!important;
   margin-left:auto!important;margin-right:auto!important;
   padding-left:18px!important;padding-right:18px!important;
 }
@@ -2236,7 +2270,7 @@ div[data-testid="stMainBlockContainer"] [data-testid="stButton"] {margin-top:8px
 div[data-testid="stMainBlockContainer"] [data-testid="stButton"] button {white-space:nowrap!important;}
 div[data-testid="stMainBlockContainer"] button[kind="secondary"]:focus-visible {outline:3px solid rgba(30,120,170,.35)!important;outline-offset:3px!important;}
 @media(max-width:1100px) {
-  div[data-testid="stMainBlockContainer"],.main .block-container {width:calc(100vw - 34px)!important;padding-left:12px!important;padding-right:12px!important;}
+  div[data-testid="stMainBlockContainer"],.main .block-container {width:100%!important;max-width:100%!important;box-sizing:border-box!important;padding-left:12px!important;padding-right:12px!important;}
   .gtr-home-primary-card {height:292px;min-height:292px;}
   .gtr-home-secondary-card {height:188px;min-height:188px;}
   .gtr-home-card-title {font-size:23px;}
@@ -2244,7 +2278,7 @@ div[data-testid="stMainBlockContainer"] button[kind="secondary"]:focus-visible {
   .gtr-home-small-title {font-size:17px;}
 }
 @media(max-width:820px) {
-  div[data-testid="stMainBlockContainer"],.main .block-container {width:calc(100vw - 20px)!important;padding-left:8px!important;padding-right:8px!important;}
+  div[data-testid="stMainBlockContainer"],.main .block-container {width:100%!important;max-width:100%!important;box-sizing:border-box!important;padding-left:8px!important;padding-right:8px!important;}
   .gtr-home-hero {grid-template-columns:1fr;gap:12px;}
   .gtr-home-primary-grid {grid-template-columns:1fr;}
   .gtr-home-primary-card {height:260px;min-height:260px;}
@@ -4642,7 +4676,7 @@ if page == "Home":
         '<style>'
         'section[data-testid="stSidebar"]{display:none!important;width:0!important;min-width:0!important;}'
         'div[data-testid="stMainBlockContainer"],.main .block-container{'
-        'max-width:1760px!important;width:calc(100vw - 56px)!important;'
+        'max-width:1760px!important;width:100%!important;box-sizing:border-box!important;min-width:0!important;'
         'margin-left:auto!important;margin-right:auto!important;'
         'padding:12px 18px 26px!important;}'
         '</style>',
