@@ -397,7 +397,7 @@ permits sharing them with the configured email service.
 ## Added investigation capabilities
 
 ### CVE vulnerability intelligence
-The Investigate page includes a CVE lookup using the public CISA Known Exploited Vulnerabilities (KEV) catalogue and FIRST Exploit Prediction Scoring System (EPSS) API. A CISA KEV match means the CVE is listed as known exploited; it does not prove your systems are affected. EPSS is a probability estimate for prioritisation, not proof of exploitation or compromise. GTR does not test whether your installed software versions are vulnerable. Both sources must return a complete result before the daily allowance is consumed.
+The Investigate page includes a CVE lookup using the public CISA Known Exploited Vulnerabilities (KEV) catalogue and FIRST Exploit Prediction Scoring System (EPSS) API. A CISA KEV match means the CVE is listed as known exploited; it does not prove your systems are affected. EPSS is a probability estimate for prioritisation, not proof of exploitation or compromise. GTR does not test whether your installed software versions are vulnerable. Both sources must return a complete result before the one-time Advanced IOC allowance is consumed.
 
 ### Domain infrastructure context
 Domain and URL investigations include a short-lived cached snapshot of A, AAAA, MX, NS, TXT and CAA DNS records through Cloudflare DNS over HTTPS. These records are informational context only. The queried hostname is sent to Cloudflare. Do not use this feature for confidential internal hostnames.
@@ -423,7 +423,7 @@ GTR does not execute uploaded files, provide endpoint antivirus, monitor devices
 
 ## Owner account — unlimited investigations
 
-The designated owner account (the email in `[gtr_access].owner_email`) is exempt from the daily investigation quota. The owner can access the dashboard and investigate indicators even while the Supabase daily quota service is not configured. Other approved users still require the shared quota database and remain subject to their configured plan limits. This exemption does not increase third-party provider API quotas or remove provider-side rate limits.
+The designated owner account (the email in `[gtr_access].owner_email`) has unlimited investigations and is exempt from the one-time per-tool free entitlements. The owner can access the dashboard even while the Supabase entitlement service is not configured. Other approved users require the shared Supabase entitlement database. This exemption does not increase third-party provider API quotas or remove provider-side rate limits.
 
 
 ## Consumer-first interface
@@ -489,14 +489,14 @@ References: [urlscan quickstart](https://docs.urlscan.io/guides/quickstart),
 
 GTR is currently a **free public-beta candidate**, not a production/commercial cybersecurity service. Payment processing is not enabled in the current main branch. Public registration is opt-in and is disabled until the owner adds `public_registration = true` to Streamlit Secrets.
 
-The public-beta attempt-limit migration must be applied in Supabase after the original quota script. It preserves one completed investigation per account per India day, limits attempts to five per account per day, and caps the whole public beta at 100 attempts per India day. The application fails closed for non-owner users when Supabase is unavailable or not configured.
+The public-beta attempt-limit migration and the per-tool free-entitlement migration must be applied after the original quota script. Each verified Google account receives one successful free check per tool (Link, Message, File and Advanced IOC), while Personal Data Leak Check uses its separate one-free-report entitlement. Failed or incomplete checks do not consume an entitlement. Daily anti-abuse limits remain at five attempts per account and 100 attempts across the public beta. The application fails closed for non-owner users when Supabase is unavailable or the required migrations are missing.
 
 ### Separate meanings of "public"
 
 - **Streamlit app visibility:** in Community Cloud → Manage app → Settings → Sharing, choose public/searchable if the app is to be discoverable.
 - **Google authentication:** the Google OAuth consent audience must be External and published rather than Testing-only if general Google accounts are to sign in.
 - **GTR account access:** `[gtr_access].public_registration = true` lets any verified Google email through the GTR allowlist gate. It remains false unless the owner changes it. When enabled, new non-owner users land on Home and can use the free beta; Plans & billing remains an optional navigation item.
-- **Investigation access:** non-owner users still need the Supabase quota service and the public-beta attempt-limit migration.
+- **Investigation access:** non-owner users need the Supabase base quota, public-beta attempt-limit and per-tool entitlement migrations.
 
 ### Legal, privacy and hosting review before broad commercial launch
 
