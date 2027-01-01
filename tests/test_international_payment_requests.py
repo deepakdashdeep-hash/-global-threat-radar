@@ -13,12 +13,29 @@ from international_payment_requests import (
 SETTINGS = {
     "rate_limit": {
         "supabase_url": "https://example.supabase.co",
-        "secret_key": "sb_secret_test",
+        "secret_key": "sb_secret_" + ("x" * 40),
     }
 }
 
 
 class InternationalPaymentRequestTests(unittest.TestCase):
+
+    def test_public_anon_key_is_rejected_before_database_request(self):
+        import base64
+        def encode(value):
+            return base64.urlsafe_b64encode(value).decode("ascii").rstrip("=")
+        anon_key = encode(b'{}') + "." + encode(b'{"role":"anon"}') + ".signature"
+        settings = {
+            "rate_limit": {
+                "supabase_url": "https://example.supabase.co",
+                "secret_key": anon_key,
+            }
+        }
+        with patch("international_payment_requests.requests.request") as request:
+            with self.assertRaises(InternationalPaymentRequestError):
+                get_latest_user_request(settings, "user@example.com")
+        request.assert_not_called()
+
     def test_submit_valid_request_creates_row(self):
         existing = Mock()
         existing.ok = True
