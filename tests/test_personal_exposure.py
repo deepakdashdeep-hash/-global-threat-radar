@@ -186,5 +186,6 @@ class PersonalExposureTests(unittest.TestCase):
         with self.assertRaises(ExposureProviderError):
             search_email_exposure_public("user@example.com", session=session)
 
-\nif __name__ == "__main__":
+
+if __name__ == "__main__":
     unittest.main()
