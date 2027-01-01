@@ -6451,7 +6451,7 @@ elif page == "Report fraud & get help":
             "government-official impersonation, fake relatives asking for money or other fraudulent messages. "
             "The facility is intended for suspected communications received within the last 30 days."
         )
-        st.link_button("Open Sanchar Saathi — choose Chakshu", "https://www.sancharsaathi.gov.in/", use_container_width=True)
+        st.link_button("Open Sanchar Saathi — choose Chakshu", "https://sancharsaathi.gov.in/", use_container_width=True)
         st.caption("Important: if you have already lost money or become a cybercrime victim, use 1930 and cybercrime.gov.in too. Chakshu is not a substitute for a financial-fraud complaint.")
         st.divider()
         st.markdown("**TRAI — unwanted promotional calls and SMS (spam/UCC)**")
@@ -6479,7 +6479,7 @@ elif page == "Report fraud & get help":
         st.divider()
         st.markdown("**Check mobile connections issued in your name**")
         st.write("Use TAFCOP to review mobile connections associated with your identity and report connections you did not take.")
-        st.link_button("TAFCOP — know your mobile connections", "https://tafcop.sancharsaathi.gov.in/", use_container_width=True)
+        st.link_button("TAFCOP — know your mobile connections", "https://tafcop.sancharsaathi.gov.in/telecomUser/", use_container_width=True)
 
     st.markdown(
         '<div class="gtr-help-section-title"><span class="gtr-help-section-number">5</span>'
