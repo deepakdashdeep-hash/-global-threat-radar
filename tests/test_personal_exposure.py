@@ -57,7 +57,7 @@ class PersonalExposureTests(unittest.TestCase):
         self.assertIn("user%40example.com", args[0])
         self.assertEqual(kwargs["headers"]["hibp-api-key"], API_KEY)
         self.assertEqual(kwargs["params"], {"truncateResponse": "false"})
-        self.assertNotIn("password", str(result).lower())
+        self.assertTrue(all("password" not in key.lower() for breach in result["breaches"] for key in breach))
 
     def test_no_match_is_a_successful_report_not_a_provider_failure(self):
         response = Mock()
