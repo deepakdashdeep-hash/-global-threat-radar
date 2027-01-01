@@ -10,6 +10,8 @@ from typing import Any
 
 import requests
 
+from security_utils import is_supabase_service_key
+
 TIMEOUT_SECONDS = 12
 TABLE = "gtr_international_payment_requests"
 VALID_PLANS = {"personal", "business"}
@@ -29,9 +31,10 @@ def _supabase_settings(settings: Any) -> tuple[str, str]:
         quota = {}
     project_url = str(quota.get("supabase_url") or "").strip().rstrip("/")
     secret_key = str(quota.get("secret_key") or "").strip()
-    if not project_url.startswith("https://") or not secret_key:
+    if not project_url.startswith("https://") or not is_supabase_service_key(secret_key):
         raise InternationalPaymentRequestError(
-            "International enquiries are temporarily unavailable. Please contact GTR support."
+            "International enquiries need a valid server-side Supabase service-role key. "
+            "The public anon/publishable key cannot be used for database administration."
         )
     return project_url, secret_key
 
@@ -44,7 +47,7 @@ def _request(settings: Any, method: str, *, params: dict | None = None,
         "Content-Type": "application/json",
         "Accept": "application/json",
     }
-    if secret_key.startswith("eyJ"):
+    if not secret_key.startswith("sb_secret_"):
         headers["Authorization"] = f"Bearer {secret_key}"
     if prefer:
         headers["Prefer"] = prefer
