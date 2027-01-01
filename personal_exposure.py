@@ -9,6 +9,8 @@ from __future__ import annotations
 
 import re
 from datetime import datetime, timezone
+from threading import Lock
+from time import monotonic, sleep
 from urllib.parse import quote
 
 import requests
@@ -16,7 +18,11 @@ import requests
 
 HIBP_API = "https://haveibeenpwned.com/api/v3"
 HIBP_SOURCE_URL = "https://haveibeenpwned.com"
+LEAKCHECK_PUBLIC_API = "https://leakcheck.io/api/public"
+LEAKCHECK_SOURCE_URL = "https://leakcheck.io/"
 TIMEOUT = (4, 15)
+_LEAKCHECK_RATE_LOCK = Lock()
+_LEAKCHECK_LAST_REQUEST_AT = 0.0
 USER_AGENT = "GlobalThreatRadar/1.0 (personal exposure report; defensive use)"
 
 
@@ -63,15 +69,27 @@ def _normalise_breach(row: dict) -> dict:
     }
 
 
-def build_recovery_plan(breaches: list[dict], display_name: str = "") -> dict:
-    """Translate data classes into a personalised, ordered remediation plan."""
+def build_recovery_plan(
+    breaches: list[dict],
+    display_name: str = "",
+    matched_data_classes: list[str] | None = None,
+    breach_count: int | None = None,
+) -> dict:
+    """Translate provider data classes into a personalised, ordered remediation plan."""
     categories = {
-        item.lower()
+        str(item).strip().lower()
         for breach in breaches
         for item in breach.get("data_classes", [])
+        if isinstance(item, str) and item.strip()
     }
+    categories.update(
+        str(item).strip().lower()
+        for item in (matched_data_classes or [])
+        if isinstance(item, str) and item.strip()
+    )
     high_risk = {
-        "passwords", "password hints", "credit cards", "bank account numbers",
+        "password", "passwords", "password hash", "password hashes", "password hint", "password hints",
+        "credit card", "credit cards", "bank account", "bank account numbers",
         "financial data", "payment details", "auth tokens", "session tokens",
         "cookies", "aadhar cards", "aadhaar numbers", "pan numbers",
         "social security numbers", "government issued ids",
@@ -82,7 +100,7 @@ def build_recovery_plan(breaches: list[dict], display_name: str = "") -> dict:
     )
 
     actions = []
-    if categories.intersection({"passwords", "password hints", "usernames", "email addresses"}):
+    if categories.intersection({"password", "passwords", "password hash", "password hashes", "password hint", "password hints", "usernames", "username", "email", "email address", "email addresses"}):
         actions.append({
             "priority": "Do first",
             "title": "Change reused passwords",
@@ -94,7 +112,7 @@ def build_recovery_plan(breaches: list[dict], display_name: str = "") -> dict:
             "title": "Sign out existing sessions",
             "detail": "Use each important service's security settings to sign out of all devices, revoke unknown sessions and reconnect trusted devices.",
         })
-    if categories.intersection({"credit cards", "bank account numbers", "financial data", "payment details"}):
+    if categories.intersection({"credit card", "credit cards", "bank account", "bank account numbers", "financial data", "payment details"}):
         actions.append({
             "priority": "Urgent",
             "title": "Contact your bank or card provider",
@@ -106,7 +124,7 @@ def build_recovery_plan(breaches: list[dict], display_name: str = "") -> dict:
             "title": "Protect your mobile number",
             "detail": "Ask your mobile operator about SIM-swap protection and secure your account PIN. Be alert for unexpected loss of mobile service or OTP messages.",
         })
-    if categories.intersection({"dates of birth", "date of birth", "physical addresses", "addresses", "names"}):
+    if categories.intersection({"dates of birth", "date of birth", "birthdate", "physical addresses", "postal address", "addresses", "address", "names", "name", "first_name", "last_name", "full_name"}):
         actions.append({
             "priority": "High",
             "title": "Watch for identity-based scams",
@@ -150,9 +168,10 @@ def build_recovery_plan(breaches: list[dict], display_name: str = "") -> dict:
         "greeting": greeting,
         "matched_data_classes": sorted(
             {item for breach in breaches for item in breach.get("data_classes", [])}
+            | {item for item in (matched_data_classes or []) if isinstance(item, str) and item.strip()}
         ),
         "actions": actions,
-        "breach_count": len(breaches),
+        "breach_count": len(breaches) if breach_count is None else max(0, int(breach_count)),
         "hibp_attribution": "Breach data supplied by Have I Been Pwned (HIBP).",
         "hibp_url": HIBP_SOURCE_URL,
     }
@@ -226,5 +245,136 @@ def search_email_exposure(email: str, api_key: str, display_name: str = "", sess
         "scope_note": (
             "This result covers HIBP's indexed breach records for this email only. "
             "It is not a complete dark-web search and a no-match result does not prove that no data was exposed."
+        ),
+    }
+
+
+def search_email_exposure_public(email: str, display_name: str = "", session=None) -> dict:
+    """Search the free LeakCheck Public API; it returns source metadata, never leaked values."""
+    global _LEAKCHECK_LAST_REQUEST_AT
+
+    clean_email = normalise_email(email)
+    client = session or requests
+    try:
+        # LeakCheck's Public API is limited to one request per second. Serialize
+        # calls in this Streamlit process so concurrent users do not burst past it.
+        with _LEAKCHECK_RATE_LOCK:
+            elapsed = monotonic() - _LEAKCHECK_LAST_REQUEST_AT
+            if elapsed < 1.05:
+                sleep(1.05 - elapsed)
+            _LEAKCHECK_LAST_REQUEST_AT = monotonic()
+            response = client.get(
+                LEAKCHECK_PUBLIC_API,
+                params={"check": clean_email},
+                headers={
+                    "user-agent": USER_AGENT,
+                    "accept": "application/json",
+                },
+                timeout=TIMEOUT,
+            )
+    except requests.RequestException:
+        raise ExposureProviderError(
+            "LeakCheck could not be reached. Your free report or paid credit has not been consumed."
+        ) from None
+
+    status_code = getattr(response, "status_code", 200)
+    if status_code == 429:
+        raise ExposureProviderError(
+            "LeakCheck's public rate limit has been reached. Please try again shortly; no report credit has been consumed."
+        )
+    try:
+        response.raise_for_status()
+    except requests.HTTPError:
+        raise ExposureProviderError(
+            f"LeakCheck returned an HTTP {status_code} response. No report credit has been consumed."
+        ) from None
+
+    try:
+        payload = response.json()
+    except ValueError:
+        raise ExposureProviderError(
+            "LeakCheck returned an unreadable response. No report credit has been consumed."
+        ) from None
+    if not isinstance(payload, dict):
+        raise ExposureProviderError(
+            "LeakCheck returned an unexpected response format. No report credit has been consumed."
+        )
+
+    success = payload.get("success") is True
+    error = str(payload.get("error") or "").strip()
+    if not success and error.casefold() != "not found":
+        raise ExposureProviderError(
+            "LeakCheck could not complete this lookup: "
+            + (error[:160] if error else "unexpected provider response")
+            + ". No report credit has been consumed."
+        )
+
+    if success:
+        try:
+            found = max(0, int(payload.get("found") or 0))
+        except (TypeError, ValueError):
+            raise ExposureProviderError(
+                "LeakCheck returned an invalid match count. No report credit has been consumed."
+            ) from None
+        raw_fields = payload.get("fields") or []
+        raw_sources = payload.get("sources") or []
+        if not isinstance(raw_fields, list) or not isinstance(raw_sources, list):
+            raise ExposureProviderError(
+                "LeakCheck returned incomplete breach metadata. No report credit has been consumed."
+            )
+    else:
+        found, raw_fields, raw_sources = 0, [], []
+
+    matched_fields = sorted({
+        str(value).strip()[:80]
+        for value in raw_fields
+        if isinstance(value, str) and value.strip()
+    })
+
+    breaches = []
+    for row in raw_sources:
+        if not isinstance(row, dict):
+            continue
+        name = str(row.get("name") or "").strip()[:160]
+        if not name:
+            continue
+        date_value = str(row.get("date") or "").strip()[:20]
+        breaches.append({
+            "name": name,
+            "title": name,
+            "domain": "",
+            "breach_date": date_value,
+            "added_date": "",
+            "data_classes": [],
+            "is_verified": None,
+            "is_unverified": None,
+            "is_stealer_log": False,
+            "is_malware": False,
+        })
+
+    plan = build_recovery_plan(
+        breaches,
+        display_name,
+        matched_data_classes=matched_fields,
+        breach_count=found,
+    )
+    return {
+        "success": True,
+        "email": clean_email,
+        "status": "Exposure found" if found or matched_fields or breaches else "No known match",
+        "breaches": breaches,
+        "recovery_plan": plan,
+        "source": "LeakCheck Public API",
+        "source_url": LEAKCHECK_SOURCE_URL,
+        "checked_at": datetime.now(timezone.utc).isoformat(),
+        "privacy_note": (
+            "The email address was sent to LeakCheck for this requested check. "
+            "The Public API returns breach-source names and exposed-data categories, "
+            "not passwords or the underlying leaked values."
+        ),
+        "scope_note": (
+            "This result covers LeakCheck's indexed records for this email only. "
+            "It is not a complete search of every breach, dark-web marketplace or private forum. "
+            "A no-match result does not prove that no data has ever been exposed."
         ),
     }
