@@ -1,9 +1,10 @@
+import base64
 import unittest
 from types import SimpleNamespace
 from unittest.mock import patch
 
 from payment_gateway import (
-    PaymentGatewayError,
+    PaymentGatewayError, _supabase_request,
     create_exposure_payment_link,
     verify_exposure_payment_link,
 )
@@ -19,6 +20,23 @@ REFERENCE = "gtrxp_" + ("a" * 24)
 
 
 class ExposurePaymentTests(unittest.TestCase):
+    def test_supabase_admin_client_rejects_public_anon_jwt(self):
+        def encode(value):
+            return base64.urlsafe_b64encode(value).decode("ascii").rstrip("=")
+        header = encode(b'{"alg":"HS256","typ":"JWT"}')
+        payload = encode(b'{"role":"anon"}')
+        anon_key = header + "." + payload + ".signature"
+        settings = {
+            "rate_limit": {
+                "supabase_url": "https://example.supabase.co",
+                "secret_key": anon_key,
+            }
+        }
+        with patch("payment_gateway.requests.request") as request:
+            with self.assertRaises(PaymentGatewayError):
+                _supabase_request(settings, "GET", "gtr_exposure_payments")
+        request.assert_not_called()
+
     def test_create_single_report_link_uses_fixed_amount_and_saves_owner_record(self):
         remote = {
             "id": LINK_ID,
