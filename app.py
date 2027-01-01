@@ -2716,6 +2716,10 @@ def render_gtr_cover(authenticated=False):
         "one-time free investigation allowances or add extra scans. Google sign-in is required "
         "to run checks; visitors can view this page and the prices without signing in."
     )
+    st.caption(
+        "After the complimentary Personal Data Leak Check report, additional reports are "
+        "₹59 for one or ₹149 for three."
+    )
 
     st.caption(
         "GTR is an independent Indian online-safety project. It is not a government service, "
