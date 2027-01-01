@@ -52,7 +52,7 @@ class PersonalExposureTests(unittest.TestCase):
         self.assertEqual(result["recovery_plan"]["risk"], "High exposure")
         self.assertIn("Change reused passwords", [a["title"] for a in result["recovery_plan"]["actions"]])
         self.assertIn("Protect your mobile number", [a["title"] for a in result["recovery_plan"]["actions"]])
-        self.assertIn("HIBP", result["source"])
+        self.assertEqual(result["source"], "Have I Been Pwned")
         args, kwargs = session.get.call_args
         self.assertIn("user%40example.com", args[0])
         self.assertEqual(kwargs["headers"]["hibp-api-key"], API_KEY)
