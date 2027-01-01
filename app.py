@@ -20,7 +20,8 @@ import gtr_enhancements as gtr_enhancements_module
 from usage_limiter import (
     rate_limit_configured, reserve_daily_lookup,
     finish_daily_lookup, release_daily_lookup, report_is_complete,
-    public_beta_limits_ready,
+    public_beta_limits_ready, reserve_tool_free_check,
+    finish_tool_free_check, release_tool_free_check,
 )
 from threat_alerts import (
     email_alerts_configured, send_threat_alert, should_send_threat_alert,
@@ -2795,8 +2796,9 @@ if (
         show_brand_lockup(size=84)
         st.error(
             "Public registration is paused because GTR could not verify the Supabase "
-            "public-beta attempt-limit migration. Apply the latest "
-            "database/public_beta_attempt_limit.sql and confirm the service-role key."
+            "public-beta attempt-limit and per-tool entitlement migrations. Apply "
+            "database/public_beta_attempt_limit.sql and then "
+            "database/per_tool_free_entitlements.sql, and confirm the service-role key."
         )
         st.stop()
 
@@ -2804,13 +2806,12 @@ if not rate_limit_configured(daily_limit_settings) and not owner_unlimited:
     show_brand_lockup(size=84)
     st.markdown(
         '<div class="hero-wrap"><div class="hero-kicker">GTR / DAILY LIMIT SETUP</div>'
-        '<div class="hero-title">Daily investigation limit is being configured.</div>'
-        '<div class="hero-copy">GTR access is temporarily paused until its owner connects the shared '
-        'daily-usage database. This protects provider quotas and ensures incomplete reports do not use '
-        'a user’s daily allowance.</div></div>',
+        '<div class="hero-title">Free-check protection is being configured.</div>'
+        '<div class="hero-copy">GTR access is temporarily paused until the owner connects the shared '
+        'database for one-time free checks per tool and daily abuse protection.</div></div>',
         unsafe_allow_html=True
     )
-    st.markdown("Ask the owner to follow the **Daily investigation limit setup** in the project README.")
+    st.markdown("Ask the owner to apply the **per-tool free entitlement** Supabase migrations listed in the project README.")
     st.stop()
 
 # Public-beta notice and affirmative acknowledgement for non-owner accounts.
@@ -3474,10 +3475,39 @@ def provider_status():
         "urlscan.io": urlscan_configured(st.secrets.get("urlscan", {})),
     }
 
-def execute_limited_report(operation, include_ip_profile=False):
+def _show_free_check_block(tool_label, status):
+    """Show a clear reason when a per-tool free check cannot be reserved."""
+    if status == "already_used":
+        st.warning(
+            f"You have already used your one free {tool_label} check for this verified Google account. "
+            "Each tool has its own one-time allowance. Clearing browser data or signing in again "
+            "with the same Google account will not reset it."
+        )
+    elif status == "in_progress":
+        st.info(f"A {tool_label} check is already running for this Google account.")
+    elif status == "attempt_limit_reached":
+        st.warning(
+            "You have reached the five-attempt daily safety limit for this account. "
+            "Please retry tomorrow (India time). Your unused tool allowances remain available."
+        )
+    elif status == "global_limit_reached":
+        st.warning(
+            "GTR has reached its shared public-beta capacity for today. "
+            "Please retry tomorrow (India time)."
+        )
+    elif status == "not_configured":
+        st.error("The free-check database is not configured. No provider requests were sent.")
+    elif status == "unavailable":
+        st.error("GTR could not reach the free-check database. No provider requests were sent; please try again.")
+    else:
+        st.error("GTR could not verify this tool's free allowance. No provider requests were sent.")
+
+
+def execute_limited_report(operation, tool_key, tool_label, include_ip_profile=False):
     """
-    Run one investigation under the shared daily reservation.
-    Only a complete report consumes the user's daily allowance.
+    Run a report using one lifetime free check for this tool/account pair.
+    Failed or incomplete reports release the free reservation; only complete
+    reports consume it. Owners retain unlimited access.
     """
     if owner_unlimited:
         try:
@@ -3489,7 +3519,7 @@ def execute_limited_report(operation, include_ip_profile=False):
             st.error("The investigation did not complete. Please try again.")
             return None, None, "failed"
 
-        st.info("Owner account: unlimited investigations. Daily user quotas do not apply.")
+        st.info("Owner account: unlimited investigations. Free-tool entitlements do not apply.")
         if should_send_threat_alert(result, report_complete=report_is_complete(result, profile)):
             alert_status = send_threat_alert(
                 google_email, result, alert_settings,
@@ -3499,20 +3529,11 @@ def execute_limited_report(operation, include_ip_profile=False):
                 st.success(f"Red threat alert email accepted for delivery to {google_email}.")
         return result, profile, "owner_unlimited"
 
-    allowed, status, attempt_id = reserve_daily_lookup(google_email, daily_limit_settings)
+    allowed, status, reservation_id = reserve_tool_free_check(
+        google_email, daily_limit_settings, tool_key
+    )
     if not allowed:
-        if status == "completed":
-            st.warning("Daily limit reached: you have already received one complete GTR report today (India time). Please try again after midnight.")
-        elif status == "in_progress":
-            st.info("A GTR investigation is already running for your account. Please wait for it to finish before starting another.")
-        elif status == "not_configured":
-            st.error("The daily usage database is not configured. No provider requests were sent.")
-        elif status == "attempt_limit_reached":
-            st.warning("You have reached the maximum of five check attempts for today. This protects the shared service from repeated requests. Please try again tomorrow (India time).")
-        elif status == "global_limit_reached":
-            st.warning("GTR has reached its shared public-beta capacity for today. Please try again tomorrow (India time).")
-        else:
-            st.error("GTR could not verify your daily allowance. No provider requests were sent. Please try again later or contact the owner.")
+        _show_free_check_block(tool_label, status)
         return None, None, "blocked"
 
     try:
@@ -3521,24 +3542,32 @@ def execute_limited_report(operation, include_ip_profile=False):
         if include_ip_profile and isinstance(result, dict) and result.get("type") == "ip":
             profile = fetch_ip_profile(result.get("indicator", ""))
     except Exception:
-        release_daily_lookup(google_email, daily_limit_settings, attempt_id)
-        st.error("The investigation did not complete. Your daily allowance has not been consumed. Please try again later.")
+        release_tool_free_check(
+            google_email, daily_limit_settings, tool_key, reservation_id
+        )
+        st.error(
+            f"The {tool_label} check did not complete. Your free {tool_label} allowance "
+            "has not been used. Please try again later."
+        )
         return None, None, "failed"
 
     if not report_is_complete(result, profile):
-        released = release_daily_lookup(google_email, daily_limit_settings, attempt_id)
+        released = release_tool_free_check(
+            google_email, daily_limit_settings, tool_key, reservation_id
+        )
         st.warning(
             "This report is incomplete because one or more required intelligence sources did not return a conclusive result. "
-            "It has **not** consumed your daily allowance. You may retry."
-            + ("" if released else " The temporary reservation could not be cleared; please retry after up to 30 minutes.")
+            "Your one free check for this tool has **not** been used. You may retry."
+            + ("" if released else " The temporary reservation may take up to 30 minutes to expire.")
         )
         return result, profile, "incomplete"
 
-    if not finish_daily_lookup(google_email, daily_limit_settings, attempt_id):
+    if not finish_tool_free_check(
+        google_email, daily_limit_settings, tool_key, reservation_id
+    ):
         st.error(
-            "The report was generated, but GTR could not securely record the daily allowance. "
-            "To avoid giving an unrecorded completed report, the result is not displayed. "
-            "Please contact the owner; the temporary reservation expires after 30 minutes."
+            "The report was generated, but GTR could not securely record the free-check entitlement. "
+            "The result is not displayed to avoid issuing an unrecorded free check. Please contact the owner."
         )
         return None, None, "record_error"
 
@@ -3547,7 +3576,7 @@ def execute_limited_report(operation, include_ip_profile=False):
             google_email,
             result,
             alert_settings,
-            idempotency_id=attempt_id,
+            idempotency_id=reservation_id,
         )
         if alert_status == "sent":
             st.success(f"Red threat alert email accepted for delivery to {google_email}.")
@@ -3562,9 +3591,82 @@ def execute_limited_report(operation, include_ip_profile=False):
                 "The red result is shown in GTR."
             )
 
-    st.success("Complete report generated. Your one-report daily allowance has been used (India time).")
-    return result, profile, "completed"
+    st.success(
+        f"Your one free {tool_label} check has been used for this verified Google account. "
+        "This allowance does not reset daily."
+    )
+    return result, profile, "free_used"
 
+
+def execute_limited_message_check(message, sender_details, source_type):
+    """Review one pasted message under the account's one-time Message entitlement."""
+    if not str(message or "").strip():
+        st.warning("Paste the message you received before requesting a review.")
+        return None, "invalid_input"
+
+    reservation_id = None
+    if not owner_unlimited:
+        allowed, status, reservation_id = reserve_tool_free_check(
+            google_email, daily_limit_settings, "message"
+        )
+        if not allowed:
+            _show_free_check_block("Message", status)
+            return None, "blocked"
+
+    try:
+        review = analyse_message(message, sender_details, source_type)
+        dark_web = assess_dark_web_indicators(
+            str(message or "") + " " + str(sender_details or "")
+        )
+        review["dark_web"] = dark_web
+    except ValueError as exc:
+        if reservation_id:
+            release_tool_free_check(
+                google_email, daily_limit_settings, "message", reservation_id
+            )
+        st.warning(str(exc))
+        return None, "invalid_input"
+    except Exception:
+        if reservation_id:
+            release_tool_free_check(
+                google_email, daily_limit_settings, "message", reservation_id
+            )
+        st.error("The message review did not complete. Your free Message allowance has not been used.")
+        return None, "failed"
+
+    if not isinstance(review, dict) or not review.get("level"):
+        if reservation_id:
+            release_tool_free_check(
+                google_email, daily_limit_settings, "message", reservation_id
+            )
+        st.error("GTR could not complete the message review. Your free Message allowance has not been used.")
+        return None, "incomplete"
+
+    if reservation_id and not finish_tool_free_check(
+        google_email, daily_limit_settings, "message", reservation_id
+    ):
+        release_tool_free_check(
+            google_email, daily_limit_settings, "message", reservation_id
+        )
+        st.error("The review was generated, but GTR could not securely record your free Message check. Please contact the owner.")
+        return None, "record_error"
+
+    st.session_state.message_review = review
+    st.session_state.message_link_country_lookup = None
+    st.session_state.history.insert(0, {
+        "indicator": "Message review (content not stored)",
+        "type": "message",
+        "assessment": review.get("level", "Reviewed"),
+        "score": "—",
+        "dark_web_status": dark_web.get("status", "not_checked"),
+        "dark_web_keys": ", ".join(dark_web.get("signal_keys", [])),
+        "time": datetime.now(timezone.utc).isoformat(),
+    })
+    if owner_unlimited:
+        st.info("Owner account: unlimited Message reviews.")
+    else:
+        st.success("Your one free Message check has been used for this verified Google account. This allowance does not reset daily.")
+    return review, "completed"
 
 def jump_to_investigation():
     st.session_state["query"] = st.session_state.get("overview_query", "")
@@ -5324,6 +5426,7 @@ elif page == "Check a link":
         """),
         unsafe_allow_html=True,
     )
+    st.caption("Free allowance: one completed Link check per verified Google account. Incomplete checks do not use it; retries are subject to the five-attempt daily safety cap.")
     with st.container(border=True):
         st.markdown(
             '<div class="gtr-link-form-anchor"></div>'
@@ -5354,7 +5457,10 @@ elif page == "Check a link":
         else:
             with st.spinner("Checking the website..."):
                 result, profile, _quota_status = execute_limited_report(
-                    lambda: investigate(value), include_ip_profile=True
+                    lambda: investigate(value),
+                    tool_key="link",
+                    tool_label="Link",
+                    include_ip_profile=True,
                 )
                 if result is not None:
                     score = assess_risk(result)
@@ -5402,6 +5508,7 @@ elif page == "Check a message":
         """),
         unsafe_allow_html=True,
     )
+    st.caption("Free allowance: one completed Message review per verified Google account. Your pasted message is not saved in the GTR database.")
     with st.container(border=True):
         st.markdown(
             '<div class="gtr-message-form-marker"></div>'
@@ -5422,22 +5529,7 @@ elif page == "Check a message":
             message_value = st.text_area("Paste the message here", height=180, placeholder="Paste the message you received...")
             message_submit = st.form_submit_button("🛡️  Review this message", type="primary", use_container_width=True)
     if message_submit:
-        try:
-            st.session_state.message_review = analyse_message(message_value, sender_details, source_type)
-            dark_web = assess_dark_web_indicators(str(message_value or "") + " " + str(sender_details or ""))
-            st.session_state.message_review["dark_web"] = dark_web
-            st.session_state.message_link_country_lookup = None
-            st.session_state.history.insert(0, {
-                "indicator": "Message review (content not stored)",
-                "type": "message",
-                "assessment": st.session_state.message_review.get("level", "Reviewed"),
-                "score": "—",
-                "dark_web_status": dark_web["status"],
-                "dark_web_keys": ", ".join(dark_web["signal_keys"]),
-                "time": datetime.now(timezone.utc).isoformat(),
-            })
-        except ValueError as exc:
-            st.warning(str(exc))
+        execute_limited_message_check(message_value, sender_details, source_type)
     review = st.session_state.message_review
     if review:
         report = review.get("report", {})
@@ -5648,6 +5740,7 @@ elif page == "Check a file":
         """),
         unsafe_allow_html=True,
     )
+    st.caption("Free allowance: one completed File check per verified Google account. The file is hashed in memory and is not executed.")
     with st.container(border=True):
         st.markdown(
             '<div class="gtr-file-form-marker"></div>'
@@ -5671,7 +5764,9 @@ elif page == "Check a file":
             elif st.button("🛡️  Check this file", type="primary", disabled=not file_consent, use_container_width=True, key="consumer_file_check"):
                 with st.spinner("Checking the file's digital identity..."):
                     result, _profile, _quota_status = execute_limited_report(
-                        lambda: analyse_uploaded_file(uploaded.name, uploaded.getvalue())
+                        lambda: analyse_uploaded_file(uploaded.name, uploaded.getvalue()),
+                        tool_key="file",
+                        tool_label="File",
                     )
                     if result is not None:
                         score = assess_risk(result)
@@ -5787,6 +5882,10 @@ elif page == "Investigate IOC":
             unsafe_allow_html=True,
         )
     st.markdown(
+        '<div class="gtr-ioc-notice daily"><span class="gtr-ioc-notice-icon">🎟️</span><div><strong>Free allowance:</strong> One completed Advanced IOC check per verified Google account, shared across the tabs on this page. Incomplete reports do not use it.</div></div>',
+        unsafe_allow_html=True,
+    )
+    st.markdown(
         '<div class="gtr-ioc-notice privacy"><span class="gtr-ioc-notice-icon">🔒</span><div><strong>Privacy & safety:</strong> Uploaded files are hashed in GTR\'s memory only. This feature does not execute files or send their contents to third parties. The hashes and links you query may be sent to the relevant intelligence providers. Do not submit confidential files or private URLs.</div></div>',
         unsafe_allow_html=True,
     )
@@ -5817,7 +5916,9 @@ elif page == "Investigate IOC":
                 with st.spinner("Checking the selected intelligence sources..."):
                     result, profile, _quota_status = execute_limited_report(
                         lambda: investigate(network_value.strip()),
-                        include_ip_profile=True
+                        tool_key="advanced_ioc",
+                        tool_label="Advanced IOC",
+                        include_ip_profile=True,
                     )
                     if result is not None:
                         score = assess_risk(result)
@@ -5843,7 +5944,9 @@ elif page == "Investigate IOC":
             else:
                 with st.spinner("Checking CISA KEV and FIRST EPSS..."):
                     result, _profile, _quota_status = execute_limited_report(
-                        lambda: lookup_cve(value)
+                        lambda: lookup_cve(value),
+                        tool_key="advanced_ioc",
+                        tool_label="Advanced IOC",
                     )
                     if result is not None:
                         kev = next((f for f in result["findings"] if f.get("Source", "").startswith("CISA")), {})
@@ -5888,7 +5991,11 @@ elif page == "Investigate IOC":
                     return result
 
                 with st.spinner("Looking up the file hash..."):
-                    result, _profile, _quota_status = execute_limited_report(hash_lookup_operation)
+                    result, _profile, _quota_status = execute_limited_report(
+                        hash_lookup_operation,
+                        tool_key="advanced_ioc",
+                        tool_label="Advanced IOC",
+                    )
                     if result is not None:
                         score = assess_risk(result)
                         st.session_state.last = (result, score)
@@ -5921,7 +6028,11 @@ elif page == "Investigate IOC":
                     def upload_operation():
                         return analyse_uploaded_file(uploaded.name, uploaded.getvalue())
 
-                    result, _profile, _quota_status = execute_limited_report(upload_operation)
+                    result, _profile, _quota_status = execute_limited_report(
+                        upload_operation,
+                        tool_key="advanced_ioc",
+                        tool_label="Advanced IOC",
+                    )
                     if result is not None:
                         score = assess_risk(result)
                         st.session_state.last = (result, score)
@@ -5945,7 +6056,9 @@ elif page == "Investigate IOC":
             else:
                 with st.spinner("Searching MalwareBazaar family records..."):
                     result, _profile, _quota_status = execute_limited_report(
-                        lambda: lookup_malware_family(family_name.strip())
+                        lambda: lookup_malware_family(family_name.strip()),
+                        tool_key="advanced_ioc",
+                        tool_label="Advanced IOC",
                     )
                     if result is not None:
                         score = {
@@ -5989,7 +6102,11 @@ elif page == "Investigate IOC":
                         return result
 
                     with st.spinner("Checking the SHA-256 hash..."):
-                        result, _profile, _quota_status = execute_limited_report(filename_hash_operation)
+                        result, _profile, _quota_status = execute_limited_report(
+                            filename_hash_operation,
+                            tool_key="advanced_ioc",
+                            tool_label="Advanced IOC",
+                        )
                         if result is not None:
                             score = assess_risk(result)
                             st.session_state.last = (result, score)
