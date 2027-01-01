@@ -279,6 +279,29 @@ def create_exposure_payment_link(settings: Any, email: str, pack_key: str) -> di
     }
 
 
+
+def list_pending_exposure_payment_links(settings: Any, email: str) -> list[dict]:
+    """Return this account's unexpired, not-yet-verified exposure payment links."""
+    clean_email = _clean_account_email(email)
+    rows = _supabase_request(
+        settings, "GET", "gtr_exposure_payments",
+        params={
+            "select": "payment_link_id,pack_key,credit_quantity,amount_paise,status,short_url,created_at",
+            "user_email": f"eq.{clean_email}",
+            "status": "eq.created",
+            "order": "created_at.desc",
+            "limit": "5",
+        },
+    )
+    if not isinstance(rows, list):
+        return []
+    return [
+        row for row in rows
+        if isinstance(row, dict)
+        and str(row.get("short_url") or "").startswith("https://")
+        and str(row.get("payment_link_id") or "").startswith("plink_")
+    ]
+
 def verify_exposure_payment_link(settings: Any, email: str, payment_link_id: str) -> dict:
     """Verify a Payment Link directly with Razorpay, then apply credits idempotently in Supabase."""
     clean_email = _clean_account_email(email)
