@@ -178,32 +178,54 @@ Check provider API terms, rate limits, attribution and commercial permissions be
 No match is not proof of safety. Risk scores are preliminary triage, not probabilities. GTR has Google sign-in and session-only investigation history, but no self-service account deletion or persistent case-management system. The Personal Data Leak Check stores only the report entitlement, purchased credit balance and payment-link reference; report results remain in the browser session. It does not execute files, block websites or monitor devices continuously. Security, privacy, provider-licensing and legal reviews are required before commercial use.
 
 
-## Security status — development prototype
+## Security status — public-beta hardening
 
-GTR requires Google OIDC sign-in and checks each verified email against a configured
-owner address and an approved-user allowlist in Streamlit Secrets. Public registration
-can be enabled explicitly with `public_registration = true`; it is disabled by default.
-This is application-level access control for a single-app public beta. It does not provide
-organisation-level tenancy or a full persistent audit log. The daily investigation limit
-is backed by a shared Supabase database. Do not treat it as production-ready or use it for
-confidential investigations.
+GTR uses Google OpenID Connect and requires a verified Google email. The application
+then applies its owner/allowlist permissions. Public registration is opt-in and must
+remain disabled until the Supabase daily quota and public-beta attempt-limit migrations
+have both been applied and verified.
 
-Current safeguards:
-- Google OIDC sign-in requires a verified email; the app then applies an owner email and explicit approved-user allowlist from Streamlit Secrets.\n- API keys are read from Streamlit Secrets or environment variables, not embedded in the UI.
-- `.env` and `.streamlit/secrets.toml` are excluded by `.gitignore`.
-- Uploaded files are limited to 20 MB, hashed in memory and not executed by this application.
-- The file-hash workflow sends hashes, not file contents, to hash-reputation providers.
-- User-supplied values in custom HTML metric cards are escaped before display.
+Current safeguards in code:
+- Google OIDC sign-in and verified-email checks run before investigation tools are shown.
+- Server-side Supabase operations now require a current `sb_secret_` key or a legacy
+  JWT whose decoded role claim is `service_role`. A public anon/publishable key is rejected.
+- Supabase privileged tables use Row Level Security and revoke public/anon/authenticated
+  access in the supplied SQL migrations.
+- Public registration fails closed unless the database confirms that both public-beta
+  attempt-limit tables exist through `gtr_public_beta_limits_ready()`.
+- Streamlit CORS and XSRF protection are explicitly enabled; static file serving is
+  disabled; upload size is capped at 20 MB and websocket message size at 50 MB.
+- Uploaded files are size-checked, hashed in memory and never executed or written to
+  disk by the file hash routine. Filenames are reduced to safe, single-line labels.
+- Razorpay credit issuance is based on server-side payment-link verification.
+- Runtime secret-file copying uses a restrictive umask and file permissions.
+- GitHub Actions run Python tests, dependency auditing, CodeQL and Gitleaks scans.
 
-Before a public commercial launch:
-- Add persistent user/role administration and a shared rate limiter before scaling beyond this single-app allowlist.
-- Add a persistent shared rate limiter and abuse monitoring.
-- Review upload, retention and privacy controls.
-- Run a professional security assessment and dependency audit. The current pip-audit workflow temporarily documents a Pillow advisory exception affecting ImageMath division/modulo on crafted TIFF data; GTR does not call that API. Remove the exception and upgrade Pillow as soon as the patched release is available in the package index.
-- Rotate any credential immediately if it may have entered Git history or been exposed.
+Required owner actions before enabling public registration:
+1. In Supabase SQL Editor, run `database/supabase_daily_quota.sql` first.
+2. Then run the latest `database/public_beta_attempt_limit.sql`. Re-run it after updates
+   so that `gtr_public_beta_limits_ready()` is installed.
+3. In Render Secret Files, ensure `[rate_limit].secret_key` is a server-side Supabase
+   service-role secret (`sb_secret_...` or a legacy service_role JWT), never the anon key.
+4. Keep `[gtr_access].public_registration = false` until the migration readiness check
+   passes and the owner has reviewed the daily limits.
+5. Enable multi-factor authentication for the Google owner account, GitHub account and
+   Render account. Restrict who can change secrets, deployments and billing.
+6. Rotate any credential that may have appeared in a public commit, issue, log or screenshot.
 
-A public GitHub repository does not grant visitors write access to the deployed application,
-but it does expose the application source code for inspection. Never place secrets in source files.
+Known dependency advisory:
+The dependency audit currently allows a narrowly documented exception for
+CVE-2026-137940 because the advisory lists Pillow versions through 13.0.0 as affected
+and no patched version was published in the advisory at the time of this review.
+The issue concerns ImageMath integer division/modulo on specially crafted mode-I TIFF
+data; GTR's current file-hash flow does not call Pillow ImageMath. Keep monitoring the
+advisory and remove the exception when a fixed dependency is available. This is a
+documented residual dependency risk, not a clean bill of health.
+
+GTR has not undergone an independent penetration test, live infrastructure review or
+formal privacy/security certification. Do not use it for confidential investigations
+or claim it is unhackable. A public GitHub repository exposes source code, not write
+access to the deployed service. Never commit secrets to the repository.
 
 
 ## Google-only sign-in (required)
