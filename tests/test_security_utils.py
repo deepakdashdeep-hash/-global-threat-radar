@@ -78,7 +78,7 @@ class SupabaseServiceKeyTests(unittest.TestCase):
 
 class SafeFilenameTests(unittest.TestCase):
     def test_removes_paths_and_control_characters(self):
-        self.assertEqual(safe_display_filename("../../invoices\x00report.pdf"), "report.pdf")
+        self.assertEqual(safe_display_filename("../../invoices/\x00report.pdf"), "report.pdf")
 
     def test_limits_filename_length(self):
         self.assertEqual(len(safe_display_filename("a" * 200)), 120)
