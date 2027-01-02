@@ -3219,16 +3219,26 @@ def render_dark_web_watch_page():
 
 
 
-def render_personal_exposure_page():
-    """Show one free LeakCheck report, then paid repeat reports (HIBP is optional)."""
-    render_gtr_page_hero(
-        "GTR / PERSONAL DATA EXPOSURE",
-        "Find your",
-        "data exposure.",
-        "Check your verified account email against indexed breach sources, see which information categories may have been exposed and get a practical recovery plan.",
-        "🪪",
-        tags=("ONE FREE REPORT", "₹59 SINGLE REPORT", "₹149 FOR THREE"),
-    )
+def render_personal_exposure_page(darkweb_mode=False):
+    """Show account-owner exposure results from indexed breach sources; never expose stolen values."""
+    if darkweb_mode:
+        render_gtr_page_hero(
+            "GTR / PERSONAL DARK-WEB EXPOSURE",
+            "Check your",
+            "data exposure.",
+            "Review whether your verified Google email appears in indexed breach-intelligence sources, understand the exposed information categories and get practical recovery steps.",
+            "🕸️",
+            tags=("YOUR VERIFIED EMAIL ONLY", "ONE FREE REPORT", "₹59 SINGLE REPORT", "₹149 FOR THREE"),
+        )
+    else:
+        render_gtr_page_hero(
+            "GTR / PERSONAL DATA EXPOSURE",
+            "Find your",
+            "data exposure.",
+            "Check your verified account email against indexed breach sources, see which information categories may have been exposed and get a practical recovery plan.",
+            "🪪",
+            tags=("ONE FREE REPORT", "₹59 SINGLE REPORT", "₹149 FOR THREE"),
+        )
     st.markdown(
         textwrap.dedent("""\
         <style>
@@ -3269,6 +3279,13 @@ def render_personal_exposure_page():
     st.markdown("**Verified Google account email**")
     st.markdown('<div class="gtr-exposure-email">✉️  ' + html_text(google_email) + '  ·  Google verified</div>', unsafe_allow_html=True)
     st.caption("To check a different email address, that address would first need its own ownership-verification step. GTR does not allow name-only lookups of other people.")
+    if darkweb_mode:
+        st.info(
+            "This is a source-indexed exposure check, not a live search of every dark-web or "
+            "deep-web forum. The current provider connection searches only the Google-verified "
+            "email shown above. Your optional name is used only to personalise the recovery plan; "
+            "it is not searched. Phone-number searches are not enabled."
+        )
 
     hibp_key = get_secret("HIBP_API_KEY")
     try:
@@ -3499,8 +3516,16 @@ def _show_free_check_block(tool_label, status):
     if status == "already_used":
         st.warning(
             f"You have already used your one free {tool_label} check for this verified Google account. "
-            "Each tool has its own one-time allowance. Clearing browser data or signing in again "
-            "with the same Google account will not reset it."
+            "This tool is now locked for repeat searches on this account. The allowance is one-time, "
+            "not a daily reset; signing in again or clearing browser data will not reset it."
+        )
+        st.info(
+            "You can continue to sign in, view your account and browse GTR. Only another "
+            "investigation with this tool is blocked."
+        )
+        st.caption(
+            "Personal and Business monthly subscriptions currently do not add extra investigation "
+            "searches. Personal Data Leak Check has its own separately priced report credits."
         )
     elif status == "in_progress":
         st.info(f"A {tool_label} check is already running for this Google account.")
@@ -4700,7 +4725,8 @@ with st.sidebar:
         "Home", "Check a link", "Check a message", "Check a file",
         "Report fraud & get help", "My checks", "Investigation history",
         "Plans & billing", "More tools", "Investigate IOC", "Session watchlist",
-        "Intelligence sources", "Scam News & Global Fraud", "Dark Web Watch", "Personal Data Leak Check", "Privacy & safe use", "About GTR",
+        "Intelligence sources", "Scam News & Global Fraud", "Dark Web Watch", "Personal Data Leak Check",
+        "My Dark Web / Deep Web Exposure", "Privacy & safe use", "About GTR",
         "Owner Control Centre",
     }
     if page not in valid_pages or (page == "Owner Control Centre" and access_role != "owner"):
@@ -4753,13 +4779,14 @@ if page == "More tools":
         st.markdown("**Choose a GTR tool**")
         tool_choice = st.selectbox(
             "Select the tool you want to open",
-            ["Advanced investigation", "Personal Data Leak Check", "Dark Web Watch", "Saved indicators", "Information sources", "Report fraud & get help", "About GTR", "Privacy & safe use"],
+            ["Advanced investigation", "Personal Data Leak Check", "My Dark Web / Deep Web Exposure", "Dark Web Watch", "Saved indicators", "Information sources", "Report fraud & get help", "About GTR", "Privacy & safe use"],
             key="more_tools_choice",
             label_visibility="collapsed",
         )
     page = {
         "Advanced investigation": "Investigate IOC",
         "Personal Data Leak Check": "Personal Data Leak Check",
+        "My Dark Web / Deep Web Exposure": "My Dark Web / Deep Web Exposure",
         "Dark Web Watch": "Dark Web Watch",
         "Saved indicators": "Session watchlist",
         "Information sources": "Intelligence sources",
@@ -5094,6 +5121,10 @@ if page == "Home":
 
 elif page == "Personal Data Leak Check":
     render_personal_exposure_page()
+
+
+elif page == "My Dark Web / Deep Web Exposure":
+    render_personal_exposure_page(darkweb_mode=True)
 
 
 elif page == "Dark Web Watch":
