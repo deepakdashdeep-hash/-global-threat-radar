@@ -58,6 +58,16 @@ API. HIBP data is attributed in the report. The report is held in the browser
 session only; GTR does not display, retrieve or store plaintext passwords or
 stolen record values.
 
+The **My Dark Web / Deep Web Exposure** view in More Tools reuses this same
+report entitlement and credit balance; it does not create a second free report.
+It is a self-exposure check of the signed-in user's Google-verified email against
+indexed breach-intelligence sources, not a live crawl of all dark-web or
+deep-web services. The optional name is only for personalising the recovery
+guidance and is not searched. Phone-number searches and lookups of other
+people's identifiers are not enabled. A future alternative-identifier check
+would require an independent ownership-verification flow and a provider/API
+that supports the identifier without returning plaintext stolen records.
+
 To enable report entitlements and payments:
 
 1. Run `database/personal_exposure_payments.sql` in Supabase SQL Editor. This
