@@ -4720,6 +4720,13 @@ with st.sidebar:
         use_container_width=True,
         key="sidebar_home_dashboard",
     )
+    st.button(
+        "🕸  My Dark Web / Deep Web Exposure",
+        on_click=navigate_to,
+        args=("My Dark Web / Deep Web Exposure",),
+        use_container_width=True,
+        key="sidebar_darkweb_personal_exposure",
+    )
     page = st.session_state.get("page", "Home")
     valid_pages = {
         "Home", "Check a link", "Check a message", "Check a file",
