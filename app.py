@@ -2694,31 +2694,15 @@ def render_gtr_cover(authenticated=False):
                 )
 
     st.divider()
-    st.markdown("### Free first checks and transparent pricing")
+    st.markdown("### Your free first checks")
     st.markdown(
         "**Free trial:** one successful first check for each tool per verified Google account "
         "(Link, Message, File, Advanced IOC and Personal Data Leak Check). "
         "Failed or incomplete checks do not use the trial. Scam News remains free to browse."
     )
-    public_price_cols = st.columns(2, gap="medium")
-    with public_price_cols[0]:
-        with st.container(border=True):
-            st.markdown("#### GTR Personal")
-            st.markdown("## ₹150 / month")
-            st.caption("For individual users.")
-    with public_price_cols[1]:
-        with st.container(border=True):
-            st.markdown("#### GTR Business")
-            st.markdown("## ₹1,500 / month")
-            st.caption("For business accounts.")
     st.caption(
-        "Monthly subscriptions are currently optional support plans. They do not reset "
-        "one-time free investigation allowances or add extra scans. Google sign-in is required "
-        "to run checks; visitors can view this page and the prices without signing in."
-    )
-    st.caption(
-        "After the complimentary Personal Data Leak Check report, additional reports are "
-        "₹59 for one or ₹149 for three."
+        "Sign in with Google to access the GTR tools. Your account and its available "
+        "checks are managed securely after sign-in."
     )
 
     st.caption(
